@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 520" role="img" aria-labelledby="t d" font-family="system-ui, -apple-system, Segoe UI, Helvetica, Arial, sans-serif">
+<title id="t">How one Provefix run works</title>
+<desc id="d">Four machines in a row. The first checks who asked. The second writes a test and a fix with two models and a sandbox. The third repeats the proof without a model. The fourth publishes a draft pull request if the proof held twice, and one comment if not.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#16202b"/></marker><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#1d4f7c"/></marker></defs>
+<rect width="1120" height="520" rx="6" fill="#ffffff"/>
+<text x="30" y="38" font-size="21" fill="#16202b" font-weight="650">One run, four machines</text>
+<text x="30" y="62" font-size="14" fill="#4d5a68">Only text passes between them. Each one is new and is thrown away at the end.</text>
+<rect x="30" y="100" width="205" height="265" rx="3" fill="#f7f8f9" stroke="#16202b" stroke-width="1.5"/>
+<text x="44" y="128" font-size="16" fill="#16202b" font-weight="650">1. Check who asked</text>
+<text x="44" y="148" font-size="13" fill="#4d5a68">no code runs here</text>
+<rect x="285" y="100" width="300" height="265" rx="3" fill="#f7f8f9" stroke="#16202b" stroke-width="1.5"/>
+<text x="299" y="128" font-size="16" fill="#16202b" font-weight="650">2. Write a test and a fix</text>
+<text x="299" y="148" font-size="13" fill="#4d5a68">two models, one sandbox</text>
+<rect x="635" y="100" width="205" height="265" rx="3" fill="#f7f8f9" stroke="#16202b" stroke-width="1.5"/>
+<text x="649" y="128" font-size="16" fill="#16202b" font-weight="650">3. Repeat the proof</text>
+<text x="649" y="148" font-size="13" fill="#4d5a68">no model, a new sandbox</text>
+<rect x="890" y="100" width="200" height="265" rx="3" fill="#f7f8f9" stroke="#16202b" stroke-width="1.5"/>
+<text x="904" y="128" font-size="16" fill="#16202b" font-weight="650">4. Publish</text>
+<text x="904" y="148" font-size="13" fill="#4d5a68">no repository code runs here</text>
+<text x="44" y="178" font-size="13.5" fill="#16202b">May this person write</text>
+<text x="44" y="199" font-size="13.5" fill="#16202b">to the repository?</text>
+<text x="44" y="241" font-size="13.5" fill="#16202b">Takes the issue as it was</text>
+<text x="44" y="262" font-size="13.5" fill="#16202b">when the label was added</text>
+<rect x="299" y="166" width="272" height="62" rx="3" fill="#e6ecf2" stroke="#1d4f7c" stroke-width="1.5"/>
+<text x="311" y="188" font-size="14" fill="#1d4f7c" font-weight="650">Models</text>
+<text x="311" y="210" font-size="13.5" fill="#16202b">one writes, another one checks</text>
+<rect x="299" y="256" width="272" height="95" rx="3" fill="#edeff2" stroke="#16202b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="311" y="278" font-size="14" fill="#16202b" font-weight="650">Sandbox</text>
+<text x="311" y="300" font-size="13.5" fill="#16202b">the repository&#x27;s code and tests</text>
+<text x="311" y="321" font-size="13.5" fill="#16202b">no network, no keys, fixed limits</text>
+<path d="M400 230L400 254" stroke="#1d4f7c" stroke-width="1.75" marker-end="url(#b)"/>
+<path d="M470 254L470 230" stroke="#16202b" stroke-width="1.75" marker-end="url(#a)"/>
+<rect x="649" y="166" width="177" height="112" rx="3" fill="#edeff2" stroke="#16202b" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="661" y="188" font-size="14" fill="#16202b" font-weight="650">Sandbox</text>
+<text x="661" y="210" font-size="13.5" fill="#16202b">new test fails 3 times,</text>
+<text x="661" y="231" font-size="13.5" fill="#16202b">with the fix it passes 3,</text>
+<text x="661" y="252" font-size="13.5" fill="#16202b">old tests still pass</text>
+<text x="904" y="178" font-size="13.5" fill="#16202b">Checks patch and both</text>
+<text x="904" y="199" font-size="13.5" fill="#16202b">proofs again</text>
+<text x="904" y="241" font-size="13.5" fill="#16202b">The only machine with</text>
+<text x="904" y="262" font-size="13.5" fill="#16202b">the right to write</text>
+<path d="M238 312L281 312" stroke="#16202b" stroke-width="1.75" marker-end="url(#a)"/>
+<text x="260.0" y="302" font-size="12.5" fill="#4d5a68" text-anchor="middle">issue</text>
+<path d="M588 312L631 312" stroke="#16202b" stroke-width="1.75" marker-end="url(#a)"/>
+<text x="610.0" y="302" font-size="12.5" fill="#4d5a68" text-anchor="middle">patch</text>
+<path d="M843 312L886 312" stroke="#16202b" stroke-width="1.75" marker-end="url(#a)"/>
+<text x="865.0" y="302" font-size="12.5" fill="#4d5a68" text-anchor="middle">result</text>
+<path d="M940 368L940 412" stroke="#16202b" stroke-width="1.75" marker-end="url(#a)"/>
+<path d="M1040 368L1040 412" stroke="#16202b" stroke-width="1.75" marker-end="url(#a)"/>
+<rect x="850" y="414" width="118" height="56" rx="3" fill="#e4f2e9" stroke="#17693a" stroke-width="1.5"/>
+<text x="909" y="438" font-size="14" fill="#17693a" font-weight="650" text-anchor="middle">Draft pull</text>
+<text x="909" y="457" font-size="14" fill="#17693a" font-weight="650" text-anchor="middle">request</text>
+<rect x="982" y="414" width="108" height="56" rx="3" fill="#ffffff" stroke="#16202b" stroke-width="1.5"/>
+<text x="1036" y="438" font-size="14" fill="#16202b" font-weight="650" text-anchor="middle">One honest</text>
+<text x="1036" y="457" font-size="14" fill="#16202b" font-weight="650" text-anchor="middle">comment</text>
+<text x="838" y="438" font-size="13.5" fill="#4d5a68" text-anchor="end">Proven twice:</text>
+<text x="838" y="457" font-size="13.5" fill="#4d5a68" text-anchor="end">anything else is a comment</text>
+<text x="30" y="495" font-size="14" fill="#4d5a68">A person reviews and merges. Provefix never does.</text>
+</svg>

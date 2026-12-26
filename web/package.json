@@ -6,8 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "lint": "oxlint",
-    "preview": "vite preview"
+    "lint": "oxlint --deny-warnings src tests",
+    "preview": "vite preview",
+    "test": "playwright test"
   },
   "dependencies": {
     "@fontsource-variable/atkinson-hyperlegible-mono": "^6.0.0",

@@ -20,7 +20,7 @@ export function RunSteps({ steps }: { steps: Step[] }) {
         const tokens = step.model_calls.reduce((sum, call) => sum + call.input_tokens + call.output_tokens, 0);
         const Icon = step.ok ? Check : Octagon;
         return (
-          <AccordionItem key={step.name} value={step.name} className="border-t border-border">
+          <AccordionItem key={step.name} value={step.name} className="border-t border-border not-last:border-b-0">
             <AccordionTrigger className="min-h-11 items-start gap-4 py-4 text-base hover:no-underline">
               <span className="grid flex-1 gap-x-6 gap-y-1 sm:grid-cols-[1fr_auto]">
                 <span className="flex items-center gap-2 font-semibold">

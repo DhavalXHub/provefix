@@ -68,7 +68,7 @@ export function stations({ record, second }: PublicRun): Station[] {
       return { label, result: i === 0 ? "Failed, as the issue says" : "Done", state: i === 0 ? "failed" : "changed" };
     }
     return i === stoppedAt
-      ? { label, result: "Stopped here", state: "stopped" }
+      ? { label, result: "Stopped before this", state: "stopped" }
       : { label, result: "Not reached", state: "not-reached" };
   });
 }

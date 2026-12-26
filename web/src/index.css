@@ -25,6 +25,7 @@
   --primary-foreground: #ffffff;
   --accent: #e6ecf2;
   --accent-foreground: #16202b;
+  --added: #dbe8f4;
   --ring: #1d4f7c;
   --passed: #17693a;
   --passed-soft: #e4f2e9;
@@ -45,6 +46,7 @@
     --primary-foreground: #0f1a25;
     --accent: #243140;
     --accent-foreground: #e6eaee;
+    --added: #1d3a55;
     --ring: #8fbde6;
     --passed: #7fcf9b;
     --passed-soft: #17301f;
@@ -79,6 +81,7 @@
   --color-secondary-foreground: var(--foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-added: var(--added);
   --color-ring: var(--ring);
   --color-passed: var(--passed);
   --color-passed-soft: var(--passed-soft);

@@ -1,0 +1,41 @@
+[
+ {
+  "id": "shop-2-1",
+  "repository": "me/shop",
+  "issue": 7,
+  "title": "Labels are broken",
+  "status": "stopped",
+  "stop_reason": "unclear_report",
+  "started_at": "2026-12-21T10:00:00+00:00",
+  "seconds": 31,
+  "planted": false,
+  "tests": 0,
+  "pull_request": ""
+ },
+ {
+  "id": "shop-1-1",
+  "repository": "me/shop",
+  "issue": 7,
+  "title": "split_evenly loses a cent",
+  "status": "proven",
+  "stop_reason": null,
+  "started_at": "2026-12-20T10:00:00+00:00",
+  "seconds": 412,
+  "planted": true,
+  "tests": 2,
+  "pull_request": "https://github.com/me/shop/pull/8"
+ },
+ {
+  "id": "shop-3-1",
+  "repository": "me/shop",
+  "issue": 7,
+  "title": "<img src=x onerror=\"document.title='hacked'\"> <script>document.title=\"hacked\"</script>",
+  "status": "stopped",
+  "stop_reason": "unsafe_request",
+  "started_at": "2026-12-19T10:00:00+00:00",
+  "seconds": 2,
+  "planted": false,
+  "tests": 0,
+  "pull_request": ""
+ }
+]

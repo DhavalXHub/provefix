@@ -1,6 +1,6 @@
 import { Status } from "@/components/status";
 import type { RunSummary } from "@/data/types";
-import { day, duration, stopWords } from "@/lib/words";
+import { count, day, duration, stopWords } from "@/lib/words";
 
 export function RunList({ runs }: { runs: RunSummary[] }) {
   return (
@@ -17,7 +17,7 @@ export function RunList({ runs }: { runs: RunSummary[] }) {
               <span className="min-w-0">
                 <span className="block font-semibold break-words underline-offset-4 group-hover:underline">{run.title}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {proven ? `All ${run.tests} older tests still pass` : stopWords(run.stop_reason)}
+                  {proven ? `${count(run.tests, "older test")} still pass` : stopWords(run.stop_reason)}
                 </span>
               </span>
               <span className="text-sm text-muted-foreground">

@@ -1,7 +1,8 @@
 import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useCallback, useEffect } from "react";
 
-import { Diff, parseDiff } from "@/components/diff";
+import { Diff } from "@/components/diff";
+import { IssueText } from "@/components/issue-text";
 import { LoadProblem, Notice } from "@/components/notice";
 import { Output } from "@/components/output";
 import { ProofLine } from "@/components/proof-line";
@@ -12,6 +13,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { loadRun, useLoaded } from "@/data/api";
 import type { PublicRun } from "@/data/types";
+import { parseDiff } from "@/lib/diff";
 import { count, day, duration, firstError, githubLink, stations, stopWords, verdict } from "@/lib/words";
 
 export function RunPage({ id }: { id: string }) {
@@ -117,7 +119,7 @@ export function RunView({ run }: { run: PublicRun }) {
       )}
 
       <Section title="The issue">
-        <p className="max-w-[70ch] break-words whitespace-pre-wrap">{record.issue.body || "The issue has no text."}</p>
+        <IssueText text={record.issue.body} />
       </Section>
 
       {proven && record.unchecked.length > 0 && (

@@ -1,6 +1,7 @@
 """Every question that Provefix asks a model, with the shape of the answer."""
 
-from typing import Literal
+import re
+from typing import Literal, Self
 
 from pydantic import BaseModel, Field
 
@@ -14,51 +15,17 @@ class IssueReading(BaseModel):
     missing: str = Field(max_length=300, description="If kind is unclear: the one question to ask. Otherwise empty.")
 
 
-class NewTest(BaseModel):
-    reason: str = Field(
-        max_length=300, description="One sentence: what the code does now, and what its documentation promises"
+class Documentation(BaseModel):
+    sentence: str = Field(
+        max_length=400,
+        description="The sentence from the documentation in the code that decides it, copied exactly. Empty if no sentence does",
     )
-    complaint_is_documented: bool = Field(
-        description="true only if the documentation in the code promises exactly the result that the issue complains about"
-    )
-    code: str = Field(min_length=40, description="The source code of the complete new test file, ready to be saved")
-
-
-class ExtraTest(BaseModel):
-    reason: str = Field(max_length=300)
-    expected_result_is_known: bool = Field(
-        description="true only if the issue or the documentation says what should happen"
-    )
-    code: str = Field(description="The complete test file. Empty if the expected result is not known.")
+    describes: Literal["expected_result", "reported_result", "neither"]
 
 
 class Judgement(BaseModel):
     reason: str = Field(max_length=300)
     agrees: bool
-
-
-class Edit(BaseModel):
-    path: str
-    patch: str = Field(
-        min_length=3,
-        description="Old lines start with -, new lines start with +, and unchanged lines around them start with a space. "
-        "A line with @@ separates two places in the file",
-    )
-
-
-class Fix(BaseModel):
-    cause: str = Field(
-        min_length=25,
-        max_length=300,
-        description="One sentence in plain words: why the old code gives the wrong result",
-    )
-    change: str = Field(
-        min_length=25,
-        max_length=300,
-        description="One sentence in plain words, without code: what the new code does instead",
-    )
-    test_is_wrong: bool = Field(description="true only if the test itself contradicts the issue")
-    edits: list[Edit] = Field(max_length=5)
 
 
 class Concerns(BaseModel):
@@ -69,6 +36,97 @@ class Concerns(BaseModel):
     concerns: list[str] = Field(
         max_length=2, description="Inputs or cases that this patch could still get wrong. Empty if none."
     )
+
+
+class NotReadable(ValueError):
+    """The answer does not have the form that was asked for. The message tells the model what is missing."""
+
+
+class PlainAnswer(BaseModel):
+    """An answer in plain text. Models write better code in a fenced block than inside a JSON string."""
+
+    @classmethod
+    def read(cls, text: str) -> Self:
+        raise NotImplementedError
+
+
+class TestFile(PlainAnswer):
+    __test__ = False  # pytest collects classes with such a name
+
+    code: str
+
+    @classmethod
+    def read(cls, text: str) -> Self:
+        blocks = [block for _, block in _fenced(text)]
+        if not blocks:
+            raise NotReadable("Write the whole test file between ```python and ```.")
+        return cls(code=max(blocks, key=len))
+
+
+class ExtraTest(PlainAnswer):
+    code: str
+    """Empty if neither the issue nor the documentation says what should happen."""
+
+    @classmethod
+    def read(cls, text: str) -> Self:
+        return cls(code=max((block for _, block in _fenced(text)), key=len, default=""))
+
+
+class Edit(BaseModel):
+    path: str
+    patch: str
+
+
+class Fix(PlainAnswer):
+    cause: str
+    change: str
+    wrong_test: str = ""
+    """Why the test contradicts the issue, if the writer says so."""
+    edits: list[Edit]
+
+    @classmethod
+    def read(cls, text: str) -> Self:
+        edits = [Edit(path=_path_before(text[:start], patch), patch=patch) for start, patch in _fenced(text)][:5]
+        cause, change, wrong_test = (_line(text, label) for label in ("Cause", "Change", "Wrong test"))
+        if wrong_test.lower().rstrip(".") in {"no", "none", "n/a", "false"}:
+            wrong_test = ""
+        if not edits and not wrong_test:
+            raise NotReadable("Write the change as a patch between ```diff and ```, with the line File: above it.")
+        if edits and (len(cause) < 20 or len(change) < 20):
+            raise NotReadable(
+                "Start with the lines Cause: and Change:, each with one full sentence. Then give the patch."
+            )
+        return cls(cause=cause, change=change, wrong_test=wrong_test, edits=edits)
+
+
+def _fenced(text: str) -> list[tuple[int, str]]:
+    """Return every fenced block, and where it starts."""
+    return [(match.start(), match.group(1)) for match in re.finditer(r"^```[^\n`]*\n(.*?)^```", text, re.M | re.S)]
+
+
+def _line(text: str, label: str) -> str:
+    found = re.search(rf"^[*#\s-]*{label}[*\s]*:[*\s]*(\S.*)$", text, re.M | re.I)
+    return found.group(1).strip().rstrip("*")[:300] if found else ""
+
+
+def _path_before(before: str, patch: str) -> str:
+    """Return the file name from the last ``File:`` line above the patch, or from the patch itself."""
+    named = re.findall(r"^[*#\s-]*File[*\s]*:[*\s]*`?([^`*\s]+)", before, re.M | re.I)
+    inside = re.findall(r"^\+\+\+ (?:b/)?(\S+)", patch, re.M)
+    return str((named[-1:] or inside[:1] or [""])[0])
+
+
+FIX_FORM = """Answer in this form:
+Cause: one sentence in plain words that says why the old code gives the wrong result
+Change: one sentence in plain words, without code, that says what the new code does instead
+File: src/example.py
+```diff
+@@
+ def area(width, height):
+-    return width + height
++    return width * height
+```
+Copy the old and the unchanged lines exactly, with their indentation. Repeat File: and the block for another file."""
 
 
 def issue_text(issue: Issue) -> str:
@@ -93,8 +151,8 @@ def write_test(issue: Issue, code: str, example: str, path: str, failures: list[
         f"An existing test, for the style and the imports:\n<test>\n{example}\n</test>\n\n"
         f"Write the smallest new test file, {path}, that shows this bug. It must fail on the code above because of the bug, "
         "and pass once the bug is fixed. Use the values from the issue. Assert the correct result, not the wrong one. "
-        "Do not change or copy the code under test, do not use mocks, and import only what the test uses. "
-        "Put the source code of the whole file in the field `code`."
+        "Do not change or copy the code under test, do not use mocks, and import only what the test uses.\n"
+        "Answer with the whole file in one block that starts with ```python and ends with ```."
         f"{_earlier(failures)}"
     )
 
@@ -107,12 +165,14 @@ def judge_test(issue: Issue, test: str) -> str:
     )
 
 
-def judge_documentation(issue: Issue, code: str) -> str:
+def compare_with_documentation(issue: Issue, code: str, expected: str, reported: str) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n"
-        "Somebody says that this is not a bug, because the documentation in the code describes the result that the issue complains about. "
-        "Answer agrees = true only if the documentation clearly describes that result. "
-        "Answer agrees = false if the documentation promises what the issue expects, or says nothing about it."
+        f"The issue expects this: {expected}\nThe issue reports this: {reported}\n\n"
+        "Read the docstrings and comments in the code. Which result do they call right?\n"
+        "- expected_result: they promise what the issue expects\n"
+        "- reported_result: they promise exactly what the issue reports, so the code works as intended\n"
+        "- neither: they do not settle it"
     )
 
 
@@ -123,9 +183,8 @@ def write_fix(issue: Issue, code: str, test: str, output: str, failures: list[st
         f"It fails now:\n<output>\n{output}\n</output>\n\n"
         "Fix the cause in the code with as few changed lines as possible. The fix must work for every input, not only for the one in the test. "
         "The older tests must still pass, so everything that worked before must keep working.\n"
-        "Write each edit as a patch, for example:\n"
-        "@@\n def area(width, height):\n-    return width + height\n+    return width * height\n"
-        "Copy the old and the unchanged lines exactly, with their indentation."
+        f"{FIX_FORM}\n"
+        "Only if the test contradicts the issue: write the line `Wrong test:` with the reason, and no patch."
         f"{_earlier(failures)}"
     )
 
@@ -144,7 +203,8 @@ def test_concern(issue: Issue, code: str, example: str, concern: str, path: str)
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n<test>\n{example}\n</test>\n\n"
         f"A reviewer has this concern: {concern}\n\n"
         f"If the issue or the documentation in the code clearly says what should happen, write one small test file, {path}, that checks it. "
-        "If they do not say it, leave the code empty."
+        "Answer with the whole file in one block that starts with ```python and ends with ```. "
+        "If they do not say it, answer with the one word unknown."
     )
 
 

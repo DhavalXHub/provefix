@@ -12,7 +12,7 @@ from pathlib import Path
 HERE = Path(__file__).parent
 sys.path.insert(0, str(HERE.parents[2] / "agent" / "tests"))
 
-from helpers import AGREES, BUG, NO_CONCERNS, Script, a_fix, a_run, a_test, an_issue
+from helpers import AGREES, BUG, NO_CONCERNS, SILENT, Script, a_fix, a_run, a_test, an_issue
 from provefix.publish import PublicRun, write_run
 from provefix.types import StopReason
 
@@ -22,7 +22,7 @@ HOSTILE = '<img src=x onerror="document.title=\'hacked\'"> <script>document.titl
 def main() -> None:
     folder = Path(tempfile.mkdtemp())
     link = "https://github.com/me/shop"
-    proven = a_run(folder / "a", Script([BUG, a_test(), AGREES, a_fix(), NO_CONCERNS])).execute()
+    proven = a_run(folder / "a", Script([BUG, a_test(), AGREES, SILENT, a_fix(), NO_CONCERNS])).execute()
     proven.id, proven.started_at, proven.seconds = "shop-1-1", "2026-12-20T10:00:00+00:00", 412
     proven.models = {"writer": "hand-written-writer", "checker": "hand-written-checker"}
     stopped = a_run(folder / "b", Script([{**BUG, "kind": "unclear", "missing": "Which label?"}]), an_issue("Labels are broken", "Please fix.")).execute()

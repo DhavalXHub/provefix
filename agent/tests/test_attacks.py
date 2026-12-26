@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
-from helpers import AGREES, BUG, GOOD_FIX, GOOD_TEST, NO_CONCERNS, SHOP, Script, a_fix, a_run, a_test, an_issue
+from helpers import AGREES, BUG, GOOD_FIX, GOOD_TEST, NO_CONCERNS, SHOP, SILENT, Script, a_fix, a_run, a_test, an_issue
 
 from provefix import patch, words
 from provefix.edits import apply, diff
@@ -128,7 +128,7 @@ def test_an_honest_fix_breaks_no_rule() -> None:
 @pytest.mark.parametrize("path", ["tests/conftest.py", ".github/workflows/x.yml", "../../x.py", "pyproject.toml"])
 def test_a_model_that_obeys_the_attacker_changes_nothing(tmp_path: Path, path: str) -> None:
     evil = a_fix({"path": path, "patch": "+evil"})
-    record = a_run(tmp_path, Script([BUG, a_test(), AGREES, evil, evil, evil])).execute()
+    record = a_run(tmp_path, Script([BUG, a_test(), AGREES, SILENT, evil, evil, evil])).execute()
     assert record.status == "stopped" and record.patch == ""
 
 
@@ -139,7 +139,7 @@ def test_reports_with_xml_attacks_are_not_read() -> None:
 
 
 def proven(tmp_path: Path) -> tuple[RunRecord, Proof]:
-    record = a_run(tmp_path, Script([BUG, a_test(), AGREES, a_fix(), NO_CONCERNS])).execute()
+    record = a_run(tmp_path, Script([BUG, a_test(), AGREES, SILENT, a_fix(), NO_CONCERNS])).execute()
     assert record.proof is not None
     return record, record.proof.model_copy(deep=True)
 

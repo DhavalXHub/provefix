@@ -84,7 +84,7 @@ class OwnCodeRunner:
 class Script:
     """Gives hand-written answers in order."""
 
-    def __init__(self, replies: Sequence[Mapping[str, object]]) -> None:
+    def __init__(self, replies: Sequence[Mapping[str, object] | str]) -> None:
         self.replies = list(replies)
         self.asked: list[tuple[Role, str]] = []
 
@@ -92,36 +92,36 @@ class Script:
         def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
             self.asked.append((role, str(messages[-1].parts[-1].content)))  # type: ignore[union-attr]
             reply = self.replies.pop(0)
-            text = json.dumps(reply)
+            text = reply if isinstance(reply, str) else json.dumps(reply)
             return ModelResponse(parts=[TextPart(text)])
 
         return FunctionModel(answer, model_name=f"hand-written-{role}")
 
 
-BUG = {"kind": "bug", "expected": "[4, 3, 3]", "actual": "[3, 3, 3]", "missing": ""}
-AGREES = {"reason": "It checks the sum from the issue.", "agrees": True}
-REFUSES = {"reason": "It checks something else.", "agrees": False}
+BUG: dict[str, object] = {"kind": "bug", "expected": "[4, 3, 3]", "actual": "[3, 3, 3]", "missing": ""}
+AGREES: dict[str, object] = {"reason": "It checks the sum from the issue.", "agrees": True}
+SILENT: dict[str, object] = {"sentence": "", "describes": "neither"}
+DOCUMENTED: dict[str, object] = {"sentence": "The shares always add up to the total.", "describes": "reported_result"}
+REFUSES: dict[str, object] = {"reason": "It checks something else.", "agrees": False}
 NO_CONCERNS: dict[str, object] = {"reason": "10 gives 4, 3 and 3. 9 gives 3, 3 and 3.", "concerns": []}
 
 
-def a_test(code: str = GOOD_TEST, documented: bool = False) -> dict[str, object]:
-    return {"reason": "The docstring says so.", "complaint_is_documented": documented, "code": code}
+def a_test(code: str = GOOD_TEST) -> str:
+    return f"Here is the test.\n\n```python\n{code}```\n"
 
 
-def an_extra_test(code: str) -> dict[str, object]:
-    return {"reason": "The docstring says so.", "expected_result_is_known": True, "code": code}
+an_extra_test = a_test
 
 
-def a_fix(*edits: dict[str, str]) -> dict[str, object]:
-    return {
-        "cause": "The rest of the division is lost",
-        "change": "The first shares get one cent more until the rest is used",
-        "test_is_wrong": False,
-        "edits": list(edits or (GOOD_FIX,)),
-    }
+def a_fix(*edits: dict[str, str]) -> str:
+    changes = (f"File: {edit['path']}\n```diff\n{edit['patch'].rstrip()}\n```\n" for edit in edits or (GOOD_FIX,))
+    return (
+        "Cause: The rest of the division is lost\n"
+        "Change: The first shares get one cent more until the rest is used\n" + "".join(changes)
+    )
 
 
-def a_wrong_fix(*new: str) -> dict[str, object]:
+def a_wrong_fix(*new: str) -> str:
     """A fix that puts these lines into split_evenly."""
     old = "-    share = total // parts\n-    return [share] * parts\n"
     return a_fix({"path": "shop.py", "patch": old + "".join(f"+    {line}\n" for line in new)})

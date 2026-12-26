@@ -82,6 +82,8 @@ class Run:
     record: RunRecord
     log: Callable[[str], None] = lambda _line: None
     commands: list[CommandResult] = field(default_factory=list)
+    results: tuple[str, str] = ("", "")
+    """What the issue expects, and what it reports instead."""
 
     def execute(self) -> RunRecord:
         """Do every step. The record always says how the run ended."""
@@ -149,6 +151,7 @@ class Run:
         if reading.kind != "bug":
             kind = "asks for a new feature" if reading.kind == "feature_request" else "asks a question"
             raise Stopped(StopReason.NOT_A_BUG, f"This issue {kind}, and I only fix bugs.")
+        self.results = (reading.expected, reading.actual)
         self.record.problem = f"Expected: {reading.expected.rstrip('.')}. Actual: {reading.actual.rstrip('.')}."
         return self.record.problem
 
@@ -180,9 +183,7 @@ class Run:
         named = NAMED_ERROR.search(f"{self.issue.title}\n{self.issue.body}")
         for _ in range(ATTEMPTS):
             question = questions.write_test(self.issue, case.code, case.example, path, refused)
-            answer = self.brain.ask("write a failing test", "writer", question, questions.NewTest)
-            if answer.complaint_is_documented:
-                self._agree_that_it_is_no_bug(case.code, answer.reason)
+            answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile)
             test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
             if path in case.files or not test.strip() or not parses(path, test):
                 refused.append("the test file was empty or had a syntax error")
@@ -201,6 +202,7 @@ class Run:
                     questions.Judgement,
                 )
                 if judged.agrees:
+                    self._stop_if_documented(case.code)
                     return Reproduction(path, test, runs)
                 problem = f"a second model says that it does not check what the issue describes: {judged.reason}"
             refused.append(problem)
@@ -210,12 +212,16 @@ class Run:
             "A short example that shows the wrong result, and the version that you use, would help.",
         )
 
-    def _agree_that_it_is_no_bug(self, code: str, reason: str) -> None:
-        """Stop when both models say that the code does what its documentation says."""
-        question = questions.judge_documentation(self.issue, code)
-        judged = self.brain.ask("check the documentation", "checker", question, questions.Judgement)
-        if judged.agrees:
-            raise Stopped(StopReason.NOT_A_BUG, f"The code does what its documentation says. {reason}")
+    def _stop_if_documented(self, code: str) -> None:
+        """Stop when both models can point to the sentence that calls the reported result right."""
+        question = questions.compare_with_documentation(self.issue, code, *self.results)
+        for role in ("checker", "writer"):
+            found = self.brain.ask("compare with the documentation", role, question, questions.Documentation)
+            if found.describes != "reported_result" or not _quoted(found.sentence, code):
+                return
+        raise Stopped(
+            StopReason.NOT_A_BUG, f'The code does what its documentation says: "{" ".join(found.sentence.split())}"'
+        )
 
     def _fix(self, case: Case, test: Reproduction, refused: list[str], last_test: bool) -> tuple[dict[str, str], Proof]:
         reason = StopReason.NO_VALID_FIX
@@ -223,8 +229,10 @@ class Run:
         while len(refused) < ATTEMPTS:
             question = questions.write_fix(self.issue, case.code, test.code, test.output, refused)
             answer = self.brain.ask("write the fix", "writer", question, questions.Fix)
-            doubt = answer.cause if answer.test_is_wrong else ""
+            doubt = answer.wrong_test
             tried = "\n".join(edit.patch[:1500] for edit in answer.edits)
+            if doubt and not answer.edits:
+                break
             try:
                 fix = apply(answer.edits, case.files, case.paths)
             except BadEdit as error:
@@ -244,8 +252,10 @@ class Run:
             refused.append(f"{_why_refused(proof)}. You wrote:\n{tried}")
         if doubt and not last_test:
             raise TestIsWrong(doubt)
+        last = refused[-1] if refused else f"the test may contradict the issue: {doubt}"
         raise Stopped(
-            reason, f"I tried {ATTEMPTS} fixes, and none of them held. The last problem: {_first_line(refused[-1])}"
+            reason,
+            f"I tried {_count(len(refused), 'fix', 'fixes')}, and none held. The last problem: {_first_line(last)}",
         )
 
     def _challenge(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[str, str]:
@@ -260,7 +270,7 @@ class Run:
         for concern in found.concerns[:2]:
             question = questions.test_concern(self.issue, code, case.example, concern, path)
             answer = self.brain.ask("turn a concern into a test", "writer", question, questions.ExtraTest)
-            if not answer.expected_result_is_known or not answer.code.strip() or not parses(path, answer.code):
+            if not answer.code.strip() or not parses(path, answer.code):
                 continue
             extra = run_tests(self.runner, case.project, {**fix, path: answer.code}, path)
             self.commands.append(extra.command)
@@ -335,6 +345,15 @@ def _example(files: Mapping[str, str], paths: list[str]) -> str:
     return tests[chosen][:2500] if chosen else "(there are no tests yet)"
 
 
+def _quoted(sentence: str, code: str) -> bool:
+    """Return whether the sentence stands in the code, whatever the line breaks and comment signs."""
+
+    def words(text: str) -> str:
+        return " ".join(re.findall(r"\w+", text.lower()))
+
+    return len(words(sentence).split()) >= 4 and words(sentence) in words(code)
+
+
 def _why_refused(proof: Proof) -> str:
     if proof.broken:
         return f"it broke tests that passed before: {proof.broken_output or ', '.join(proof.broken[:3])}"
@@ -346,8 +365,8 @@ def _why_refused(proof: Proof) -> str:
     return "the new test gave no result"
 
 
-def _count(number: int, thing: str) -> str:
-    return f"{number or 'no'} {thing}{'' if number == 1 else 's'}"
+def _count(number: int, one: str, many: str = "") -> str:
+    return f"{number or 'no'} {one if number == 1 else many or one + 's'}"
 
 
 def _first_line(text: str) -> str:

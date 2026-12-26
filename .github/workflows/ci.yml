@@ -72,6 +72,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run lint
       - run: npm run build
+      - run: npm run build-storybook
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm test
 

@@ -134,12 +134,7 @@ def plain_prompt(case: Case, brain: Brain, files: dict[str, str]) -> dict[str, s
     """Ask once, with the code that Provefix would show too."""
     run = Run(case.issue, case.tree, Sandbox(), brain, [], new_record("plain", case.issue, {}))
     code, paths = run._find(files)
-    question = (
-        f"{questions.issue_text(case.issue)}\n\n<code>\n{code}</code>\n\n"
-        "Fix this bug. Write each edit as a patch, for example:\n"
-        "@@\n def area(width, height):\n-    return width + height\n+    return width * height\n"
-        "Copy the old and the unchanged lines exactly, with their indentation."
-    )
+    question = f"{questions.issue_text(case.issue)}\n\n<code>\n{code}</code>\n\nFix this bug. {questions.FIX_FORM}"
     return apply(brain.ask("plain prompt", "writer", question, questions.Fix).edits, files, paths)
 
 
@@ -149,7 +144,7 @@ def last_fix(record: RunRecord, files: dict[str, str]) -> dict[str, str]:
         for call in reversed(step.model_calls):
             if call.purpose == "write the fix":
                 try:
-                    return apply(questions.Fix.model_validate_json(call.answer).edits, files, list(files))
+                    return apply(questions.Fix.read(call.answer).edits, files, list(files))
                 except BadEdit:
                     continue
     return {}

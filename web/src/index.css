@@ -1,0 +1,127 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/atkinson-hyperlegible-next";
+@import "@fontsource-variable/atkinson-hyperlegible-mono";
+
+@custom-variant dark {
+  @media (prefers-color-scheme: dark) {
+    @slot;
+  }
+}
+
+/* Cool paper and ink. Red and green belong to results only, and the ink blue only to links and actions. */
+:root {
+  color-scheme: light dark;
+  --radius: 0.25rem;
+  --background: #f7f8f9;
+  --foreground: #16202b;
+  --sheet: #ffffff;
+  --muted: #edeff2;
+  --muted-foreground: #4d5a68;
+  --border: #d3d9df;
+  --rule: #16202b;
+  --primary: #1d4f7c;
+  --primary-foreground: #ffffff;
+  --accent: #e6ecf2;
+  --accent-foreground: #16202b;
+  --ring: #1d4f7c;
+  --passed: #17693a;
+  --passed-soft: #e4f2e9;
+  --failed: #b3261e;
+  --failed-soft: #fbe9e7;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #12171d;
+    --foreground: #e6eaee;
+    --sheet: #181e25;
+    --muted: #1f262f;
+    --muted-foreground: #a4b0bc;
+    --border: #323c47;
+    --rule: #c3ccd5;
+    --primary: #8fbde6;
+    --primary-foreground: #0f1a25;
+    --accent: #243140;
+    --accent-foreground: #e6eaee;
+    --ring: #8fbde6;
+    --passed: #7fcf9b;
+    --passed-soft: #17301f;
+    --failed: #f59a92;
+    --failed-soft: #3a1b19;
+  }
+}
+
+@theme inline {
+  --font-sans: "Atkinson Hyperlegible Next Variable", system-ui, sans-serif;
+  --font-mono: "Atkinson Hyperlegible Mono Variable", ui-monospace, monospace;
+  --text-sm: 0.875rem;
+  --text-base: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.375rem;
+  --text-2xl: 1.75rem;
+  --text-3xl: 2.25rem;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+  --radius-lg: 4px;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-sheet: var(--sheet);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-input: var(--border);
+  --color-rule: var(--rule);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--muted);
+  --color-secondary-foreground: var(--foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-ring: var(--ring);
+  --color-passed: var(--passed);
+  --color-passed-soft: var(--passed-soft);
+  --color-failed: var(--failed);
+  --color-failed-soft: var(--failed-soft);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    @apply font-sans text-base;
+    scroll-padding-top: 1rem;
+  }
+
+  body {
+    @apply bg-background text-foreground leading-relaxed;
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    @apply font-semibold leading-tight text-balance;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility link {
+  @apply text-primary underline decoration-1 underline-offset-4 hover:decoration-2;
+}

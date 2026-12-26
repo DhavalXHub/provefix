@@ -52,7 +52,12 @@ jobs:
           uv export --quiet --project agent --no-emit-project --format requirements-txt --output-file requirements.txt
           uvx pip-audit@2.10.1 -r requirements.txt --disable-pip --require-hashes
       - name: npm audit
-        run: npm audit --prefix web && npm audit --prefix worker
+        run: |
+          for folder in web worker; do
+            npm ci --no-audit --no-fund --ignore-scripts --prefix "$folder"
+            npm audit --prefix "$folder"
+            npm audit signatures --prefix "$folder" # every package is the one that the registry signed
+          done
 
   code:
     runs-on: ubuntu-26.04

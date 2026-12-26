@@ -48,12 +48,16 @@ def test_the_checker_is_a_different_model_and_never_sees_the_writers_reasoning(t
     assert not any("The rest of the division is lost" in text or "Here is the test" in text for text in to_checker)
 
 
+NOT_QUOTED: dict[str, object] = {**DOCUMENTED, "sentence": "Every cent may be lost on the way."}
+
+
 @pytest.mark.parametrize(
     ("replies", "reason"),
     [
         ([{**BUG, "kind": "unclear", "missing": "Which values?"}], StopReason.UNCLEAR_REPORT),
         ([{**BUG, "kind": "feature_request"}], StopReason.NOT_A_BUG),
         ([BUG, a_test(), AGREES, DOCUMENTED, DOCUMENTED], StopReason.NOT_A_BUG),
+        ([BUG, a_test(), AGREES, NOT_QUOTED, DOCUMENTED, DOCUMENTED], StopReason.NOT_A_BUG),
         ([BUG, *[a_test("from shop import double\n\n\ndef test_x():\n    assert double(2) == 4\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test("from shop import nothing\n\n\ndef test_x():\n    assert nothing\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test(GOOD_TEST.replace("():", "(:"))] * 3], StopReason.COULD_NOT_REPRODUCE),
@@ -76,11 +80,12 @@ def test_honest_stops(tmp_path: Path, replies: list[dict[str, object]], reason: 
     "answers",
     [
         [DOCUMENTED, SILENT],
-        [{**DOCUMENTED, "sentence": "Every cent may be lost on the way."}],
-        [{**DOCUMENTED, "sentence": "Prices"}],
+        [NOT_QUOTED, NOT_QUOTED],
+        [NOT_QUOTED, SILENT],
+        [{**DOCUMENTED, "sentence": "Prices"}] * 2,
         [{**DOCUMENTED, "describes": "expected_result"}],
     ],
-    ids=["one model alone", "an invented sentence", "one word", "the other result"],
+    ids=["one model alone", "twice an invented sentence", "first invented, then none", "one word", "the other result"],
 )
 def test_no_bug_needs_two_models_and_a_real_sentence(tmp_path: Path, answers: list[dict[str, object]]) -> None:
     script = Script([BUG, a_test(), AGREES, *answers, a_fix(), NO_CONCERNS])

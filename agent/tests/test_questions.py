@@ -52,3 +52,8 @@ def test_a_wrong_test_needs_a_reason() -> None:
 
 def test_no_extra_test_when_the_result_is_not_known() -> None:
     assert ExtraTest.read("unknown").code == ""
+
+
+def test_bold_words_lose_their_stars_and_code_keeps_them() -> None:
+    text = WHY.replace("of the division is lost.", "is **always lost**, also for 2 ** 3 ** 2") + "File: a.py\n" + PATCH
+    assert Fix.read(text).cause == "The rest is always lost, also for 2 ** 3 ** 2"

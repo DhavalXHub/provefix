@@ -257,6 +257,9 @@ class Run:
         question = questions.compare_with_documentation(self.issue, code, *self.results)
         for role in ("checker", "writer"):
             found = self.brain.ask("compare with the documentation", role, question, questions.Documentation)
+            if found.describes == "reported_result" and not _quoted(found.sentence, code):
+                again = f"{question}\n\n{questions.not_in_the_code(found.sentence)}"
+                found = self.brain.ask("compare with the documentation", role, again, questions.Documentation, 2)
             if found.describes != "reported_result" or not _quoted(found.sentence, code):
                 return
         raise Stopped(

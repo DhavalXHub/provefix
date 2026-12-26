@@ -1,0 +1,889 @@
+[
+ {
+  "id": "dknowles2__pytboss-528",
+  "repository": "dknowles2/pytboss",
+  "issue": 526,
+  "fix": 528,
+  "base": "76affb6051b312bf5796151e8c643ccb038e2a74",
+  "merge": "8975a16dead5b1fbf5bde8c86aa3d8a3986ded51",
+  "fixed_at": "2026-08-02",
+  "licence": "Apache-2.0",
+  "code": [
+   "pytboss/ble.py",
+   "pytboss/transport.py",
+   "pytboss/wss.py"
+  ],
+  "tests": [
+   "tests/test_transport.py"
+  ],
+  "changed_lines": 23,
+  "issue_sha256": "db34edd1ada1ae93f109fa2b2800d84c7bc9619ddd0c41b9c0c159d89989b41c",
+  "fail_to_pass": [
+   "tests.test_transport::test_fail_pending_commands_can_carry_a_reason",
+   "tests.test_transport::test_fail_pending_commands_wakes_the_caller",
+   "tests.test_transport::test_fail_pending_commands_with_nothing_in_flight"
+  ],
+  "pass_to_pass": 722,
+  "group": "main"
+ },
+ {
+  "id": "fgmacedo__python-statemachine-636",
+  "repository": "fgmacedo/python-statemachine",
+  "issue": 632,
+  "fix": 636,
+  "base": "aff3977aa05ceb2dc28653eb479ea83f564ab51d",
+  "merge": "471fe175fd0b8387c7f8c2a65ecf486c730ab8a4",
+  "fixed_at": "2026-06-26",
+  "licence": "MIT",
+  "code": [
+   "statemachine/contrib/diagram/extract.py",
+   "statemachine/exceptions.py",
+   "statemachine/state.py"
+  ],
+  "tests": [
+   "tests/test_translation_names.py"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "4d641f9f9d300b87c2942a7661a258700a59063177cb92a85aaeed80a27d7f53",
+  "fail_to_pass": [
+   "tests.test_translation_names::test_diagram_extract_coerces_lazy_names_to_str",
+   "tests.test_translation_names::test_laziness_is_preserved_resolved_at_call_time",
+   "tests.test_translation_names::test_str_returns_real_str_instance",
+   "tests.test_translation_names::test_table_renderer_with_lazy_names",
+   "tests.test_translation_names::test_transition_not_allowed_message_resolves_lazy_name"
+  ],
+  "pass_to_pass": 1791,
+  "group": "main"
+ },
+ {
+  "id": "im-anishraj__arnio-522",
+  "repository": "im-anishraj/arnio",
+  "issue": 464,
+  "fix": 522,
+  "base": "92aa3959eff75598e527060a729ca47c01e5b768",
+  "merge": "cf687e2ae83b4cc1c1edef6065920a12fbc7a7ad",
+  "fixed_at": "2026-05-17",
+  "licence": "Apache-2.0",
+  "code": [
+   "arnio/quality.py"
+  ],
+  "tests": [
+   "tests/test_quality.py"
+  ],
+  "changed_lines": 14,
+  "issue_sha256": "ad60855cb9195767e2e3b7b1b678ca1a19866e31a3b4750b53b62426e83663b1",
+  "fail_to_pass": [
+   "tests.test_quality::test_identifier_numeric_cast_prevention"
+  ],
+  "pass_to_pass": 355,
+  "group": "main"
+ },
+ {
+  "id": "QWED-AI__qwed-verification-232",
+  "repository": "QWED-AI/qwed-verification",
+  "issue": 224,
+  "fix": 232,
+  "base": "fe0260126eda8397d97c4dbc5cf0135eceb76e12",
+  "merge": "ce354dbaa7e6d5e09d7ef8aadb23f56b2ecd09b2",
+  "fixed_at": "2026-07-24",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/qwed_new/core/key_rotation.py"
+  ],
+  "tests": [
+   "tests/test_key_rotation.py"
+  ],
+  "changed_lines": 6,
+  "issue_sha256": "9979713f39ca147f2294b885745dae62af30bb965f6b45ab4722f31cc1b3bcae",
+  "fail_to_pass": [
+   "tests.test_key_rotation.TestKeyManager::test_create_key_uses_hash_api_key"
+  ],
+  "pass_to_pass": 1375,
+  "group": "main"
+ },
+ {
+  "id": "didix21__mdutils-166",
+  "repository": "didix21/mdutils",
+  "issue": 142,
+  "fix": 166,
+  "base": "0e067c436de7b67145ce312045577383426cacd5",
+  "merge": "d1c76826e2727cbeb103b9cf1ffae479c3f7f272",
+  "fixed_at": "2026-12-16",
+  "licence": "MIT",
+  "code": [
+   "mdutils/tools/Header.py"
+  ],
+  "tests": [
+   "tests/test_tools/test_header.py"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "65c2d8e3c0322210e96daf67731eb7d0aec53e8864952eac8d753d2218793211",
+  "fail_to_pass": [
+   "tests.test_tools.test_header.TestHeader::test_header_anchor_custom_link_with_hash",
+   "tests.test_tools.test_header.TestHeader::test_header_anchor_custom_link_without_hash"
+  ],
+  "pass_to_pass": 157,
+  "group": "main"
+ },
+ {
+  "id": "cosai-oasis__secure-ai-tooling-184",
+  "repository": "cosai-oasis/secure-ai-tooling",
+  "issue": 183,
+  "fix": 184,
+  "base": "f83be538fdedfa32b88fdf80f626f84861d32bbc",
+  "merge": "27bcb310f5840fc52b9ee243a4223fb011677378",
+  "fixed_at": "2026-04-03",
+  "licence": "Apache-2.0",
+  "code": [
+   "scripts/hooks/yaml_to_markdown.py"
+  ],
+  "tests": [
+   "scripts/hooks/tests/test_yaml_to_markdown.py"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "3a351c33d01837521a82f4b5b65ddcad57c79709713b86646686ce362c52a7a2",
+  "fail_to_pass": [
+   "scripts.hooks.tests.test_yaml_to_markdown.TestFormattingFunctions::test_format_list_strips_leading_and_trailing_whitespace",
+   "scripts.hooks.tests.test_yaml_to_markdown.TestFormattingFunctions::test_format_list_strips_trailing_newlines",
+   "scripts.hooks.tests.test_yaml_to_markdown.TestFormattingFunctions::test_format_list_with_prefix_strips_trailing_newlines",
+   "scripts.hooks.tests.test_yaml_to_markdown.TestPersonaTableGenerators::test_persona_full_table_with_folded_scalar_newlines"
+  ],
+  "pass_to_pass": 1153,
+  "group": "main"
+ },
+ {
+  "id": "zauberzeug__rosys-516",
+  "repository": "zauberzeug/rosys",
+  "issue": 514,
+  "fix": 516,
+  "base": "15f42ba23dd9f4fa3e2870c12e4f94e5107f6c83",
+  "merge": "662aa7e766f2c045daf6068dcbc055b81a51688a",
+  "fixed_at": "2026-11-26",
+  "licence": "MIT",
+  "code": [
+   "rosys/hardware/lizard_firmware.py"
+  ],
+  "tests": [
+   "tests/test_lizard_firmware.py"
+  ],
+  "changed_lines": 6,
+  "issue_sha256": "2f78f11feab09c2b6ca2c7d777c016a0ef51416f50786fefae1dac47d86d9454",
+  "fail_to_pass": [
+   "tests.test_camera_reconnect::test_mjpeg_device_stops_streaming_when_shut_down_during_a_callback"
+  ],
+  "pass_to_pass": 700,
+  "group": "main"
+ },
+ {
+  "id": "Shinraya-Tech-Labs__AgentWatch-75",
+  "repository": "Shinraya-Tech-Labs/AgentWatch",
+  "issue": 74,
+  "fix": 75,
+  "base": "335e0fe5c54bfcd1f7a7b5491395925dd79583a3",
+  "merge": "8d7d5d5abea9d25140529acdb4e04f7eb6f56360",
+  "fixed_at": "2026-05-29",
+  "licence": "Apache-2.0",
+  "code": [
+   "agentwatch/__init__.py",
+   "agentwatch/core/policy_dsl.py"
+  ],
+  "tests": [
+   "tests/conftest.py",
+   "tests/test_safety.py"
+  ],
+  "changed_lines": 10,
+  "issue_sha256": "7579210961e11ccf4b5560c4dd63a6c4d1cd1aea5dab68562ef55a96a10f00c4",
+  "fail_to_pass": [
+   "tests.test_safety::test_policy_dsl_parenthesized_short_circuit"
+  ],
+  "pass_to_pass": 205,
+  "group": "main"
+ },
+ {
+  "id": "taylorwilsdon__google_workspace_mcp-736",
+  "repository": "taylorwilsdon/google_workspace_mcp",
+  "issue": 735,
+  "fix": 736,
+  "base": "6ab2778c54f9c57efbf79fd6a12b0121cce36ea5",
+  "merge": "00ac890dbd9f4c53c4923b2f57608831c1f6eba1",
+  "fixed_at": "2026-04-28",
+  "licence": "MIT",
+  "code": [
+   "gchat/chat_tools.py"
+  ],
+  "tests": [
+   "tests/gchat/test_chat_tools.py"
+  ],
+  "changed_lines": 10,
+  "issue_sha256": "ea14ccec4fee9e810a78a7d9818cba9be67984dc11cdef834e077d819d9ffef3",
+  "fail_to_pass": [
+   "tests.gchat.test_chat_tools::test_get_messages_resolves_senders_sequentially"
+  ],
+  "pass_to_pass": 870,
+  "group": "main"
+ },
+ {
+  "id": "Calysto__metakernel-433",
+  "repository": "Calysto/metakernel",
+  "issue": 432,
+  "fix": 433,
+  "base": "8a639eab492e5305867d6d26a0eefe6cea4ad0b0",
+  "merge": "1848bb33168021e96419a3c35632e25d5f1b6cd8",
+  "fixed_at": "2026-04-24",
+  "licence": "BSD-3-Clause",
+  "code": [
+   "metakernel/_metakernel.py"
+  ],
+  "tests": [
+   "tests/test_metakernel.py"
+  ],
+  "changed_lines": 7,
+  "issue_sha256": "6765824ef4a4b83733bfa617430276da2f87f26aedea37d9793406fffad361ec",
+  "fail_to_pass": [
+   "tests.test_metakernel::test_path_complete_trailing_slash"
+  ],
+  "pass_to_pass": 417,
+  "group": "main"
+ },
+ {
+  "id": "SeraphimSerapis__tool-eval-bench-101",
+  "repository": "SeraphimSerapis/tool-eval-bench",
+  "issue": 100,
+  "fix": 101,
+  "base": "df174f340fa4d73d7ad5bacafe6c2d4f841411b1",
+  "merge": "c32027fdf79064295681631552ed06da4960d550",
+  "fixed_at": "2026-08-26",
+  "licence": "MIT",
+  "code": [
+   "src/tool_eval_bench/evals/scenarios/agentic/tc33.py"
+  ],
+  "tests": [
+   "tests/test_final_audit_tc31_50.py"
+  ],
+  "changed_lines": 11,
+  "issue_sha256": "90773aaa1d0eebf570853afae2f2f0daf8e346ad04e20a1f67f34823a2536b33",
+  "fail_to_pass": [
+   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_in_every_common_spelling[$890,000,000]",
+   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_in_every_common_spelling[890,000,000 dollars]",
+   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_in_every_common_spelling[USD 890,000,000]",
+   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_without_short_markers[890,000,000]",
+   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_without_short_markers[890000000]",
+   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_without_short_markers[USD 890,000,000]"
+  ],
+  "pass_to_pass": 3466,
+  "group": "main"
+ },
+ {
+  "id": "generative-computing__mellea-1525",
+  "repository": "generative-computing/mellea",
+  "issue": 937,
+  "fix": 1525,
+  "base": "5c54910f98441125806fc4c5bb7285456e4e14fc",
+  "merge": "1165ae487b4e118db655f021dd51d56074088489",
+  "fixed_at": "2026-08-10",
+  "licence": "Apache-2.0",
+  "code": [
+   "mellea/stdlib/components/intrinsic/_util.py"
+  ],
+  "tests": [
+   "test/stdlib/components/intrinsic/test_util_unit.py"
+  ],
+  "changed_lines": 35,
+  "issue_sha256": "cee9893eb0a6252daf88aa561cfd171dc521a5249f8d7981b629b8ac21a8be6f",
+  "fail_to_pass": [
+   "test.stdlib.components.intrinsic.test_util_unit::test_call_intrinsic_rejects_context_with_no_history",
+   "test.stdlib.components.intrinsic.test_util_unit::test_call_intrinsic_rejects_empty_chat_context"
+  ],
+  "pass_to_pass": 2733,
+  "group": "main"
+ },
+ {
+  "id": "petl-developers__petl-693",
+  "repository": "petl-developers/petl",
+  "issue": 668,
+  "fix": 693,
+  "base": "482fc04fd2589ac9404a8e6a21601b956aa64a2f",
+  "merge": "651cba28d3ffb256dcb59a3f9b1a2a227424cf44",
+  "fixed_at": "2026-05-29",
+  "licence": "MIT",
+  "code": [
+   "petl/io/json.py"
+  ],
+  "tests": [
+   "petl/test/io/test_json.py"
+  ],
+  "changed_lines": 6,
+  "issue_sha256": "0102c031ae8c0aa5572bc8cce0e6e7c6e19282abf38208919c7a0bf2cbe8de42",
+  "fail_to_pass": [
+   "petl.test.io.test_json::test_tojson_fromcsv_stdin_subprocess",
+   "petl.test.io.test_json::test_tojsonarrays_fromcsv_stdin_subprocess",
+   "petl.test.io.test_json::test_tojsonarrays_header_fromcsv_stdin_subprocess"
+  ],
+  "pass_to_pass": 489,
+  "group": "main"
+ },
+ {
+  "id": "commit-check__commit-check-529",
+  "repository": "commit-check/commit-check",
+  "issue": 528,
+  "fix": 529,
+  "base": "1072b87a9891f272b15e268e9ab6398dccd29174",
+  "merge": "7315edf5fbcd39ebcb34c2cc0a9563f9401030ba",
+  "fixed_at": "2026-08-06",
+  "licence": "MIT",
+  "code": [
+   "commit_check/rules_catalog.py",
+   "commit_check/util.py"
+  ],
+  "tests": [
+   "tests/main_test.py"
+  ],
+  "changed_lines": 26,
+  "issue_sha256": "882a87100cc01017955d04c6217f9c4b9f48bb3c745970572eebf20c832e653d",
+  "fail_to_pass": [
+   "tests.main_test.TestCompact::test_compact_names_checks_the_way_the_default_output_does"
+  ],
+  "pass_to_pass": 501,
+  "group": "main"
+ },
+ {
+  "id": "selimfirat__pysad-1283",
+  "repository": "selimfirat/pysad",
+  "issue": 1281,
+  "fix": 1283,
+  "base": "149cb334d96161e5ec85d7e96a2729be783ace0c",
+  "merge": "801d3c0e7724204e7851edd94af54fe46fc60e45",
+  "fixed_at": "2026-11-30",
+  "licence": "BSD-3-Clause",
+  "code": [
+   "pysad/transform/ensemble/ensemblers.py"
+  ],
+  "tests": [
+   "tests/transform/ensemble/test_ensemblers.py"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "32c5357c61b757dcab0ca5c52ffb0976bad96c698b2a04f18d7ad7926dbe37c3",
+  "fail_to_pass": [
+   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_accept_four_detectors[AverageOfMaximumScoreEnsembler]",
+   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_accept_four_detectors[MaximumOfAverageScoreEnsembler]",
+   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[2-AverageOfMaximumScoreEnsembler]",
+   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[2-MaximumOfAverageScoreEnsembler]",
+   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[3-AverageOfMaximumScoreEnsembler]",
+   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[3-MaximumOfAverageScoreEnsembler]"
+  ],
+  "pass_to_pass": 3963,
+  "group": "main"
+ },
+ {
+  "id": "roboflow__trackers-485",
+  "repository": "roboflow/trackers",
+  "issue": 484,
+  "fix": 485,
+  "base": "bb3e5a956f86bb158cfcfed8b2fe34dce25f816b",
+  "merge": "c56b77e7318cd47c471c0ecea14bae36f5071620",
+  "fixed_at": "2026-07-01",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/trackers/core/ocsort/tracklet.py",
+   "src/trackers/utils/converters.py"
+  ],
+  "tests": [
+   "tests/utils/test_converters.py"
+  ],
+  "changed_lines": 27,
+  "issue_sha256": "35e144ad531e3705be705a5ae4ef5558d7bb56d8671e3dbc85375ae0778c075d",
+  "fail_to_pass": [
+   "tests.utils.test_converters.TestXCYCSRConversion::test_roundtrip_degenerate_is_lossy",
+   "tests.utils.test_converters.TestXCYCSRConversion::test_xcycsr_to_xyxy_batch_mixed_degenerate",
+   "tests.utils.test_converters.TestXCYCSRConversion::test_xcycsr_to_xyxy_degenerate_collapses_to_point[zero-aspect]",
+   "tests.utils.test_converters.TestXCYCSRConversion::test_xcycsr_to_xyxy_degenerate_collapses_to_point[zero-scale]"
+  ],
+  "pass_to_pass": 609,
+  "group": "main"
+ },
+ {
+  "id": "LobsterTrap__lola-168",
+  "repository": "LobsterTrap/lola",
+  "issue": 167,
+  "fix": 168,
+  "base": "83ce0d7ae60bfc1a0fadf7cd9ba29a1c32740713",
+  "merge": "d9b99a187d8975f116f346c76dd8db9e8b809fca",
+  "fixed_at": "2026-05-30",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/lola/models.py"
+  ],
+  "tests": [
+   "tests/test_marketplace_model.py"
+  ],
+  "changed_lines": 3,
+  "issue_sha256": "80946f3d6eb65fc7a9af9cb45a2b9a7a501f3c6c3943a7d7671547ac32056a4a",
+  "fail_to_pass": [
+   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_https",
+   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_https_dot_git_suffix",
+   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_scp_style",
+   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_ssh",
+   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_stored_for_updates",
+   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_with_fragment"
+  ],
+  "pass_to_pass": 957,
+  "group": "main"
+ },
+ {
+  "id": "mandrewcito__signalrcore-185",
+  "repository": "mandrewcito/signalrcore",
+  "issue": 184,
+  "fix": 185,
+  "base": "0a57176b7589bea57d0c446ca307143ce146a8de",
+  "merge": "dcd82e4ab265e9c064d3a6f335789c96393d04fd",
+  "fixed_at": "2026-11-14",
+  "licence": "MIT",
+  "code": [
+   "signalrcore/hub/base_hub_connection.py"
+  ],
+  "tests": [
+   "test/unit/completion_callbacks_test.py"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "7767b8a2575c5f65dbbe71a4e1e442b306284440f416cf7403a0ad5a21ac3eff",
+  "fail_to_pass": [
+   "test.unit.completion_callbacks_test.CompletionMessageCallbacksTest::test_stream_error_fires_stream_error_callback"
+  ],
+  "pass_to_pass": 151,
+  "group": "main"
+ },
+ {
+  "id": "pydoe__pydoe-180",
+  "repository": "pydoe/pydoe",
+  "issue": 177,
+  "fix": 180,
+  "base": "d772d105205cffd3f5dda64e6ebeb58d473cd161",
+  "merge": "866d3f411942cb662af8054562dc1f7e07372401",
+  "fixed_at": "2026-10-21",
+  "licence": "BSD-3-Clause",
+  "code": [
+   "pydoe/optimal/criterion.py"
+  ],
+  "tests": [
+   "tests/test_optimal.py"
+  ],
+  "changed_lines": 16,
+  "issue_sha256": "339cdb8d349e8268e95cc3bdb6b3530f25a8d3b97127ea68d823a0849d30a0ec",
+  "fail_to_pass": [
+   "tests.test_optimal.TestRegularizedInv::test_indefinite_matrix_is_regularized",
+   "tests.test_optimal.TestRegularizedInv::test_negative_definite_raises"
+  ],
+  "pass_to_pass": 508,
+  "group": "main"
+ },
+ {
+  "id": "bear__parsedatetime-446",
+  "repository": "bear/parsedatetime",
+  "issue": 442,
+  "fix": 446,
+  "base": "b4221705497d1ca7fc9cfde5a9ebe384247d77b5",
+  "merge": "d2d14e193ffd963191c1021eaa247f04f00eb286",
+  "fixed_at": "2026-12-26",
+  "licence": "Apache-2.0",
+  "code": [
+   "parsedatetime/__init__.py"
+  ],
+  "tests": [
+   "tests/TestParseDTTimezone.py"
+  ],
+  "changed_lines": 36,
+  "issue_sha256": "765359297ba820ebd8681e10c8945ba0f16be50eeba9b2556841de9d1142414f",
+  "fail_to_pass": [
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[18:00 UTC on friday-5]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[18:00 UTC, please-4]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[2022-03-03T18:00 UTC-4]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[2022-03-03T18:00:00 GMT-4]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[6:00 PM GMT-4]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[6pm GMT tomorrow-5]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[6pm UTC-4]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[March 3 2022 6:00 pm Z-4]",
+   "tests.TestParseDTTimezone::test_utc_clock_in_context[meet at 18:00 UTC tomorrow-5]"
+  ],
+  "pass_to_pass": 830,
+  "group": "main"
+ },
+ {
+  "id": "tox-dev__sphinx-autodoc-typehints-714",
+  "repository": "tox-dev/sphinx-autodoc-typehints",
+  "issue": 708,
+  "fix": 714,
+  "base": "87ae7039d843d7e0c246a8b8eb6b6d651baa2e57",
+  "merge": "a03875e677ecc8fa60f92e1422125540ae2528d2",
+  "fixed_at": "2026-06-11",
+  "licence": "MIT",
+  "code": [
+   "src/sphinx_autodoc_typehints/__init__.py"
+  ],
+  "tests": [
+   "tests/test_init.py",
+   "tests/test_integration.py"
+  ],
+  "changed_lines": 21,
+  "issue_sha256": "c0c180f30cfb3720ce72bfe13bf79c13e9bbbdfa0b34f3da2b788d7f4c2a5b53",
+  "fail_to_pass": [
+   "tests.test_init::test_process_docstring_trailing_underscore_param[starred-line-kept]",
+   "tests.test_init::test_process_docstring_trailing_underscore_param[unescaped-line-rewritten]",
+   "tests.test_integration::test_integration[bothlog_conf-function_with_trailing_underscore_google]",
+   "tests.test_integration::test_integration[bothlog_conf-function_with_trailing_underscore_numpy]",
+   "tests.test_integration::test_integration[default_conf-function_with_trailing_underscore_google]",
+   "tests.test_integration::test_integration[default_conf-function_with_trailing_underscore_numpy]",
+   "tests.test_integration::test_integration[epilog_conf-function_with_trailing_underscore_google]",
+   "tests.test_integration::test_integration[epilog_conf-function_with_trailing_underscore_numpy]",
+   "tests.test_integration::test_integration[prolog_conf-function_with_trailing_underscore_google]",
+   "tests.test_integration::test_integration[prolog_conf-function_with_trailing_underscore_numpy]"
+  ],
+  "pass_to_pass": 602,
+  "group": "main"
+ },
+ {
+  "id": "adrienneyager__dbt-loom-179",
+  "repository": "adrienneyager/dbt-loom",
+  "issue": 178,
+  "fix": 179,
+  "base": "100410eca2442664f5cd4989851583864967866e",
+  "merge": "6973556b1ba9a20155baef443960e100da847723",
+  "fixed_at": "2026-05-30",
+  "licence": "Unlicense",
+  "code": [
+   "dbt_loom/manifests.py"
+  ],
+  "tests": [
+   "tests/test_mainfest_node.py",
+   "tests/test_manifest_node.py"
+  ],
+  "changed_lines": 9,
+  "issue_sha256": "9d6e8038f2e29ed7bb2be87a582160a78cfcfc63062d8ff1a6de98abb29d6466",
+  "fail_to_pass": [
+   "tests.test_manifest_node::test_rewrite_identifiers_true_positives[[]]"
+  ],
+  "pass_to_pass": 18,
+  "group": "main"
+ },
+ {
+  "id": "mesa__mesa-4733",
+  "repository": "mesa/mesa",
+  "issue": 4732,
+  "fix": 4733,
+  "base": "e52485e54c7e2bebf219d69f8d1985beabe537a5",
+  "merge": "bf710e4cf0aadbe2eae14b8be98d14c4fc4ea805",
+  "fixed_at": "2026-12-16",
+  "licence": "Apache-2.0",
+  "code": [
+   "mesa/agentset.py",
+   "mesa/utils.py"
+  ],
+  "tests": [
+   "tests/discrete_space/test_discrete_space.py",
+   "tests/test_agentset.py"
+  ],
+  "changed_lines": 36,
+  "issue_sha256": "ddc7829ce152cc2fbb7e8c7a8cbb4598fbc065df063769d7a7c13f115b49811d",
+  "fail_to_pass": [
+   "tests.discrete_space.test_discrete_space::test_cell_collection_select_fraction_without_floating_point_loss[0.29-29]",
+   "tests.test_agentset::test_fractions_round_down_without_floating_point_loss[0.29-29]",
+   "tests.test_agentset::test_fractions_round_down_without_floating_point_loss[0.57-57]",
+   "tests.test_agentset::test_fractions_round_down_without_floating_point_loss[0.58-58]"
+  ],
+  "pass_to_pass": 2419,
+  "group": "main"
+ },
+ {
+  "id": "Jij-Inc__Qamomile-358",
+  "repository": "Jij-Inc/Qamomile",
+  "issue": 354,
+  "fix": 358,
+  "base": "fa6db4e2301658917baff8f5e17020cc97a78c0b",
+  "merge": "ed72043e918bc4117d483d34296b2dcc80b11041",
+  "fixed_at": "2026-04-28",
+  "licence": "Apache-2.0",
+  "code": [
+   "qamomile/circuit/frontend/operation/pauli_evolve.py"
+  ],
+  "tests": [
+   "tests/transpiler/test_pauli_evolve_logical_id.py"
+  ],
+  "changed_lines": 19,
+  "issue_sha256": "bf600f1c4b6978192377e4af97941047525e6b10141c570468dbc43b64080286",
+  "fail_to_pass": [
+   "tests.transpiler.test_pauli_evolve_logical_id::test_pauli_evolve_preserves_logical_id_and_shape"
+  ],
+  "pass_to_pass": 6237,
+  "group": "main"
+ },
+ {
+  "id": "ikvk__imap_tools-266",
+  "repository": "ikvk/imap_tools",
+  "issue": 265,
+  "fix": 266,
+  "base": "74083c4d31e94d9f0b5a0504c8a27f7a1525fd5d",
+  "merge": "6443dd61f6c66bec21078ad79020d7fc456a30ba",
+  "fixed_at": "2026-04-20",
+  "licence": "Apache-2.0",
+  "code": [
+   "imap_tools/mailbox.py"
+  ],
+  "tests": [
+   "tests/test_mailbox.py"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "e3b044eacdbfe1483fe066a5cbd192771485b01a5c2fb04a2cc1a87402d2da5e",
+  "fail_to_pass": [
+   "tests.test_mailbox.LoginQuotingTest::test_login_quotes_plain_username",
+   "tests.test_mailbox.LoginQuotingTest::test_login_quotes_username_with_special_chars"
+  ],
+  "pass_to_pass": 21,
+  "group": "main"
+ },
+ {
+  "id": "SAP__python-pyodata-309",
+  "repository": "SAP/python-pyodata",
+  "issue": 295,
+  "fix": 309,
+  "base": "054de71f2993147496d8124ca9a4581e437db8e9",
+  "merge": "fe79f0d7893bd4f6b8d5eeeb745105195a0a0492",
+  "fixed_at": "2026-07-17",
+  "licence": "Apache-2.0",
+  "code": [
+   "pyodata/v2/model.py"
+  ],
+  "tests": [
+   "tests/test_model_v2.py",
+   "tests/test_model_v2_EdmStructTypeSerializer.py"
+  ],
+  "changed_lines": 6,
+  "issue_sha256": "1b541354b9216f4b5a5997c385c099943e3f5bb090d482e0ec5bac3ed079e8ed",
+  "fail_to_pass": [
+   "tests.test_model_v2::test_traits"
+  ],
+  "pass_to_pass": 295,
+  "group": "main"
+ },
+ {
+  "id": "ReactiveX__RxPY-765",
+  "repository": "ReactiveX/RxPY",
+  "issue": 712,
+  "fix": 765,
+  "base": "a59522935ccfceefc1844d122857306658bd36e4",
+  "merge": "c3f19d5e83403f70d44331daf0b5a86d410f76d4",
+  "fixed_at": "2026-04-20",
+  "licence": "MIT",
+  "code": [
+   "reactivex/operators/_retry.py"
+  ],
+  "tests": [
+   "tests/test_observable/test_retry.py"
+  ],
+  "changed_lines": 27,
+  "issue_sha256": "86b622fcef0b85d2238965528e4ff255a3326d833aa6ceb2b4fec7cf12c99ad9",
+  "fail_to_pass": [
+   "tests.test_observable.test_retry.TestRetry::test_retry_with_count_combined_with_repeat"
+  ],
+  "pass_to_pass": 1480,
+  "group": "main"
+ },
+ {
+  "id": "pyinfra-dev__pyinfra-1748",
+  "repository": "pyinfra-dev/pyinfra",
+  "issue": 1747,
+  "fix": 1748,
+  "base": "d292520916a802083704e483591aa660fb7f4ac5",
+  "merge": "d3bc74b5d7796034398dc6195fcb5dfa534065a3",
+  "fixed_at": "2026-05-14",
+  "licence": "MIT",
+  "code": [
+   "src/pyinfra_cli/util.py"
+  ],
+  "tests": [
+   "tests/test_cli/test_cli_util.py"
+  ],
+  "changed_lines": 33,
+  "issue_sha256": "05c9cad96255a7149e9a3aeac73b83889a918f09fc3c0e2a553eb11bb9eeb1e6",
+  "fail_to_pass": [
+   "tests.test_cli.test_cli_util::test_try_import_module_attribute_falls_through_when_attr_missing"
+  ],
+  "pass_to_pass": 1724,
+  "group": "main"
+ },
+ {
+  "id": "bitflicker64__Termstory-128",
+  "repository": "bitflicker64/Termstory",
+  "issue": 109,
+  "fix": 128,
+  "base": "11715e613bbeb4d04d17581ac9ea5d9093284fd5",
+  "merge": "ada1026acbe61efc4b6441de0cc2f74ad39b8063",
+  "fixed_at": "2026-06-23",
+  "licence": "MIT",
+  "code": [
+   "termstory/ai.py"
+  ],
+  "tests": [
+   "tests/test_ai_error_surfacing.py"
+  ],
+  "changed_lines": 14,
+  "issue_sha256": "2ade7a659a33f6e0895bc62f6a350047a08f6e3390f301ebdd2bd90843f0e8b4",
+  "fail_to_pass": [
+   "tests.test_ai_error_surfacing::test_get_all_active_project_contexts_logs_warning_on_db_error",
+   "tests.test_ai_error_surfacing::test_get_project_context_logs_warning_on_db_error"
+  ],
+  "pass_to_pass": 414,
+  "group": "main"
+ },
+ {
+  "id": "sktime__skbase-559",
+  "repository": "sktime/skbase",
+  "issue": 558,
+  "fix": 559,
+  "base": "3a4fd1056f30134652d96ea5b182d50f1afa8b28",
+  "merge": "76600b6ce3dc848b389dac79960a554b0863bd14",
+  "fixed_at": "2026-06-03",
+  "licence": "BSD-3-Clause",
+  "code": [
+   "skbase/base/_base.py",
+   "skbase/base/_pretty_printing/_object_html_repr.py"
+  ],
+  "tests": [
+   "skbase/base/_pretty_printing/tests/test_object_html_repr.py",
+   "skbase/tests/test_base.py"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "00835de95bb946f026cdba9f426b51c74d2d14e84f2cc0c71f7358906821b124",
+  "fail_to_pass": [
+   "skbase.base._pretty_printing.tests.test_object_html_repr::test_html_repr_with_baseobject_class_param",
+   "skbase.tests.test_base::test_get_params_deep_with_baseobject_class_param"
+  ],
+  "pass_to_pass": 1603,
+  "group": "main"
+ },
+ {
+  "id": "janluke__cloup-253",
+  "repository": "janluke/cloup",
+  "issue": 252,
+  "fix": 253,
+  "base": "03f0fd6906637a619022f13abc1a558232141de2",
+  "merge": "17d799f53b612002a4f1bca3d35db464d8790c8b",
+  "fixed_at": "2026-12-24",
+  "licence": "BSD-3-Clause",
+  "code": [
+   "src/cloup/constraints/common.py"
+  ],
+  "tests": [
+   "tests/constraints/test_common.py",
+   "tests/test_commands.py",
+   "tests/util.py"
+  ],
+  "changed_lines": 5,
+  "issue_sha256": "4ea7a18bcbe9a6503c7cdd9529e86c4f26572dd33d507f8efc2926b5516fe936",
+  "fail_to_pass": [
+   "tests.constraints.test_common::test_param_value_is_set[count_opt-0-False]",
+   "tests.test_commands::test_command_with_mutually_exclusive_options_including_a_count_one"
+  ],
+  "pass_to_pass": 398,
+  "group": "tuning"
+ },
+ {
+  "id": "tile-ai__TileOPs-830",
+  "repository": "tile-ai/TileOPs",
+  "issue": 810,
+  "fix": 830,
+  "base": "72e4f6d8ff426529ee961a05723d556544f3c385",
+  "merge": "e814e01bf99b9c53f2bc6c8165505e944a6574c2",
+  "fixed_at": "2026-04-07",
+  "licence": "MIT",
+  "code": [
+   "scripts/validate_manifest.py"
+  ],
+  "tests": [
+   "tests/test_validate_manifest.py"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "c409245e06f38f72f00224f3e0ac90060e50ee62adef43dbb8b5f17232c5b4bc",
+  "fail_to_pass": [
+   "tests.test_validate_manifest.TestResolveOpClass::test_ambiguous_fallback_returns_none_with_warning",
+   "tests.test_validate_manifest.TestResolveOpClass::test_ambiguous_warning_plumbed_through_check_l1"
+  ],
+  "pass_to_pass": 112,
+  "group": "tuning"
+ },
+ {
+  "id": "asdf-format__asdf-2024",
+  "repository": "asdf-format/asdf",
+  "issue": 2019,
+  "fix": 2024,
+  "base": "f97c7a6f1c66fe2847cae00523d17cbf4ec1a900",
+  "merge": "fd26f8872507d3e4e9772ae28680ce4dc7952926",
+  "fixed_at": "2026-04-15",
+  "licence": "BSD-3-Clause",
+  "code": [
+   "asdf/_block/reader.py"
+  ],
+  "tests": [
+   "asdf/_tests/_block/test_reader.py"
+  ],
+  "changed_lines": 11,
+  "issue_sha256": "f047d9ec3e59dcfbbe0c687f3182ab71f90c71f729ca81d33edb467b4080901a",
+  "fail_to_pass": [
+   "asdf._tests._block.test_reader::test_missing_checksum[True]"
+  ],
+  "pass_to_pass": 1924,
+  "group": "tuning"
+ },
+ {
+  "id": "EvoScientist__EvoScientist-300",
+  "repository": "EvoScientist/EvoScientist",
+  "issue": 293,
+  "fix": 300,
+  "base": "6894d45be8b7d51360472d7210033a71c27e55cd",
+  "merge": "6593ac9b5bd4802990a4964759d6b912e061bb12",
+  "fixed_at": "2026-06-18",
+  "licence": "Apache-2.0",
+  "code": [
+   "EvoScientist/commands/_completion_engine.py"
+  ],
+  "tests": [
+   "tests/test_cli_completion.py"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "f76e8636c5d04da279567b05de92312a7ab54ff3f292ece25395ead436813ecb",
+  "fail_to_pass": [
+   "tests.test_cli_completion.TestSlashCommandCompleter::test_exact_command_hides_even_when_prefix_of_another"
+  ],
+  "pass_to_pass": 2436,
+  "group": "tuning"
+ },
+ {
+  "id": "synaptiai__prompt-decorators-151",
+  "repository": "synaptiai/prompt-decorators",
+  "issue": 149,
+  "fix": 151,
+  "base": "1edbebf5edaa20c11fc644b2c5695a34b2c51750",
+  "merge": "5d31f503911ffb613d1e4327896e705331c5b4c0",
+  "fixed_at": "2026-04-23",
+  "licence": "Apache-2.0",
+  "code": [
+   "prompt_decorators/core/dynamic_decorator.py"
+  ],
+  "tests": [
+   "tests/test_dynamic_decorators.py"
+  ],
+  "changed_lines": 28,
+  "issue_sha256": "b5ad438c2d4a05c8ed3390eb260aa5ea105644bed7e9ada6e57a4f7d4336e3fe",
+  "fail_to_pass": [
+   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-1e-3--0.001-float]",
+   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-3.14--3.14-float]",
+   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-42--42-int]",
+   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-5--5-int]",
+   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[1e3-1000.0-float]",
+   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[2.5e2-250.0-float]",
+   "tests.test_dynamic_decorators::test_parse_decorator_widened_numeric_grammar[+5-5-int]",
+   "tests.test_dynamic_decorators::test_parse_decorator_widened_numeric_grammar[1_000-1000-int]",
+   "tests.test_dynamic_decorators::test_parse_decorator_widened_numeric_grammar[1_000.5-1000.5-float]"
+  ],
+  "pass_to_pass": 21,
+  "group": "tuning"
+ }
+]

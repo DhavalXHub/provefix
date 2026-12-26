@@ -10,6 +10,7 @@ from provefix.safety import visible
 from provefix.types import Issue
 
 ISSUE_LIMIT = 8000
+BOLD = re.compile(r"\*\*(\w(?:[^*]*\w)?)\*\*")
 
 
 class IssueReading(BaseModel):
@@ -118,7 +119,7 @@ def _fenced(text: str) -> list[tuple[int, str]]:
 
 def _line(text: str, label: str) -> str:
     found = re.search(rf"^[*#\s-]*{label}[*\s]*:[*\s]*(\S.*)$", text, re.M | re.I)
-    return found.group(1).strip().rstrip("*")[:300] if found else ""
+    return BOLD.sub(r"\1", found.group(1).strip()).rstrip("*")[:300] if found else ""
 
 
 def _path_before(before: str, patch: str) -> str:
@@ -200,6 +201,13 @@ def compare_with_documentation(issue: Issue, code: str, expected: str, reported:
         "- expected_result: they promise what the issue expects\n"
         "- reported_result: they promise exactly what the issue reports, so the code works as intended\n"
         "- neither: they do not settle it"
+    )
+
+
+def not_in_the_code(sentence: str) -> str:
+    return (
+        f'You answered with the sentence "{sentence}". It is not in the code. '
+        "Copy one whole sentence from a docstring or a comment, word for word. If there is none, answer neither."
     )
 
 

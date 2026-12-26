@@ -14,6 +14,10 @@ on:
 
 permissions: {}
 
+concurrency:
+  group: replay-${{ inputs.run }}
+  cancel-in-progress: true
+
 jobs:
   replay:
     runs-on: ubuntu-26.04-arm

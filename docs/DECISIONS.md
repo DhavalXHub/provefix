@@ -19,6 +19,15 @@ Newest last. Each line says what was decided and why.
 - **How the benchmark's bugs were chosen.** `bench/collect.py` searches merged fixes from May 2026 or later, which is after both models were made. The rules are a permissive licence, a linked bug report, an added test, at most 3 files and 40 changed lines, and one bug for each repository. A hash decides the order, so nobody picks bugs that look easy.
 - **Issue texts are not copied.** The benchmark stores the address and a checksum of each issue and reads the text when it runs.
 
+- **Code answers are plain text, not JSON.** Inside JSON, the writer filled code fields with short filler text. As a plain answer with fenced blocks, the same model writes the whole test. Small answers, such as yes or no with a reason, stay JSON.
+- **"This is not a bug" needs a quoted sentence.** Two yes-or-no questions made both models call a real bug documented behaviour. Now each model picks one of three answers and must quote the sentence from the code that says so. Fixed code checks that the sentence exists, and both models must agree.
+- **Refused attempts.** The reason comes after the refused answer, because the model otherwise copied its own answer again. The same patch twice is refused without running it. Later attempts use a higher temperature and more thinking.
+- **Installing real projects.** The first check of real projects failed for reasons that had nothing to do with a bug. Unpacking now happens on the disk instead of in memory, a version that is read from the git history gets a fixed value, one part that fails does not stop the others, and one test file that cannot load does not stop the rest.
+- **`folder` setting.** A repository can hold several projects. The setting names the one that the issue is about. It was needed as soon as the playground had JavaScript packages next to Python.
+- **JavaScript test runners.** Vitest, Jest and Node's own runner are supported. Vitest and Node report a file that cannot load as a failed test, which would have counted as "the bug is reproduced". `reports.py` tells the two apart.
+- **impeccable runs only in CI.** The npm package downloads a program and starts it. The download is checked against a checksum, but it still runs somebody else's binary, so it runs on GitHub and not on the laptop. Version 4.13.21 was read first.
+- **Slow projects are left out of the benchmark.** A candidate is ruled out when its tests take four minutes or more, because Provefix runs them at least five times.
+
 ### Speed of open models on a free runner
 
 One question with about 2,400 tokens of code, answered with one edit. Measured on 26 December 2026 (UTC) with llama.cpp b13723. All of them made a correct edit, except Qwen2.5-Coder-7B, whose tool call was not valid.

@@ -14,20 +14,24 @@ const PROBLEMS = {
   },
 };
 
-export function Notice({ title, children }: { title: string; children: ReactNode }) {
+/** With `alone`, the notice is all that the page shows, so its title is the heading of the page. */
+export function Notice({ title, alone = false, children }: { title: string; alone?: boolean; children: ReactNode }) {
+  const Heading = alone ? "h1" : "h2";
   return (
     <section className="border-t-2 border-rule py-6">
-      <h2 className="text-xl">{title}</h2>
-      <div className="mt-2 max-w-[70ch] space-y-4 text-muted-foreground">{children}</div>
+      <Heading className="text-xl">{title}</Heading>
+      <div className="mt-2 max-w-text space-y-4 text-muted-foreground">{children}</div>
     </section>
   );
 }
 
-export function LoadProblem({ kind, retry }: { kind: Exclude<DataError["kind"], "missing">; retry: () => void }) {
+type LoadProblemProps = { kind: Exclude<DataError["kind"], "missing">; alone?: boolean; retry: () => void };
+
+export function LoadProblem({ kind, alone, retry }: LoadProblemProps) {
   const problem = PROBLEMS[kind];
   return (
     <div role="alert">
-      <Notice title={problem.title}>
+      <Notice title={problem.title} alone={alone}>
         <p>{problem.text}</p>
         <Button onClick={retry} className="h-11 px-5 text-base">
           Try again

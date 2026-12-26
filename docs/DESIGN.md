@@ -22,7 +22,7 @@ A lookup in UI UX Pro Max suggested a fourth: a dark page with green accents, Je
 - **Structure.** Ruled lines separate things, not boxes. There are no cards inside cards and no shadows.
 - **Status.** A proven run says "Proven", a stopped run says "Stopped" and why. No scores.
 - **Motion.** None, apart from colour changes on hover and the opening of a section.
-- **Size.** Text is at most 70 characters wide. Touch targets are at least 44 px.
+- **Size.** Lines of text hold about 75 characters at most. Touch targets are at least 44 px.
 
 ## Checks
 

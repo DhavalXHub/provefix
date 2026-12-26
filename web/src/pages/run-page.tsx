@@ -22,7 +22,7 @@ export function RunPage({ id }: { id: string }) {
   if (run.state === "loading") return <LoadingRun />;
   if (run.state === "failed") {
     return run.kind === "missing" ? (
-      <Notice title="There is no run with this address">
+      <Notice title="There is no run with this address" alone>
         <p>
           The address may be wrong, or the run is still going. A run appears here when it ends.{" "}
           <a className="link" href="#/">
@@ -31,7 +31,7 @@ export function RunPage({ id }: { id: string }) {
         </p>
       </Notice>
     ) : (
-      <LoadProblem kind={run.kind} retry={run.retry} />
+      <LoadProblem kind={run.kind} retry={run.retry} alone />
     );
   }
   return <RunView run={run.data} />;
@@ -68,10 +68,10 @@ export function RunView({ run }: { run: PublicRun }) {
         </div>
         <div className="border-t-2 border-rule pt-5">
           <Status proven={proven} className="text-xl" />
-          <p className="mt-1 max-w-[70ch] text-lg">{verdict(run)}</p>
-          {!proven && <p className="mt-2 max-w-[70ch] break-words">{record.stop_detail}</p>}
+          <p className="mt-1 max-w-text text-lg">{verdict(run)}</p>
+          {!proven && <p className="mt-2 max-w-text break-words">{record.stop_detail}</p>}
           {!proven && record.help_wanted && (
-            <p className="mt-2 max-w-[70ch] break-words">What would help: {record.help_wanted}</p>
+            <p className="mt-2 max-w-text break-words">What would help: {record.help_wanted}</p>
           )}
         </div>
         <ProofLine stations={stations(run)} />
@@ -107,7 +107,7 @@ export function RunView({ run }: { run: PublicRun }) {
             <Output label="Error of the new test on the original code" text={firstError(record)} />
           </Section>
           <Section title="The change">
-            <p className="max-w-[70ch] break-words"><InlineCode text={record.change} /></p>
+            <p className="max-w-text break-words"><InlineCode text={record.change} /></p>
             {change.map((file) => (
               <Diff key={file.path} file={file} />
             ))}
@@ -124,7 +124,7 @@ export function RunView({ run }: { run: PublicRun }) {
 
       {proven && record.unchecked.length > 0 && (
         <Section title="What was not checked">
-          <ul className="max-w-[70ch] list-disc space-y-1 pl-5">
+          <ul className="max-w-text list-disc space-y-1 pl-5">
             {record.unchecked.map((line) => (
               <li key={line}>{line}</li>
             ))}

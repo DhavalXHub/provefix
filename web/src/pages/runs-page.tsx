@@ -67,7 +67,7 @@ function LatestProof({ summary }: { summary: RunSummary }) {
             {summary.title}
           </a>
         </h2>
-        {run.state === "ready" && <p className="max-w-[70ch]">{verdict(run.data)}</p>}
+        {run.state === "ready" && <p className="max-w-text">{verdict(run.data)}</p>}
       </div>
       {run.state === "loading" && <Skeleton className="h-28 w-full" />}
       {run.state === "ready" && <ProofLine stations={stations(run.data)} />}

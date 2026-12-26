@@ -107,7 +107,7 @@ function Page({ route }: { route: Route }) {
       return <SetUpPage />;
     case "not-found":
       return (
-        <Notice title="This page does not exist">
+        <Notice title="This page does not exist" alone>
           <p>
             The address may be old or mistyped.{" "}
             <a className="link" href="#/">

@@ -27,7 +27,7 @@ export function SetUpPage() {
     <div className="space-y-12">
       <header className="space-y-3">
         <h1 className="text-2xl sm:text-3xl">Set up Provefix in your repository</h1>
-        <p className="max-w-[70ch] text-lg">
+        <p className="max-w-text text-lg">
           It works in public repositories with Python, JavaScript or TypeScript code that already has some passing tests. It needs no
           key and costs nothing.
         </p>
@@ -83,20 +83,20 @@ export function SetUpPage() {
       </section>
       <section className="space-y-3">
         <h2 className="text-xl">Your own model</h2>
-        <p className="max-w-[70ch]">
+        <p className="max-w-text">
           By default, two open models run on GitHub’s machine. To use a provider with an OpenAI-compatible address instead, pass{" "}
           <code className="font-mono">model_base_url</code>, <code className="font-mono">writer</code> and{" "}
           <code className="font-mono">checker</code> as inputs, and the key as the secret{" "}
           <code className="font-mono">model_api_key</code>.
         </p>
-        <p className="max-w-[70ch]">
+        <p className="max-w-text">
           Do not use free models from a provider on private code. Free providers may keep your prompts and learn from them. Run records
           are public too, and they contain the issue, parts of the code and the test output.
         </p>
       </section>
       <section className="space-y-3">
         <h2 className="text-xl">Before you trust it</h2>
-        <p className="max-w-[70ch]">
+        <p className="max-w-text">
           A repository owns its tests, so hostile code can fake its own test results. Provefix never merges anything. Read the pull
           request before you do.
         </p>
@@ -111,7 +111,7 @@ function Step({ number, title, children }: { number: number; title: string; chil
       <h2 className="text-xl">
         {number}. {title}
       </h2>
-      <div className="max-w-[70ch] space-y-3">{children}</div>
+      <div className="max-w-2xl space-y-3 [&>p]:max-w-text">{children}</div>
     </li>
   );
 }

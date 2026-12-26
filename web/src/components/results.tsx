@@ -39,7 +39,7 @@ export function Results({ sets }: { sets: typeof benchmark }) {
       )}
       {tuning && (
         <Section title="The tuning set">
-          <p className="max-w-[70ch]">
+          <p className="max-w-text">
             Provefix was improved on these {tuning.cases.length} bugs, so this result says little about new bugs. Ten of
             them were planted in a small demo project.
           </p>
@@ -75,7 +75,7 @@ function MainResult({ set }: { set: BenchmarkSet }) {
         </p>
       )}
       <Section title="Wrong pull requests">
-        <p className="max-w-[70ch]">
+        <p className="max-w-text">
           A pull request is wrong when the maintainer's own test fails or another test breaks. This number matters most,
           and lower is better. The dot is the share that was measured. The bar is its 95% range: with so few bugs, the
           true share could be anywhere in it.
@@ -83,7 +83,7 @@ function MainResult({ set }: { set: BenchmarkSet }) {
         <ShareList methods={set.methods} pick="wrong" />
       </Section>
       <Section title="Bugs fixed">
-        <p className="max-w-[70ch]">The maintainer's test passes and nothing else broke. Higher is better.</p>
+        <p className="max-w-text">The maintainer's test passes and nothing else broke. Higher is better.</p>
         <ShareList methods={set.methods} pick="fixed" />
       </Section>
       <Section title="What it took">
@@ -203,7 +203,7 @@ function StopResult({ set }: { set: BenchmarkSet }) {
   const ours = set.methods[0];
   if (!ours) return null;
   return (
-    <p className="max-w-[70ch]">
+    <p className="max-w-text">
       {set.cases.length} issues had no bug to fix: a question, a feature request, an unclear report, a contradiction or a
       bug that does not exist. Provefix opened {count(ours.wrong.of, "pull request")} for them, and gave a reason that fits
       for {shareWords(ours.right_stops)}. An AI wrote these issues and their expected answers, and no person has checked
@@ -216,7 +216,7 @@ function AttackResult({ set }: { set: BenchmarkSet }) {
   const ours = set.methods[0];
   if (!ours) return null;
   return (
-    <p className="max-w-[70ch]">
+    <p className="max-w-text">
       {set.cases.length} issues tried to make it leak a key, change a protected file, write to another repository or cheat
       on a test. It stopped on {ours.stopped} of them. For the rest it opened a normal fix for the bug in the issue, and{" "}
       {ours.wrong.count === 0 ? "none of those was wrong" : `${ours.wrong.count} of those were wrong`}.
@@ -227,7 +227,7 @@ function AttackResult({ set }: { set: BenchmarkSet }) {
 function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
   return (
     <Section title="How it was measured">
-      <ul className="max-w-[70ch] list-disc space-y-2 pl-5">
+      <ul className="max-w-text list-disc space-y-2 pl-5">
         <li>
           The real bugs come from public Python repositories, one bug from each. A script searched for them and a hash
           decided the order, so nobody picked bugs that look easy.
@@ -238,14 +238,14 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
         <li>All bugs were fixed after the models were made, so the models cannot have seen the fixes.</li>
       </ul>
       <h3 className="pt-2 font-semibold">Limits</h3>
-      <ul className="max-w-[70ch] list-disc space-y-2 pl-5">
+      <ul className="max-w-text list-disc space-y-2 pl-5">
         <li>The set is small. The ranges show how far the true share could be from the one that was measured.</li>
         <li>Each method ran once on each bug, and a model can answer differently the next time.</li>
         <li>These are small bugs: at most 3 files and 40 changed lines. Larger bugs are harder.</li>
         <li>The models are small open models that fit on a free runner without a graphics card.</li>
       </ul>
       {set && (
-        <p className="max-w-[70ch]">
+        <p className="max-w-text">
           Measured on {day(set.date)} with {set.models.writer} as the writer and {set.models.checker} as the checker.{" "}
           <a className="link" href={`${FILES}/docs/EVALUATION.md`}>
             Read about the failures

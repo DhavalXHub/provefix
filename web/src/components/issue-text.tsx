@@ -17,7 +17,7 @@ export function InlineCode({ text }: { text: string }) {
 export function IssueText({ text }: { text: string }) {
   if (!text.trim()) return <p>The issue has no text.</p>;
   return (
-    <div className="max-w-[70ch] space-y-3">
+    <div className="space-y-3 [&>p]:max-w-text">
       {text.split(/```\w*\n([\s\S]*?)```/).map((part, index) =>
         index % 2 === 1 ? (
           <Output key={index} label="Code in the issue" text={part} />

@@ -4,8 +4,8 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from provefix.junit import parse
 from provefix.project import REPORT, Project
+from provefix.reports import parse
 from provefix.sandbox import Limits, Runner
 from provefix.types import Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase, fails_for_real
 

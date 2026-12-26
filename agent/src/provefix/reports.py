@@ -1,0 +1,116 @@
+"""Reads test reports: JUnit XML from pytest, Vitest and Node, and JSON from Jest.
+
+A report comes from repository code, so XML is read with a parser that refuses XML attacks.
+"""
+
+import json
+import re
+from collections.abc import Iterator
+from pathlib import PurePosixPath
+from typing import Any, Protocol
+
+from defusedxml import DefusedXmlException
+from defusedxml.ElementTree import ParseError, fromstring
+
+from provefix.types import Outcome, TestCase
+
+ERROR_NAME = re.compile(r"\b([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|AssertionError)\b")
+CAUSE = re.compile(r"^\s*cause: ([A-Za-z]\w*)", re.MULTILINE)
+SCRIPT = re.compile(r"\.[cm]?[jt]sx?$")
+MESSAGE_LIMIT = 2000
+WORST_LAST = [Outcome.SKIPPED, Outcome.PASSED, Outcome.FAILED, Outcome.ERROR]
+
+
+class Element(Protocol):
+    text: str | None
+    tag: str
+
+    def get(self, key: str, /) -> str | None: ...
+    def find(self, path: str, /) -> "Element | None": ...
+    def __iter__(self) -> Iterator["Element"]: ...
+
+
+def parse(report: str) -> list[TestCase] | None:
+    """Return the test cases, or None when there is no readable report."""
+    if report.lstrip().startswith("{"):
+        cases = _jest(report)
+    else:
+        try:
+            cases = list(_cases(fromstring(report), ()))
+        except (ParseError, DefusedXmlException, ValueError):
+            return None
+    return _merged(cases) if cases is not None else None
+
+
+def _merged(cases: list[TestCase]) -> list[TestCase]:
+    """Keep the worst result when two tests have the same name. Node's report does not say which file a test is in."""
+    worst: dict[str, TestCase] = {}
+    for case in cases:
+        known = worst.get(case.id)
+        if known is None or WORST_LAST.index(case.outcome) > WORST_LAST.index(known.outcome):
+            worst[case.id] = case
+    return list(worst.values())
+
+
+def _cases(element: Element, inside: tuple[str, ...]) -> Iterator[TestCase]:
+    for child in element:
+        name = child.get("name") or ""
+        if child.tag == "testcase":
+            yield _case(child, " > ".join([*inside, name]) if child.get("classname") == "test" else name)
+        else:
+            yield from _cases(child, (*inside, name) if child.tag == "testsuite" else inside)
+
+
+def _case(element: Element, name: str) -> TestCase:
+    owner = element.get("classname") or element.get("file") or ""
+    case_id = f"{owner}::{name}"
+    for tag, outcome in (("error", Outcome.ERROR), ("failure", Outcome.FAILED), ("skipped", Outcome.SKIPPED)):
+        found = element.find(tag)
+        if found is not None:
+            message = "\n".join(part for part in (found.get("message"), found.text) if part)[:MESSAGE_LIMIT]
+            # Vitest and Node report a file that they cannot load as a failed test with the name of the file.
+            loads = not (SCRIPT.search(name) and (name == owner or found.get("message") == "test failed"))
+            return TestCase(
+                id=case_id,
+                outcome=outcome if loads else Outcome.ERROR,
+                error_type=_error_type(found.get("type") or "", message) if loads else "ImportError",
+                message=message,
+            )
+    return TestCase(id=case_id, outcome=Outcome.PASSED)
+
+
+def _jest(report: str) -> list[TestCase] | None:
+    try:
+        files = json.loads(report)["testResults"]
+        return [case for file in files for case in _jest_file(file)]
+    except (ValueError, KeyError, TypeError, AttributeError):
+        return None
+
+
+def _jest_file(file: dict[str, Any]) -> Iterator[TestCase]:
+    path = str(PurePosixPath(file["name"]).relative_to("/work")) if file["name"].startswith("/work/") else file["name"]
+    if not file["assertionResults"] and file["status"] == "failed":
+        message = str(file["message"])[:MESSAGE_LIMIT]
+        yield TestCase(id=f"{path}::{path}", outcome=Outcome.ERROR, error_type="ImportError", message=message)
+    for test in file["assertionResults"]:
+        outcome = {"passed": Outcome.PASSED, "failed": Outcome.FAILED}.get(test["status"], Outcome.SKIPPED)
+        message = "\n".join(map(str, test["failureMessages"] or []))[:MESSAGE_LIMIT]
+        yield TestCase(
+            id=f"{path}::{' > '.join([*test['ancestorTitles'], test['title']])}",
+            outcome=outcome,
+            error_type=_error_type("", message) if outcome is Outcome.FAILED else "",
+            message=message,
+        )
+
+
+def _error_type(declared: str, message: str) -> str:
+    cause = CAUSE.search(message)
+    if declared == "testCodeFailure" and cause:
+        return cause.group(1)
+    if ERROR_NAME.fullmatch(declared):
+        return declared.rsplit(".", 1)[-1]
+    first = message.lstrip().split("\n", 1)[0]
+    if first.startswith(("assert ", "Error: expect(")):
+        return "AssertionError"
+    named = ERROR_NAME.search(message)
+    return named.group(1).rsplit(".", 1)[-1] if named else ""

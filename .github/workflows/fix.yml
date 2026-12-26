@@ -12,6 +12,10 @@ on:
         description: A different model that checks them
         type: string
         default: qwen3.5-9b
+      folder:
+        description: The folder of the project, when it is not the whole repository
+        type: string
+        default: ""
       model_base_url:
         description: The address of an OpenAI-compatible provider. Leave empty to run open models on the runner.
         type: string
@@ -33,6 +37,7 @@ concurrency:
 
 env:
   RUN_ID: ${{ github.event.repository.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+  FOLDER: ${{ inputs.folder }}
 
 jobs:
   intake:
@@ -81,7 +86,7 @@ jobs:
           name: issue
           path: in/issue
       - run: >-
-          provefix work --id "$RUN_ID" --issue in/issue/issue.json --tree repository --out out
+          provefix work --id "$RUN_ID" --issue in/issue/issue.json --tree repository --folder "$FOLDER" --out out
           --models "$RUNNER_TEMP/models" --writer "$WRITER" --checker "$CHECKER"
         env:
           WRITER: ${{ inputs.writer }}
@@ -115,7 +120,7 @@ jobs:
         with:
           name: record
           path: in/record
-      - run: provefix verify --record in/record/record.json --tree repository --out out
+      - run: provefix verify --record in/record/record.json --tree repository --folder "$FOLDER" --out out
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: second
@@ -157,7 +162,7 @@ jobs:
           path: in/second
       - run: >-
           provefix publish --id "$RUN_ID" --issue in/issue/issue.json --record in/record/record.json
-          --second in/second/second.json --tree repository --out out --site "$SITE" --base "$BASE" --workflow-run "$WORKFLOW_RUN"
+          --second in/second/second.json --tree repository --folder "$FOLDER" --out out --site "$SITE" --base "$BASE" --workflow-run "$WORKFLOW_RUN"
         env:
           GITHUB_TOKEN: ${{ github.token }}
           SITE: ${{ inputs.site }}

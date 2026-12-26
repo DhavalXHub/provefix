@@ -182,7 +182,7 @@ class Run:
         path = case.project.new_test.format(number=self.issue.number)
         named = NAMED_ERROR.search(f"{self.issue.title}\n{self.issue.body}")
         for attempt in range(1, ATTEMPTS + 1):
-            question = questions.write_test(self.issue, case.code, case.example, path, refused)
+            question = questions.write_test(self.issue, case.project.language, case.code, case.example, path, refused)
             answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile, attempt)
             test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
             if path in case.files or not test.strip() or not parses(path, test):
@@ -227,7 +227,9 @@ class Run:
         reason = StopReason.NO_VALID_FIX
         doubt = ""
         while len(refused) < ATTEMPTS:
-            question = questions.write_fix(self.issue, case.code, test.code, test.output, refused)
+            question = questions.write_fix(
+                self.issue, case.project.language, case.code, test.code, test.output, refused
+            )
             answer = self.brain.ask("write the fix", "writer", question, questions.Fix, len(refused) + 1)
             doubt = answer.wrong_test
             tried = "\n".join(edit.patch[:1500] for edit in answer.edits)
@@ -268,7 +270,7 @@ class Run:
         path = test.path.replace("issue", "extra", 1)
         checked = 0
         for concern in found.concerns[:2]:
-            question = questions.test_concern(self.issue, code, case.example, concern, path)
+            question = questions.test_concern(self.issue, case.project.language, code, case.example, concern, path)
             answer = self.brain.ask("turn a concern into a test", "writer", question, questions.ExtraTest)
             if not answer.code.strip() or not parses(path, answer.code):
                 continue

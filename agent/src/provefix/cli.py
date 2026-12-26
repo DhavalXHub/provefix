@@ -74,7 +74,8 @@ def work(args: argparse.Namespace) -> None:
     sandbox = Sandbox()
     sandbox.prepare()
     try:
-        Run(issue, args.tree, sandbox, brain, recent_files(args.tree), record, say).execute()
+        tree = _project_folder(args)
+        Run(issue, tree, sandbox, brain, recent_files(tree), record, say).execute()
     finally:
         local.stop()
     _write(args.out / "record.json", record.model_dump_json(indent=1))
@@ -88,16 +89,17 @@ def check_again(args: argparse.Namespace) -> None:
         say("The run stopped, so there is nothing to verify.")
         return
     check(record.patch)
-    files = source_files(args.tree)
+    tree = _project_folder(args)
+    files = source_files(tree)
     patched = args.out / "patched"
-    shutil.copytree(args.tree, patched, symlinks=True)
+    shutil.copytree(tree, patched, symlinks=True)
     apply_patch(patched, record.patch)
     changed = {change.path: (patched / change.path).read_text(encoding="utf-8") for change in check(record.patch)}
     test = {record.test_path: changed.pop(record.test_path)}
-    project = detect(args.tree, files)
+    project = detect(tree, files)
     sandbox = Sandbox()
     sandbox.prepare()
-    installed = sandbox.install(args.tree, project.install, INSTALL)
+    installed = sandbox.install(tree, project.install, INSTALL)
     if installed.exit_code != 0:
         raise SystemExit(f"The project could not be installed: {installed.output[-1000:]}")
     proof = verify(sandbox, project, changed, test)
@@ -123,7 +125,8 @@ def publish_run(args: argparse.Namespace) -> None:
     github = GitHub(issue.repository, os.environ["GITHUB_TOKEN"])
     sign_in(os.environ["GITHUB_TOKEN"])
     page = f"{args.site.rstrip('/')}/#/runs/{record.id}"
-    run = publish(github, args.tree, record, second, page, args.base, args.workflow_run)
+    _project_folder(args)
+    run = publish(github, args.tree, record, second, page, args.base, args.workflow_run, args.folder)
     save_for_website(git(args.tree, "remote", "get-url", "origin").strip(), args.out, run)
     say(run.pull_request or run.comment)
 
@@ -136,10 +139,20 @@ def replay(args: argparse.Namespace) -> None:
     record.replay = True
     sandbox = Sandbox()
     sandbox.prepare()
-    Run(old.issue, args.tree, sandbox, Brain(recorded(calls), Budget()), recent_files(args.tree), record, say).execute()
+    tree = _project_folder(args)
+    Run(old.issue, tree, sandbox, Brain(recorded(calls), Budget()), recent_files(tree), record, say).execute()
     if (record.status, record.stop_reason, record.patch) != (old.status, old.stop_reason, old.patch):
         raise SystemExit("The replay ended differently.")
     say("The replay ended the same way.")
+
+
+def _project_folder(args: argparse.Namespace) -> Path:
+    """Return the folder of the project. It must be a real folder inside the repository."""
+    root = args.tree.resolve()
+    folder: Path = (args.tree / args.folder).resolve()
+    if not folder.is_dir() or folder != Path(f"{root}/{args.folder}") or ".." in Path(args.folder).parts:
+        raise SystemExit(f"There is no folder {args.folder!r} in this repository.")
+    return folder
 
 
 def _write(path: Path, text: str) -> None:
@@ -163,6 +176,8 @@ def main() -> None:
             command.add_argument(f"--{option}", type=Path, required=True)
         if name in {"work", "publish"}:
             command.add_argument("--id", required=True)
+        if "tree" in options:
+            command.add_argument("--folder", default="", help="the project's folder in the repository")
         if name == "work":
             command.add_argument("--writer", default="gpt-oss-20b")
             command.add_argument("--checker", default="qwen3.5-9b")

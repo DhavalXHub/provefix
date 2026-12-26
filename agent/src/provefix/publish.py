@@ -67,18 +67,25 @@ def _missing_proof(record: RunRecord, second: Proof | None) -> str:
 
 
 def publish(
-    github: GitHub, tree: Path, record: RunRecord, second: Proof | None, page: str, base: str, workflow_run: str
+    github: GitHub,
+    tree: Path,
+    record: RunRecord,
+    second: Proof | None,
+    page: str,
+    base: str,
+    workflow_run: str,
+    folder: str = "",
 ) -> PublicRun:
     run = PublicRun(record=record, second=second, workflow_run=workflow_run, planted="planted" in record.issue.labels)
     if record.status == "proven" and second is not None:
         branch = f"provefix/issue-{record.issue.number}-{record.id.rsplit('-', 2)[-2]}"
         git(tree, "switch", "--create", branch)
-        apply_patch(tree, record.patch)
+        apply_patch(tree, record.patch, folder)
         git(tree, "add", "--all")
         git(tree, "commit", "--no-verify", "-m", words.title(record), "-m", f"Proof: {page}")
         git(tree, "push", "origin", branch)
         run.pull_request = github.draft_pull_request(
-            words.title(record), words.pull_request(record, second, page), branch, base
+            words.title(record), words.pull_request(record, second, page, folder), branch, base
         )
     else:
         run.comment = github.comment(record.issue.number, words.stopped(record, page))

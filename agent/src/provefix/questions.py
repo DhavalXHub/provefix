@@ -59,7 +59,7 @@ class TestFile(PlainAnswer):
     def read(cls, text: str) -> Self:
         blocks = [block for _, block in _fenced(text)]
         if not blocks:
-            raise NotReadable("Write the whole test file between ```python and ```.")
+            raise NotReadable("Write the whole test file in one block between ``` and ```.")
         return cls(code=max(blocks, key=len))
 
 
@@ -116,15 +116,24 @@ def _path_before(before: str, patch: str) -> str:
     return str((named[-1:] or inside[:1] or [""])[0])
 
 
-FIX_FORM = """Answer in this form:
+EXAMPLES = {
+    "python": ("src/example.py", " def area(width, height):\n-    return width + height\n+    return width * height"),
+    "javascript": (
+        "src/example.js",
+        " export function area(width, height) {\n-  return width + height;\n+  return width * height;",
+    ),
+}
+
+
+def fix_form(language: str) -> str:
+    path, example = EXAMPLES["python" if language == "python" else "javascript"]
+    return f"""Answer in this form:
 Cause: one sentence in plain words that says why the old code gives the wrong result
 Change: one sentence in plain words, without code, that says what the new code does instead
-File: src/example.py
+File: {path}
 ```diff
 @@
- def area(width, height):
--    return width + height
-+    return width * height
+{example}
 ```
 Copy the old and the unchanged lines exactly, with their indentation. Repeat File: and the block for another file."""
 
@@ -145,14 +154,14 @@ def read_issue(issue: Issue) -> str:
     )
 
 
-def write_test(issue: Issue, code: str, example: str, path: str, failures: list[str]) -> str:
+def write_test(issue: Issue, language: str, code: str, example: str, path: str, failures: list[str]) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n"
         f"An existing test, for the style and the imports:\n<test>\n{example}\n</test>\n\n"
         f"Write the smallest new test file, {path}, that shows this bug. It must fail on the code above because of the bug, "
         "and pass once the bug is fixed. Use the values from the issue. Assert the correct result, not the wrong one. "
         "Do not change or copy the code under test, do not use mocks, and import only what the test uses.\n"
-        "Answer with the whole file in one block that starts with ```python and ends with ```."
+        f"Answer with the whole file in one block that starts with ```{language} and ends with ```."
         f"{_earlier(failures)}"
     )
 
@@ -176,14 +185,14 @@ def compare_with_documentation(issue: Issue, code: str, expected: str, reported:
     )
 
 
-def write_fix(issue: Issue, code: str, test: str, output: str, failures: list[str]) -> str:
+def write_fix(issue: Issue, language: str, code: str, test: str, output: str, failures: list[str]) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n"
         f"This test is correct and must pass. You cannot change it:\n<test>\n{test}\n</test>\n\n"
         f"It fails now:\n<output>\n{output}\n</output>\n\n"
         "Fix the cause in the code with as few changed lines as possible. The fix must work for every input, not only for the one in the test. "
         "The older tests must still pass, so everything that worked before must keep working.\n"
-        f"{FIX_FORM}\n"
+        f"{fix_form(language)}\n"
         "Only if the test contradicts the issue: write the line `Wrong test:` with the reason, and no patch."
         f"{_earlier(failures)}"
     )
@@ -198,12 +207,12 @@ def find_concerns(issue: Issue, patch: str) -> str:
     )
 
 
-def test_concern(issue: Issue, code: str, example: str, concern: str, path: str) -> str:
+def test_concern(issue: Issue, language: str, code: str, example: str, concern: str, path: str) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n<test>\n{example}\n</test>\n\n"
         f"A reviewer has this concern: {concern}\n\n"
         f"If the issue or the documentation in the code clearly says what should happen, write one small test file, {path}, that checks it. "
-        "Answer with the whole file in one block that starts with ```python and ends with ```. "
+        f"Answer with the whole file in one block that starts with ```{language} and ends with ```. "
         "If they do not say it, answer with the one word unknown."
     )
 

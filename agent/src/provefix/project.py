@@ -23,16 +23,18 @@ class Project:
     language: str
     install: str
     test: str
-    """The test command. ``{files}`` is replaced by the test files, or by nothing for the whole suite."""
+    """The test command. ``{files}`` is replaced by one test file, or by nothing for the whole suite."""
     new_test: str
     """The path for a new test file. ``{number}`` is the issue number."""
     checks: tuple[tuple[str, str], ...] = ()
     """The repository's own linters and type checkers, each with its name and command."""
     tidy: str = ""
     """The repository's own command that sorts imports and removes unused ones in ``{file}``."""
+    before_file: str = ""
+    """What the test command needs in front of a single file."""
 
     def test_script(self, files: tuple[str, ...] = ()) -> str:
-        return self.test.replace("{files}", " ".join(f"'{file}'" for file in files))
+        return self.test.replace("{files}", " ".join(f"{self.before_file}'{file}'" for file in files))
 
 
 def detect(root: Path, files: dict[str, str]) -> Project:
@@ -133,9 +135,9 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
     script = str(package.get("scripts", {}).get("test", ""))
     typescript = any(is_test_file(path) and path.endswith((".ts", ".tsx")) for path in files)
     if "vitest" in used:
-        test = f"npx --no-install vitest run --reporter=default --reporter=junit --outputFile.junit={REPORT} {{files}}"
+        test = f"NO_COLOR=1 npx --no-install vitest run --reporter=default --reporter=junit --outputFile.junit={REPORT} {{files}}"
     elif "jest" in used:
-        test = f"npx --no-install jest --ci --json --outputFile={REPORT} {{files}}"
+        test = f"NO_COLOR=1 npx --no-install jest --ci --json --outputFile={REPORT} {{files}}"
     elif "node --test" in script or "node:test" in " ".join(text for path, text in files.items() if is_test_file(path)):
         test = f"node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination={REPORT} {{files}}"
     else:
@@ -163,6 +165,7 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
         test,
         _new_js_test(files, typescript),
         tuple((name, f"npx --no-install {run}") for name, (known, run) in checks.items() if known),
+        before_file="--runTestsByPath " if "jest" in used and "vitest" not in used else "",
     )
 
 

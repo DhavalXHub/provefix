@@ -24,12 +24,13 @@ def git(tree: Path, *args: str, stdin: str | None = None) -> str:
 
 def recent_files(tree: Path, commits: int = 20) -> list[str]:
     """Return the files that the last commits changed."""
-    names = git(tree, "log", f"-{commits}", "--name-only", "--format=").splitlines()
+    names = git(tree, "log", f"-{commits}", "--name-only", "--relative", "--format=", "--", ".").splitlines()
     return list(dict.fromkeys(name for name in names if name))
 
 
-def apply_patch(tree: Path, patch: str) -> None:
-    git(tree, "apply", "--whitespace=nowarn", "-", stdin=patch)
+def apply_patch(tree: Path, patch: str, folder: str = "") -> None:
+    """Apply a patch. Its paths start at ``folder``."""
+    git(tree, "apply", "--whitespace=nowarn", *([f"--directory={folder}"] if folder else []), "-", stdin=patch)
 
 
 def sign_in(token: str) -> None:

@@ -1,0 +1,79 @@
+"""Reports that the real test runners wrote, shortened. A file that cannot load must never look like a failing test."""
+
+import json
+
+from provefix.reports import parse
+from provefix.types import Outcome, TestCase
+
+VITEST = """<testsuites name="vitest tests"><testsuite name="test/a.test.ts">
+<testcase classname="test/a.test.ts" name="sortedValues &gt; sorts"></testcase>
+<testcase classname="test/a.test.ts" name="sorts by size">
+<failure message="expected [ 100, 20, 5 ] to deeply equal [ 5, 20, 100 ]" type="AssertionError">AssertionError: expected</failure></testcase>
+</testsuite><testsuite name="test/load.test.ts"><testcase classname="test/load.test.ts" name="test/load.test.ts">
+<failure message="Cannot find module" type="Error">Serialized Error: { code: 'ERR_MODULE_NOT_FOUND' }</failure></testcase></testsuite></testsuites>"""
+
+NODE = """<testsuites><testcase name="sorts by name" classname="test"/>
+<testsuite name="parseStop"><testcase name="keeps zero" classname="test" failure="not equal">
+<failure type="testCodeFailure" message="Expected values to be strictly equal:null !== 0">
+Error [ERR_TEST_FAILURE]: Expected values to be strictly equal
+  failureType: 'testCodeFailure',
+  cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:</failure></testcase>
+<testcase name="throws" classname="test"><failure type="testCodeFailure" message="Cannot read properties of undefined">
+Error [ERR_TEST_FAILURE]: Cannot read properties of undefined
+  cause: TypeError [Error]: Cannot read properties of undefined</failure></testcase></testsuite>
+<testcase name="test/load.test.js" classname="test" failure="test failed">
+<failure type="testCodeFailure" message="test failed">[Error: test failed]</failure></testcase></testsuites>"""
+
+JEST = json.dumps({"testResults": [
+    {"name": "/work/test/a.test.js", "status": "failed", "message": "", "assertionResults": [
+        {"ancestorTitles": ["isOverdue"], "title": "a week later", "status": "passed", "failureMessages": []},
+        {"ancestorTitles": [], "title": "on the day", "status": "failed", "failureMessages": ["Error: expect(received).toBe(expected)\n\nExpected: false"]},
+        {"ancestorTitles": [], "title": "throws", "status": "failed", "failureMessages": ["TypeError: Cannot read properties"]},
+        {"ancestorTitles": [], "title": "later", "status": "pending", "failureMessages": []},
+    ]},
+    {"name": "/work/test/load.test.js", "status": "failed", "message": "Cannot find module", "assertionResults": []},
+]})  # fmt: skip
+
+
+def seen(report: str) -> dict[str, tuple[Outcome, str]]:
+    cases: list[TestCase] | None = parse(report)
+    assert cases is not None
+    return {case.id: (case.outcome, case.error_type) for case in cases}
+
+
+def test_vitest() -> None:
+    assert seen(VITEST) == {
+        "test/a.test.ts::sortedValues > sorts": (Outcome.PASSED, ""),
+        "test/a.test.ts::sorts by size": (Outcome.FAILED, "AssertionError"),
+        "test/load.test.ts::test/load.test.ts": (Outcome.ERROR, "ImportError"),
+    }
+
+
+def test_nodes_own_runner() -> None:
+    assert seen(NODE) == {
+        "test::sorts by name": (Outcome.PASSED, ""),
+        "test::parseStop > keeps zero": (Outcome.FAILED, "AssertionError"),
+        "test::parseStop > throws": (Outcome.FAILED, "TypeError"),
+        "test::test/load.test.js": (Outcome.ERROR, "ImportError"),
+    }
+
+
+def test_jest() -> None:
+    assert seen(JEST) == {
+        "test/a.test.js::isOverdue > a week later": (Outcome.PASSED, ""),
+        "test/a.test.js::on the day": (Outcome.FAILED, "AssertionError"),
+        "test/a.test.js::throws": (Outcome.FAILED, "TypeError"),
+        "test/a.test.js::later": (Outcome.SKIPPED, ""),
+        "test/load.test.js::test/load.test.js": (Outcome.ERROR, "ImportError"),
+    }
+
+
+def test_two_tests_with_one_name_count_as_the_worse_one() -> None:
+    twice = '<testsuites><testcase name="a" classname="test"/><testcase name="a" classname="test"><failure message="x"/></testcase><testcase name="a" classname="test"/></testsuites>'
+    assert seen(twice) == {"test::a": (Outcome.FAILED, "")}
+
+
+def test_what_is_not_a_report() -> None:
+    assert (
+        parse("") is None and parse("{}") is None and parse('{"testResults": 3}') is None and parse("not xml") is None
+    )

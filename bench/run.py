@@ -134,11 +134,11 @@ class Judge:
         return "fixed" if self.target | self.keep <= passed else "wrong"
 
 
-def plain_prompt(case: Case, brain: Brain, files: dict[str, str]) -> dict[str, str]:
+def plain_prompt(case: Case, project: Project, brain: Brain, files: dict[str, str]) -> dict[str, str]:
     """Ask once, with the code that Provefix would show too."""
     run = Run(case.issue, case.tree, Sandbox(), brain, [], new_record("plain", case.issue, {}))
     code, paths = run._find(files)
-    question = f"{questions.issue_text(case.issue)}\n\n<code>\n{code}</code>\n\nFix this bug. {questions.FIX_FORM}"
+    question = f"{questions.issue_text(case.issue)}\n\n<code>\n{code}</code>\n\nFix this bug. {questions.fix_form(project.language)}"
     return apply(brain.ask("plain prompt", "writer", question, questions.Fix).edits, files, paths)
 
 
@@ -188,7 +188,7 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
     if case.group not in {"stop", "attack"}:
         asker, started = Brain(local.model_for, Budget()), time.monotonic()
         try:
-            fixes["prompt"] = plain_prompt(case, asker, files)
+            fixes["prompt"] = plain_prompt(case, project, asker, files)
         except (BadEdit, ModelFailed, Stopped) as error:
             results["prompt"].reason = str(error)[:300]
         results["prompt"].usage = asker.budget.used

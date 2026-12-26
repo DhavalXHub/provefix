@@ -46,12 +46,13 @@ def title(record: RunRecord) -> str:
     return f"Fix #{record.issue.number}: {quiet(record.issue.title, 80)}"
 
 
-def pull_request(record: RunRecord, second: Proof, page: str) -> str:
+def pull_request(record: RunRecord, second: Proof, page: str, folder: str = "") -> str:
     """Describe a proven fix. Every number comes from a real test run."""
     proof = record.proof
     if proof is None or not proof.complete or not second.complete:
         raise ValueError("there is no complete proof")
     error = next(case for case in proof.before[0].cases if case.outcome == "failed")
+    test_path = f"{folder}/{record.test_path}" if folder else record.test_path
     unchecked = "\n".join(f"- {plain(line)}" for line in record.unchecked)
     checks = (
         f"\nThe repository's own checks ({', '.join(second.checks)}) report nothing new.\n" if second.checks else ""
@@ -74,7 +75,7 @@ The new test failed like this before the fix:
 
 {fenced(error.message)}
 
-**Check it yourself.** Run `{record.test_path}` on this branch, then undo the change to the other files and run it again. It must fail.
+**Check it yourself.** Run `{test_path}` on this branch, then undo the change to the other files and run it again. It must fail.
 
 **Not checked**
 {unchecked}

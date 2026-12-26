@@ -5,8 +5,12 @@ from pathlib import Path
 
 import pytest
 
+from provefix.code import source_files
+from provefix.pipeline import INSTALL
+from provefix.project import detect
+from provefix.prove import baseline, run_tests
 from provefix.sandbox import Limits, Sandbox
-from provefix.types import CommandResult
+from provefix.types import CommandResult, Outcome
 
 pytestmark = pytest.mark.sandbox
 SHORT = Limits(seconds=20, memory_mb=512, processes=64)
@@ -149,3 +153,42 @@ def test_a_new_project_finds_nothing_from_the_last_one(tmp_path: Path) -> None:
     second.prepare()
     second.install(tmp_path, "true", SHORT)
     assert run(second, "ls /env /work").output.split() == ["/env:", "/work:", "x"]
+
+
+JS = {
+    "vitest": (
+        '{"type": "module", "devDependencies": {"vitest": "^5.1.2"}}',
+        'import { expect, it } from "vitest";\n\nit("adds", () => { expect(1 + 1).toBe(RESULT); });\n',
+    ),
+    "jest": (
+        '{"devDependencies": {"jest": "^30.5.2"}}',
+        'test("adds", () => { expect(1 + 1).toBe(RESULT); });\n',
+    ),
+    "node": (
+        '{"type": "module", "scripts": {"test": "node --test"}}',
+        'import assert from "node:assert";\nimport { test } from "node:test";\n\ntest("adds", () => assert.equal(1 + 1, RESULT));\n',
+    ),
+}
+
+
+@pytest.mark.parametrize("runner", JS)
+def test_every_javascript_runner_works_inside(tmp_path: Path, runner: str) -> None:
+    package, test = JS[runner]
+    (tmp_path / "test").mkdir()
+    (tmp_path / "package.json").write_text(package)
+    (tmp_path / "test" / "sum.test.js").write_text(test.replace("RESULT", "2"))
+    project = detect(tmp_path, source_files(tmp_path))
+    sandbox = Sandbox()
+    sandbox.prepare()
+    installed = sandbox.install(tmp_path, project.install, INSTALL)
+    assert installed.exit_code == 0, installed.output
+    base = baseline(sandbox, project)
+    assert len(base.passed) == 1 and base.unstable == set()
+
+    path = project.new_test.format(number=7)
+    wrong = run_tests(sandbox, project, {path: test.replace("RESULT", "3").replace('"adds"', '"adds more"')}, path)
+    assert [(case.outcome, case.error_type) for case in wrong.cases] == [(Outcome.FAILED, "AssertionError")], (
+        wrong.command.output
+    )
+    broken = run_tests(sandbox, project, {path: 'import "./none.js";\n'}, path)
+    assert Outcome.FAILED not in {case.outcome for case in broken.cases}, broken.command.output

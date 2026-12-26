@@ -8,9 +8,9 @@ from helpers import AGREES, BUG, GOOD_FIX, GOOD_TEST, NO_CONCERNS, SHOP, SILENT,
 
 from provefix import patch, words
 from provefix.edits import apply, diff
-from provefix.junit import parse
 from provefix.publish import PublicRun, decide, write_run
 from provefix.questions import Edit
+from provefix.reports import parse
 from provefix.rules import broken_rules
 from provefix.safety import unsafe_requests
 from provefix.types import Proof, RunRecord, Stopped, StopReason

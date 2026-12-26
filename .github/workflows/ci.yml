@@ -78,18 +78,27 @@ jobs:
 
   design:
     runs-on: ubuntu-26.04
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: npm ci --no-audit --no-fund --prefix web && npm run build --prefix web
       - run: npx --yes impeccable@4.13.21 detect web/src web/index.html
-      - name: Check the pages of the live site
+      - name: Check every page of the built site, with real runs
         run: |
-          for page in "" results set-up runs/provefix-playground-51998468603-1 runs/provefix-playground-52000282407-1; do
+          npm run preview --prefix web -- --port 4173 --strictPort &
+          curl -fsS --retry 20 --retry-connrefused --retry-delay 1 -o /dev/null http://localhost:4173/
+          status=0
+          for page in "" results set-up runs/provefix-playground-52004679326-1 runs/provefix-playground-52000282407-1; do
             echo "== /$page"
-            npx --yes impeccable@4.13.21 detect "https://dhavalxhub.github.io/provefix/#/$page"
+            npx --yes impeccable@4.13.21 detect "http://localhost:4173/#/$page" || status=1
           done
+          exit "$status"
 
   worker:
     runs-on: ubuntu-26.04

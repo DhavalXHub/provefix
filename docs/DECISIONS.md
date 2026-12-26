@@ -13,10 +13,15 @@ Newest last. Each line says what was decided and why.
 - **Brainstorming.** The skill asks for approval of a design. The master prompt already answers its questions, so it counts as the approval.
 - **ripgrep is not used.** tree-sitter already reads every source file, so a second search tool would add nothing.
 - **actionlint does not know `$/` actions yet.** One message about that form is ignored in `.github/actionlint.yaml`. zizmor checks the same lines.
+- **Models write patches, not search and replace.** Asked for exact search-and-replace edits, the writer still put `-` and `+` in front of its lines. The answer is now a patch, and fixed code turns each hunk into an exact search and replace. Line numbers are ignored, because models get them wrong.
+- **The repository's own linter tidies the new test.** Two good tests were refused for an unused import. `ruff --fix` now runs on the new test in the sandbox, before the test is judged.
+- **A package that had been renamed.** The Workers test tool printed that it now has another name. Its message was checked against npm's record, Cloudflare's documentation and Cloudflare's repository before the new package was installed.
+- **How the benchmark's bugs were chosen.** `bench/collect.py` searches merged fixes from May 2026 or later, which is after both models were made. The rules are a permissive licence, a linked bug report, an added test, at most 3 files and 40 changed lines, and one bug for each repository. A hash decides the order, so nobody picks bugs that look easy.
+- **Issue texts are not copied.** The benchmark stores the address and a checksum of each issue and reads the text when it runs.
 
 ### Speed of open models on a free runner
 
-One question with about 2,400 tokens of code, answered with one edit. Measured on 26 December 2026 (UTC) with llama.cpp b13723. All of them made a correct edit.
+One question with about 2,400 tokens of code, answered with one edit. Measured on 26 December 2026 (UTC) with llama.cpp b13723. All of them made a correct edit, except Qwen2.5-Coder-7B, whose tool call was not valid.
 
 | Model | Runner | Reads, tokens/s | Writes, tokens/s | Seconds |
 |---|---|---|---|---|
@@ -26,5 +31,6 @@ One question with about 2,400 tokens of code, answered with one edit. Measured o
 | Qwen3-Coder-30B, 2-bit | Arm | 9.1 | 5.9 | 302 |
 | GLM-4.7-Flash, 2-bit | x64 | 14.3 | 4.4 | 247 |
 | Qwen3.5-9B, 4-bit | Arm | 24.6 | 7.1 | 128 |
+| Qwen2.5-Coder-7B, 4-bit | Arm | 19.1 | 6.4 | 159 |
 
 Starting pair: gpt-oss-20b writes and Qwen3.5-9B checks, on Arm. A trial on the tuning bugs decides the final pair.

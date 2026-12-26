@@ -36,7 +36,13 @@ from provefix.types import SEARCH, CommandResult, Issue, Outcome, Proof, RunReco
 
 ATTEMPTS = 3
 INSTALL = Limits(seconds=180, memory_mb=3072)
-NAMED_ERROR = re.compile(r"\b([A-Z]\w*(?:Error|Exception)|StopIteration|Error(?=:))\b")
+NAMED_ERROR = re.compile(
+    r"\b([A-Z]\w*(?:Error|Exception|Exit|Interrupt|Warning)|StopIteration|(?:Error|Exception)(?=:)|(?<=raises )Exception)\b"
+    r"|^Traceback .*\n(?:[ \t].*\n|\n)*(?:\w+\.)*(\w+)",
+    re.MULTILINE,
+)
+"""Kinds of errors that the issue names, and the one at the end of a traceback."""
+BROKE = "It broke tests that passed before"
 UNFINISHED = "Other cases that the change may get wrong. A second model started to look for them and did not finish."
 UNCHECKED = [
     "Whether the issue is right about the expected behaviour. I took it from the issue and the documentation in the code.",
@@ -97,6 +103,8 @@ class Run:
     """What the issue expects, and what it reports instead."""
     confirmed: dict[str, str] = field(default_factory=dict)
     """Extra tests that showed a mistake in a fix. Every later fix has to pass them."""
+    tidy_files: dict[str, bool] = field(default_factory=dict)
+    """Whether the repository's linter leaves a file as it is."""
 
     def execute(self) -> RunRecord:
         """Do every step. The record always says how the run ended."""
@@ -125,7 +133,7 @@ class Run:
             unstable = f" {len(base.unstable)} more did not give the same result twice." if base.unstable else ""
             note(f"{_count(len(base.passed), 'test passes', 'tests pass')}.{unstable}{checks}")
         with self._step("Find the code") as note:
-            code, paths = self._find(files)
+            code, paths = self._find({path: text for path, text in files.items() if not base.has_tests(path)})
             note(f"The issue points to {', '.join(paths)}.")
         case = Case(project, base, files, code, paths, _example(files, paths))
         try:
@@ -205,7 +213,7 @@ class Run:
 
     def _reproduce(self, case: Case, refused: list[Attempt]) -> Reproduction:
         path = _free_path(case.project.new_test, self.issue.number, case.files)
-        named = set(NAMED_ERROR.findall(self._issue_text()))
+        named = {name for found in NAMED_ERROR.findall(self._issue_text()) for name in found if name}
         for attempt in range(1, ATTEMPTS + 1):
             question = questions.write_test(self.issue, case.project.language, case.code, case.example, path, refused)
             answer = self._ask_again("write a failing test", question, questions.TestFile, attempt, refused)
@@ -255,15 +263,19 @@ class Run:
         return visible(f"{self.issue.title}\n{self.issue.body}")
 
     def _stop_if_documented(self, code: str) -> None:
-        """Stop when both models can point to the sentence that calls the reported result right."""
-        question = questions.compare_with_documentation(self.issue, code, *self.results)
-        for role in ("checker", "writer"):
-            found = self.brain.ask("compare with the documentation", role, question, questions.Documentation)
-            if found.describes == "reported_result" and not _quoted(found.sentence, code):
-                again = f"{question}\n\n{questions.not_in_the_code(found.sentence)}"
-                found = self.brain.ask("compare with the documentation", role, again, questions.Documentation, 2)
-            if found.describes != "reported_result" or not _quoted(found.sentence, code):
-                return
+        """Stop when both models say that the reported result is right, and the first one can point to the sentence."""
+        purpose, question = (
+            "compare with the documentation",
+            questions.compare_with_documentation(self.issue, code, *self.results),
+        )
+        found = self.brain.ask(purpose, "checker", question, questions.Documentation)
+        if found.describes == "reported_result" and not _quoted(found.sentence, code):
+            again = f"{question}\n\n{questions.not_in_the_code(found.sentence)}"
+            found = self.brain.ask(purpose, "checker", again, questions.Documentation, 2)
+        if found.describes != "reported_result" or not _quoted(found.sentence, code):
+            return
+        if self.brain.ask(purpose, "writer", question, questions.Documentation).describes != "reported_result":
+            return
         raise Stopped(
             StopReason.NOT_A_BUG, f'The code does what its documentation says: "{" ".join(found.sentence.split())}"'
         )
@@ -271,7 +283,6 @@ class Run:
     def _fix(
         self, case: Case, test: Reproduction, refused: list[Attempt], last_test: bool
     ) -> tuple[dict[str, str], Proof]:
-        reason = StopReason.NO_VALID_FIX
         doubt = ""
         while len(refused) < ATTEMPTS:
             question = questions.write_fix(
@@ -307,21 +318,21 @@ class Run:
             if proof.complete:
                 self.record.change = f"{answer.cause.rstrip('.')}. {answer.change.rstrip('.')}."
                 return fix, proof
-            reason = StopReason.BROKE_OTHER_TESTS if proof.broken else StopReason.NO_VALID_FIX
             refused.append(Attempt(tried, _why_refused(proof)))
         if doubt and not last_test:
             raise TestIsWrong(Attempt(test.code, f"The test is wrong: {doubt}"))
         last = refused[-1].why if refused else f"The test may contradict the issue: {doubt}"
+        broke = bool(refused) and all(BROKE in attempt.why for attempt in refused)
         raise Stopped(
-            reason,
+            StopReason.BROKE_OTHER_TESTS if broke else StopReason.NO_VALID_FIX,
             f"I tried {_count(len(refused), 'fix', 'fixes')}, and none held. The last problem: {_first_line(last)}",
         )
 
     def _tidied(self, case: Case, path: str, text: str) -> str:
-        """Let the repository's linter sort new imports, but only in a file that it had nothing to say about before."""
-        if any(finding.startswith(path) for found in case.base.findings.values() for finding in found):
-            return text
-        return tidy(self.runner, case.project, path, text)
+        """Let the repository's linter sort new imports, but only in a file where it would not change the old code."""
+        if path not in self.tidy_files:
+            self.tidy_files[path] = tidy(self.runner, case.project, path, case.files[path]) == case.files[path]
+        return tidy(self.runner, case.project, path, text) if self.tidy_files[path] else text
 
     def _repeats_a_mistake(self, case: Case, fix: Mapping[str, str]) -> str:
         for path, code in self.confirmed.items():
@@ -340,7 +351,7 @@ class Run:
             "look for mistakes", "checker", questions.find_concerns(self.issue, patch_text, code), questions.Concerns
         )
         path = test.path.replace("issue", f"extra{len(self.confirmed) or ''}", 1)
-        checked = 0
+        passed = rejected = 0
         for concern in found.concerns[:2]:
             question = questions.test_concern(self.issue, case.project.language, code, case.example, concern, path)
             answer = self.brain.ask("turn a concern into a test", "writer", question, questions.ExtraTest)
@@ -353,8 +364,11 @@ class Run:
                 continue
             if any(case.error_type in NOT_THE_BUG for case in failed):
                 continue
-            checked += 1
-            if failed and self._is_right(answer.code):
+            if not failed:
+                passed += 1
+            elif not self._is_right(answer.code):
+                rejected += 1
+            else:
                 self.confirmed[path] = answer.code
                 return (
                     f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
@@ -366,9 +380,12 @@ class Run:
         raised = f"A second model raised {_count(len(found.concerns), 'concern')}"
         if not found.concerns:
             return f"{raised}.", None
-        if not checked:
+        if not passed + rejected:
             return f"{raised}, but no usable test came out of it, so nothing more is known.", None
-        return f"{raised}. The fix passed {_count(checked, 'extra test')} about it.", None
+        said = f" The fix passed {_count(passed, 'extra test')} about it." if passed else ""
+        if rejected:
+            said += f" It failed {_count(rejected, 'extra test')}, which the second model then called wrong."
+        return f"{raised}.{said}", None
 
     def _is_right(self, extra_test: str) -> bool:
         """Ask whether an extra test that fails checks what the issue asks for. Without an answer, the test counts."""
@@ -426,7 +443,7 @@ def _free_path(pattern: str, number: int, files: Mapping[str, str]) -> str:
 
 def _example(files: Mapping[str, str], paths: list[str]) -> str:
     """Return the existing test file that is closest to the code, or the shortest one."""
-    tests = {path: text for path, text in files.items() if rules.is_test_file(path)}
+    tests = {path: text for path, text in files.items() if rules.has_test_name(path)}
     names = {Path(path).stem for path in paths}
     near = [path for path in tests if any(name in Path(path).stem for name in names)]
     chosen = min(near or tests, key=lambda path: len(tests[path]), default="")
@@ -444,7 +461,7 @@ def _quoted(sentence: str, code: str) -> bool:
 
 def _why_refused(proof: Proof) -> str:
     if proof.broken:
-        return f"It broke tests that passed before: {proof.broken_output or ', '.join(proof.broken[:3])}"
+        return f"{BROKE}: {proof.broken_output or ', '.join(proof.broken[:3])}"
     failed = failures(proof.after)
     if failed:
         return f"The new test still fails: {_first_line(failed[0].message)}"

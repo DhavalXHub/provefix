@@ -35,6 +35,13 @@ LIMIT = re.compile(r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)
 COMMENT = re.compile(r"(^|\s)(#|//)\s.*$", re.MULTILINE)
 SIZE = re.compile(r"(\)|\.(length|size|ndim))$")
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
+INSIDE = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
+NOT_DATA = re.compile(
+    rf"\b(raise\s+[\w.]+|\w*(Error|Exception)|(critical|debug|error|exception|fail|info|log|print|warn|warning)){INSIDE}"
+    r"|^\s*(import|from|export)\b.*$",
+    re.MULTILINE,
+)
+"""What a program says to people, and the names of modules. A test often has the same ones."""
 KEYWORD = re.compile(r"[-\w]*[A-Za-z_][-\w]*|")
 """Names of fields, options and states. An issue often names one that the fix needs."""
 NARROW = 2
@@ -43,14 +50,20 @@ ORDINARY = {"0", "1", "-1", "", "string", "number", "boolean", "object", "functi
 """Values that say nothing about where they come from, and the names of types."""
 
 
+TEST_NAME = re.compile(
+    r"test_.*|.*_test\.py|tests?\.py|(.*[-_.])?(test|tests|spec)\.[cm]?[jt]sx?|test-.*\.[cm]?[jt]sx?", re.IGNORECASE
+)
+"""The names that pytest, Django, Vitest, Jest and Node's own runner look for."""
+
+
 def is_test_file(path: str) -> bool:
-    parts = path.lower().split("/")
-    name = parts[-1]
-    return (
-        any(part in {"test", "tests", "__tests__", "spec"} for part in parts[:-1])
-        or name.startswith("test_")
-        or bool(re.search(r"(_test\.py|\.(test|spec)\.[cm]?[jt]sx?)$", name))
-    )
+    """Return whether a file belongs to the tests. The fix of a bug never changes one."""
+    folders = path.lower().split("/")[:-1]
+    return has_test_name(path) or any(part in {"test", "tests", "__tests__", "spec"} for part in folders)
+
+
+def has_test_name(path: str) -> bool:
+    return bool(TEST_NAME.fullmatch(path.rsplit("/", 1)[-1]))
 
 
 def broken_rules(changes: list[FileChange], test_path: str, test_code: str, files: Mapping[str, str]) -> list[str]:
@@ -63,6 +76,10 @@ def broken_rules(changes: list[FileChange], test_path: str, test_code: str, file
         added = "\n".join(line for line in change.added if line.strip() not in old)
         if is_test_file(change.path):
             problems.append(f"{change.path}: the fix changes an existing test")
+        if {line.strip() for line in change.removed} & _examples(files.get(change.path, "")) - set(
+            map(str.strip, change.added)
+        ):
+            problems.append(f"{change.path}: the fix changes an example in the documentation, which can be a test")
         if SKIPS.search(added):
             problems.append(f"{change.path}: the fix skips a test")
         if SWALLOWED.search(added):
@@ -77,6 +94,16 @@ def broken_rules(changes: list[FileChange], test_path: str, test_code: str, file
     return problems
 
 
+def _examples(code: str) -> set[str]:
+    """Return the lines of the examples in docstrings, with their results. Python can run them as tests."""
+    found, inside = set(), False
+    for line in map(str.strip, code.splitlines()):
+        inside = line.startswith(">>> ") or (inside and bool(line) and not line.endswith(('"""', "'''")))
+        if inside:
+            found.add(line)
+    return found
+
+
 def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
     """Return signs that the fix knows the example of the test.
 
@@ -89,8 +116,8 @@ def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
     lists = {group for group in map(_constants, GROUP.findall(test_code)) if len(set(group) & data) > 1}
     found = [", ".join(group) for group in map(_constants, GROUP.findall(added)) if group in lists]
     asked = _asked_for(added, data)
-    if asked & data:
-        found += sorted(asked & data)
+    texts = {value for value in data if not NUMBER.fullmatch(value)}
+    found += sorted((asked & data) | (texts & set(_constants(NOT_DATA.sub("", added)))))
     answered = {_bare(one or other) for one, other in ANSWER.findall(added)} & known
     if len(answered & data) > 1 or (asked & known and answered - asked):
         found.append(", ".join(sorted((asked & known) | answered)))

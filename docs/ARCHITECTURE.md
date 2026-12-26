@@ -28,7 +28,7 @@ Only text passes between jobs: the issue, the patch, the test results and the ru
 | Correctness | No pull request without three complete checks on two machines | `Proof.complete`, tested in `agent/tests` |
 | Safety | Repository code reaches no network, key, other process or file outside its folder | `agent/tests/test_sandbox.py` on GitHub runners |
 | Cost | Zero | No paid service exists in the design |
-| Time | A run ends within 20 minutes of work | `Budget` |
+| Time | After 20 minutes, no model is asked any more. The tests of a last fix can take a few minutes longer | `Budget`, `timeout-minutes` in `fix.yml` |
 | Recovery | A run can be replayed without a model, as long as each question got a usable answer | `provefix replay` |
 
 ## Decision records

@@ -11,7 +11,6 @@ One job of the method ``provefix`` gives three results on the same model, becaus
 import argparse
 import json
 import os
-import shutil
 import tempfile
 import time
 import traceback
@@ -22,7 +21,7 @@ from typing import Literal
 from provefix import questions
 from provefix.code import source_files
 from provefix.edits import BadEdit, apply
-from provefix.git import apply_checked
+from provefix.git import patched_files
 from provefix.local_models import LocalModels
 from provefix.models import Brain, Budget, ModelFailed, Role
 from provefix.pipeline import INSTALL, Run, new_record
@@ -162,14 +161,6 @@ def last_fix(record: RunRecord, files: dict[str, str]) -> dict[str, str]:
     return {}
 
 
-def without_test(record: RunRecord, tree: Path) -> dict[str, str]:
-    """Return the files that the patch changes, without the new test."""
-    copy = Path(tempfile.mkdtemp()) / "patched"
-    shutil.copytree(tree, copy, symlinks=True)
-    paths = [change.path for change in apply_checked(copy, record.patch) if change.path != record.test_path]
-    return {path: (copy / path).read_bytes().decode() for path in paths}
-
-
 def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str]) -> tuple[RunRecord, Proof | None]:
     """Do what the workflow does: a full run, and then the same proof again in a new sandbox."""
     box = Sandbox()
@@ -182,12 +173,10 @@ def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str
         traceback.print_exc()
         record.status, record.stop_reason, record.stop_detail = "stopped", StopReason.RUN_FAILED, "Provefix crashed."
     if record.status == "proven":
-        copy = Path(tempfile.mkdtemp()) / "patched"
-        shutil.copytree(case.tree, copy, symlinks=True)
-        apply_checked(copy, record.patch)
-        test = {record.test_path: (copy / record.test_path).read_text(encoding="utf-8")}
+        fix = patched_files(case.tree, record.patch)
+        test = {record.test_path: fix.pop(record.test_path)}
         try:
-            second = verify(fresh_sandbox(case.tree, project), project, without_test(record, case.tree), test)
+            second = verify(fresh_sandbox(case.tree, project), project, fix, test)
         except Stopped as stop:  # the real workflow has no second proof then, and opens no pull request
             print(stop, flush=True)
     return decide(case.issue, record, second, source_files(case.tree)), second
@@ -213,7 +202,9 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
     borrowed = Usage(), 0.0
     (out / f"{record.id}.record.json").write_text(record.model_dump_json(indent=1), encoding="utf-8")
     if record.status == "proven":
-        fixes["provefix"] = fixes["no_proof"] = without_test(record, case.tree)
+        fixes["provefix"] = patched_files(case.tree, record.patch)
+        del fixes["provefix"][record.test_path]
+        fixes["no_proof"] = fixes["provefix"]
     else:
         fixes["no_proof"] = last_fix(record, files)
     if not fixes["no_proof"] and record.stop_reason in NO_PROOF:

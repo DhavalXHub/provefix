@@ -137,7 +137,7 @@ class Brain:
                 purpose=purpose,
                 model=model.model_name,
                 prompt=question,
-                answer=result.response.text or result.output.model_dump_json(),
+                answer=(issubclass(answer, PlainAnswer) and result.response.text) or result.output.model_dump_json(),
                 input_tokens=usage.input_tokens,
                 output_tokens=usage.output_tokens,
                 seconds=round(time.monotonic() - started, 1),

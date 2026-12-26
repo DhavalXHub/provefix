@@ -74,3 +74,30 @@ A second reviewer, again an AI that had not seen the project, read all of the co
 **The issue filter was measured the same way.** It refused 9 of 337 real bug reports before, and 3 now.
 
 **Found by the model trial.** A proven fix for a planted bug kept a promise of the issue and broke one in the documentation of the same function (high). The second model had named the right case, but it did not see the documentation, and the writer answered "unknown". The second model now gets the whole function, the writer is told that the promise decides, and a case that a test has confirmed must pass for every later fix.
+
+## Round 3, 27 December 2026
+
+A third fresh reviewer, with experiments for every finding. The numbers in `agent/tests/test_audit_three.py` are the same as here. Two of the high findings were in code that was only an hour old.
+
+| Nr | Severity | Finding | What was done |
+|---|---|---|---|
+| R1 | high | When the linter sorted the imports of a fix, it could also change old code in a file that the project does not lint | It only touches a file that it would leave alone without the fix |
+| R2 | high | Long output of a linter was cut before the comparison, so a new complaint could be missed, or an old one could count as new | The whole output is compared |
+| R3 | high | `tests.py`, `test.js`, `foo-test.js` and similar files did not count as tests, so a fix could rewrite them | All usual names count, every file that a test really came from, and examples in docstrings |
+| R4 | high | "The fix passed 1 extra test" was also written when it had failed one that the second model then called wrong | Only passed tests are counted, and the failed one is named |
+| R5 | high | A fix that looks for the text of the test, as in `if '2 kg + 5 g' in text`, passed the fixed rules | The text of a new test must not be in the fix, except in messages and imports |
+| R6 | medium | Even an exact patch could land with its empty lines in the wrong place | An exact place is tried first. Of 159 real changed files, 158 come out exactly right and one is refused, because its place is not clear |
+| R7 | medium | "Every fix that I tried broke other tests" was said when only one of them did | It is said only when it is true |
+| R8 | medium | The page of a stopped run said that a model wrote a fix, although none was written | It names the models and claims nothing |
+| R9 | low | An empty file could be shown to the writer as an example of a test | Only files with the name of a test |
+| R10 | low | With some hosted models, a record could not be replayed | The answer is stored, not the chat around it |
+| R11 | low | The names of the second machine's checks were not cleaned before they went into a message | They are |
+| R12 | low | A new import could land inside a docstring or above the first line of a script | It lands after both |
+| R13 | low | Some kinds of errors in an issue were not recognised | `SystemExit`, `Exception` and the last line of a traceback are |
+| R14 | low | Files with very long lines filled the question to the model | Long lines are cut |
+| R15 | low | Two sentences about time and network were too simple | Corrected |
+| R16 | low | More kinds of hidden text, such as footnotes that nothing refers to | They are cut out |
+
+The rules were measured again on the same 125 real fixes: 6 are refused now. The new one is a table of names that has a value of the test in it, which is exactly what the rule is for.
+
+**Deleted:** a check of a command's text in the sandbox, two of four copies of the same steps, and four entries that stood in two files.

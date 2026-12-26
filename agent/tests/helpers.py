@@ -17,8 +17,8 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from provefix.models import Brain, Budget, Role
 from provefix.pipeline import Run, new_record
-from provefix.project import Project
-from provefix.sandbox import Limits
+from provefix.project import CHECKED, Project
+from provefix.sandbox import Limits, shorten
 from provefix.types import CommandResult, Issue
 
 # The plugins of our own test tools are not part of the small projects, and loading them is slow.
@@ -67,11 +67,12 @@ class OwnCodeRunner:
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             (work / path).write_text(text, encoding="utf-8", newline="\n")
         if "ruff check" in script:
-            options = script.split("ruff check ")[1].replace("'", "").split()
+            options = script.split("ruff check ")[1].split(")")[0].replace("'", "").split()
             check = [sys.executable, "-m", "ruff", "check", "--no-cache", *options]
             done = subprocess.run(check, cwd=work, capture_output=True, text=True, timeout=60)
-            tidied = (work / report).read_text(encoding="utf-8") if report else ""
-            return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), tidied
+            tidied = done.stdout if report == CHECKED else (work / report).read_text(encoding="utf-8")
+            result = CommandResult(command=script, exit_code=done.returncode, seconds=0, output=shorten(done.stdout))
+            return result, tidied
         only = [part.strip("'") for part in script.split(";")[0].split() if part.startswith("'")]
         argv = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "junit_family=xunit1"]
         done = subprocess.run(

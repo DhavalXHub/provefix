@@ -17,8 +17,7 @@ def cases(name: str) -> list[str]:
     if name in ISSUES:
         found = json.loads((HERE / ISSUES[name]).read_text(encoding="utf-8"))
         group = name.removesuffix("s")
-        # The playground also has issues where stopping is right. They are in the set "stops".
-        return [f"{group}:{item['id']}" for item in found if not item["id"].startswith("stop-")]
+        return [f"{group}:{item['id']}" for item in found]
     bugs = json.loads((HERE / "bugs.json").read_text(encoding="utf-8"))
     return [f"{name}:{bug['id']}" for bug in bugs if bug["group"] == name]
 

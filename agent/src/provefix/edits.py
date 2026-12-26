@@ -63,9 +63,12 @@ def _hunks(patch: str, path: str) -> list[Hunk]:
 
 
 def _replace(lines: list[str], hunk: Hunk) -> list[str]:
-    """Put a hunk in its place. Empty lines are not compared, because models often write one where the file has two."""
-    old = [text for sign, text in hunk if sign != "+" and text.strip()]
-    if not old:
+    """Put a hunk in its place. Only when it fits nowhere, empty lines may differ from those in the file.
+
+    Models often write one empty line where the file has two.
+    """
+    old = [text for sign, text in hunk if sign != "+"]
+    if not any(text.strip() for text in old):
         new = [text for sign, text in hunk if sign == "+" and text.strip()]
         if new and all(IMPORT.match(line) for line in new):
             at = _first_import(lines)
@@ -73,32 +76,38 @@ def _replace(lines: list[str], hunk: Hunk) -> list[str]:
         raise BadEdit(
             "a part of the patch only adds lines. Add the unchanged line before them, so that their place is clear"
         )
-    filled = [number for number, line in enumerate(lines) if line.strip()]
-    spans = [filled[start : start + len(old)] for start in range(len(filled) - len(old) + 1)]
-    shifts = [(span, _shift([lines[number] for number in span], old)) for span in spans]
-    places = [(span, shift) for span, shift in shifts if shift is not None]
+    every = range(len(lines))
+    filled = [number for number in every if lines[number].strip()]
+    places = _places(lines, every, old) or _places(lines, filled, [text for text in old if text.strip()])
     if len(places) != 1:
-        shown = "\n".join(old[:6])
+        shown = "\n".join([text for text in old if text.strip()][:6])
         found = (
             "do not appear in the file"
             if not places
             else f"appear {len(places)} times. Add unchanged lines around them"
         )
         raise BadEdit(f"these old lines {found}:\n{shown}")
-    ((span, shift),) = places
-    done, at, dropped, numbers = lines[: span[0]], span[0], 0, iter(span)
+    ((start, shift),) = places
+    done, at = lines[:start], start
     for sign, text in hunk:
         if sign == "+":
             done.append(shift + text if text.strip() else text)
-        elif text.strip():
-            number = next(numbers)
-            done += lines[at + min(dropped, number - at) : number]
-            done += [lines[number]] if sign == " " else []
-            at, dropped = number + 1, 0
-        else:
-            dropped += sign == "-"
-    empty = next((number for number, line in enumerate(lines[at:]) if line.strip()), 0)
-    return done + lines[at + min(dropped, empty) :]
+            continue
+        empty = next((number for number in range(at, len(lines)) if lines[number].strip()), len(lines))
+        if text.strip():
+            done += lines[at:empty] + ([lines[empty]] if sign == " " else [])
+            at = empty + 1
+        elif at < empty:
+            done += [lines[at]] if sign == " " else []
+            at += 1
+    return done + lines[at:]
+
+
+def _places(lines: list[str], numbers: Sequence[int], old: list[str]) -> list[tuple[int, str]]:
+    """Return where the old lines stand, and the indentation that they miss there. Only these lines are looked at."""
+    spans = (numbers[start : start + len(old)] for start in range(len(numbers) - len(old) + 1))
+    found = ((span[0], _shift([lines[number] for number in span], old)) for span in spans)
+    return [(start, shift) for start, shift in found if shift is not None]
 
 
 def _shift(lines: list[str], old: list[str]) -> str | None:
@@ -116,19 +125,19 @@ def _shift(lines: list[str], old: list[str]) -> str | None:
 
 def _first_import(lines: list[str]) -> int:
     """Return the place for a new import: before the first one, or after the lines that must stay at the top."""
-    for number, line in enumerate(lines):
-        if IMPORT.match(line) and "__future__" not in line:
-            return number
+    top = next((number for number, line in enumerate(lines) if not line.startswith("#")), len(lines))
     try:
         body = ast.parse("\n".join(lines)).body
-    except (SyntaxError, ValueError, RecursionError, MemoryError):
-        return 0
-    place = 0
+    except (SyntaxError, ValueError, RecursionError, MemoryError):  # not Python
+        return next((number for number, line in enumerate(lines) if IMPORT.match(line)), top)
     for number, node in enumerate(body):
-        comment = number == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
-        if comment or (isinstance(node, ast.ImportFrom) and node.module == "__future__"):
-            place = node.end_lineno or 0
-    return place
+        if isinstance(node, ast.ImportFrom) and node.module == "__future__":
+            top = node.end_lineno or 0
+        elif isinstance(node, ast.Import | ast.ImportFrom):
+            return node.lineno - 1
+        elif number == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            top = node.end_lineno or 0
+    return top
 
 
 def _syntax_error(path: str, old: str, new: str) -> str:

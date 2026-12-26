@@ -77,11 +77,7 @@ class Sandbox:
             for path, text in files.items():
                 self._execute('mkdir -p "$(dirname "$1")" && cat > "$1"', work, Limits(seconds=20), (path,), text)
             result = self._execute(script, work, limits)
-            content = (
-                self._execute('head -c "$1" "$2"', work, Limits(seconds=20), (str(REPORT_LIMIT), report))
-                if report
-                else None
-            )
+            content = self._execute('cat -- "$1"', work, Limits(seconds=20), (report,), whole=True) if report else None
         finally:
             self._user("rm", "-rf", "--one-file-system", str(work))
         return result, content.output if content and content.exit_code == 0 else ""
@@ -90,19 +86,26 @@ class Sandbox:
         subprocess.run([*_as_user(), *argv], check=True)  # noqa: S603
 
     def _execute(
-        self, script: str, work: Path, limits: Limits, args: Sequence[str] = (), stdin: str = "", install: bool = False
+        self,
+        script: str,
+        work: Path,
+        limits: Limits,
+        args: Sequence[str] = (),
+        stdin: str = "",
+        install: bool = False,
+        whole: bool = False,
     ) -> CommandResult:
+        """Run a script in the sandbox. Without ``whole``, only the start and the end of long output are kept."""
         argv = [*_with_limits(limits), *_bubblewrap(work, install), "/bin/sh", "-c", script, "sh", *args]
         started = time.monotonic()
-        limit = REPORT_LIMIT if script.startswith("head ") else OUTPUT_LIMIT
-        code, output, stopped_by = _capture(argv, stdin, limits.seconds + 15, limit)
+        code, output, stopped_by = _capture(argv, stdin, limits.seconds + 15, REPORT_LIMIT if whole else OUTPUT_LIMIT)
         if not stopped_by and code != 0 and time.monotonic() - started >= limits.seconds:
             stopped_by = "time"
         return CommandResult(
             command=script,
             exit_code=code,
             seconds=round(time.monotonic() - started, 2),
-            output=output if script.startswith("head ") else shorten(output),
+            output=output if whole else shorten(output),
             stopped_by=stopped_by,  # type: ignore[arg-type]
         )
 

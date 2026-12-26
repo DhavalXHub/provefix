@@ -2,7 +2,9 @@
 
 import base64
 import os
+import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 
 from provefix.patch import FileChange, check
@@ -44,6 +46,14 @@ def apply_checked(tree: Path, patch: str, folder: str = "") -> list[FileChange]:
         raise Stopped(StopReason.PROTECTED_FILES, "the patch changes more than it shows")
     apply_patch(tree, patch, folder)
     return changes
+
+
+def patched_files(tree: Path, patch: str) -> dict[str, str]:
+    """Apply a patch to a copy, and return the new text of every file that it changes."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        copy = Path(folder) / "patched"
+        shutil.copytree(tree, copy, symlinks=True)
+        return {change.path: (copy / change.path).read_bytes().decode() for change in apply_checked(copy, patch)}
 
 
 def sign_in(token: str) -> None:

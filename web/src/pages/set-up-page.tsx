@@ -78,7 +78,7 @@ export function SetUpPage() {
             <li>Merge anything</li>
             <li>Change workflows, dependencies, lockfiles, hooks or hidden files</li>
             <li>Change more than 5 files or 200 lines</li>
-            <li>Give your repository’s code access to the network or to a key while it runs</li>
+            <li>Give your repository’s code a key, or access to the network. Only while it is installed, it can reach the package registries</li>
           </ul>
         </div>
       </section>

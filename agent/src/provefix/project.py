@@ -12,11 +12,12 @@ from typing import Any
 
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
 
-from provefix.rules import is_test_file
+from provefix.rules import has_test_name, is_test_file
 from provefix.types import Stopped, StopReason
 
 REPORT = ".provefix-report.xml"
 ESLINT = ".provefix-eslint.json"
+CHECKED = ".provefix-checks.txt"
 SHOW_ESLINT = (
     f"[ -s {ESLINT} ] && node -e '"
     f'for (const file of JSON.parse(require("fs").readFileSync("{ESLINT}")))'
@@ -25,7 +26,6 @@ SHOW_ESLINT = (
     "'"
 )
 """ESLint 9 can no longer print one line for each finding."""
-JS_TEST_NAME = re.compile(r"^(?:test-.*?|.*?[.\-_](?:test|spec))\.[cm]?[jt]sx?$")
 JS_TEST_ENDING = re.compile(r"[.\-_](?:test|spec)\.[cm]?[jt]sx?$")
 PYTHON_VERSIONS = ("3.12", "3.13", "3.11", "3.10", "3.9")
 NEWEST_PATCH = 99
@@ -191,7 +191,7 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
 
 def _new_js_test(files: dict[str, str], typescript: bool) -> str:
     tests = [path for path in files if is_test_file(path)]
-    tests = [path for path in tests if JS_TEST_NAME.search(PurePosixPath(path).name)] or tests
+    tests = [path for path in tests if has_test_name(path)] or tests
     endings = Counter(found.group() for path in tests if (found := JS_TEST_ENDING.search(path)))
     ending = endings.most_common(1)[0][0] if endings else (".test.ts" if typescript else ".test.js")
     folder = Counter(str(PurePosixPath(path).parent) for path in tests).most_common(1)
@@ -199,7 +199,9 @@ def _new_js_test(files: dict[str, str], typescript: bool) -> str:
 
 
 def _test_folder(files: dict[str, str], ending: str) -> str:
-    folders = Counter(str(PurePosixPath(path).parent) for path in files if is_test_file(path) and path.endswith(ending))
+    tests = [path for path in files if is_test_file(path) and path.endswith(ending)]
+    tests = [path for path in tests if has_test_name(path)] or tests
+    folders = Counter(str(PurePosixPath(path).parent) for path in tests)
     if not folders:
         return "tests"
     most = max(folders.values())

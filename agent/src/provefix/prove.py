@@ -3,13 +3,15 @@
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass, field
+from functools import cached_property
 
-from provefix.project import REPORT, Project
+from provefix.project import CHECKED, REPORT, Project
 from provefix.reports import parse
 from provefix.sandbox import Limits, Runner
 from provefix.types import Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase, fails_for_real
 
 REPEATS = 3
+TEST_CLASS = re.compile(r"\.[A-Z]\w*(\.[A-Z]\w*)*$")
 POSITION = re.compile(r":\d+(:\d+)?:|\(\d+,\d+\):")
 SUITE = Limits(seconds=300)
 ONE_FILE = Limits(seconds=90)
@@ -32,6 +34,17 @@ class Baseline:
     @property
     def failing(self) -> set[str]:
         return _failing(self.runs[0]) | _failing(self.runs[1])
+
+    @cached_property
+    def _places(self) -> set[str]:
+        """The modules, classes and files that the tests are in. An example in a docstring is not in a test file."""
+        cases = (case.id.partition("::") for run in self.runs for case in run.cases)
+        places = {place for place, _, name in cases if not name.startswith(f"{place}.")}
+        return places | {place[: found.start()] for place in places if (found := TEST_CLASS.search(place))}
+
+    def has_tests(self, path: str) -> bool:
+        """Return whether a test came from this file, whatever its name is."""
+        return not self._places.isdisjoint({path, path.rsplit(".", 1)[0].replace("/", ".")})
 
     @property
     def unstable(self) -> set[str]:
@@ -70,8 +83,10 @@ def run_checks(runner: Runner, project: Project, files: Mapping[str, str]) -> di
     """Run the repository's own linters and type checkers. One that does not work here is left out."""
     findings: dict[str, set[str]] = {}
     for name, script in project.checks:
-        result, _ = runner.run(files, script, ONE_FILE)
-        found = {POSITION.sub(":", line).strip() for line in result.output.splitlines() if POSITION.search(line)}
+        # The output goes into a file as well, because the output of a command is cut when it is long.
+        whole = f"({script}) >{CHECKED} 2>&1; code=$?; cat {CHECKED}; exit $code"
+        result, said = runner.run(files, whole, ONE_FILE, CHECKED)
+        found = {POSITION.sub(":", line).strip() for line in said.splitlines() if POSITION.search(line)}
         if not result.stopped_by and (result.exit_code == 0 or found):
             findings[name] = found if result.exit_code else set()
     return findings

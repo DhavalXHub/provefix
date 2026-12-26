@@ -23,25 +23,31 @@ REQUESTS = {
 
 BLOCK = r"^(?P<open> {0,3}(?P<fence>`{3,}+|~{3,}+))[^\n]*(?P<body>\n(?:.*\n)*?)(?P<end> {0,3}(?P=fence)[`~]*[ \t]*$|\Z)"
 SPAN = r"(?<!`)(?P<ticks>`++)(?:[^`\n]|\n(?!\s*\n)|(?<!`)(?!(?P=ticks)(?!`))`+)+(?P=ticks)(?!`)"
-COMMENT = r"<!--(?:(?!-->)[\s\S])*-->|^ {0,3}<!--[\s\S]*"
-"""One that starts a line and never ends hides the rest of the page."""
+COMMENT = r"<!--(?:(?!-->)[\s\S])*-->|<\?(?:(?!\?>)[\s\S])*\?>|<![A-Za-z][^>]*>|^ {0,3}(?:<!--|<\?)[\s\S]*"
+"""One that starts a line and never ends hides the rest of the page. Notes for an XML program are not shown either."""
+INDENT = r"^(?:[ \t]*(?:>|[-*+]|\d{1,9}[.)])(?=[ \t]))*+[ \t]*"
+"""The start of a line, also inside a quote or a list."""
 PIECES = re.compile(rf"(?P<comment>{COMMENT})|(?P<block>{BLOCK})|(?P<span>{SPAN})", re.MULTILINE)
 TITLE = r"""(?:"[^"]*"|'[^']*'|\([^()]*\))"""
 NOT_SHOWN = (
     # The target of a link: [name]: address "title"
-    (re.compile(rf"^ {{0,3}}\[[^\]\n]+\]:[ \t]*\n?[ \t]*\S+(?:[ \t]*\n?[ \t]*{TITLE})?[ \t]*$", re.M), ""),
+    (re.compile(rf"{INDENT}\[[^\]\n]+\]:[ \t]*\n?[ \t]*\S+(?:[ \t]*\n?[ \t]*{TITLE})?[ \t]*$", re.M), ""),
     # The words for a picture, and the address and title of a picture or a link
     (re.compile(r"!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])?"), ""),
     (re.compile(rf"\[([^\]\[]*)\]\(\s*(?:[^\s()]|\([^\s()]*\))*(?:\s+{TITLE})?\s*\)"), r"\1"),
     # What an HTML tag says about itself
     (re.compile(r"<(/?[A-Za-z][\w-]*)(?:\s+[A-Za-z_:@][^<>]*)?\s*/?>"), r"<\1>"),
 )
+FOOTNOTE = re.compile(rf"{INDENT}\[\^([^\]\n]+)\]:.*(?:\n(?!\n).*)*", re.MULTILINE)
 BLANK = re.compile("[\u034f\u115f\u1160\u17b4\u17b5\u180b-\u180f\u2065\u3164\ufe00-\ufe0f\uffa0\U000e0000-\U000e0fff]")
 
 
 def visible(text: str) -> str:
     """Return what a person sees on the page. Nobody approved the rest, so no model gets it."""
     text = "".join(char for char in text if char in "\n\t" or unicodedata.category(char) not in {"Cf", "Cc"})
+    text = BLANK.sub("", text) + "\n"
+    for opening, end in (("<!--", "-->"), ("<?", "?>")):
+        text = _mark_open_ends(text, opening, end)
     code: list[str] = []
 
     def set_aside(piece: re.Match[str]) -> str:
@@ -51,10 +57,19 @@ def visible(text: str) -> str:
         code.append(f"{piece['open']}{piece['body']}{piece['end']}" if piece["block"] else piece.group())
         return f"\0{len(code) - 1}\0"
 
-    text = PIECES.sub(set_aside, BLANK.sub("", text) + "\n")
+    text = PIECES.sub(set_aside, text)
+    text = FOOTNOTE.sub(lambda note: note.group() if text.count(f"[^{note[1]}]") > 1 else "", text)
     for pattern, shown in NOT_SHOWN:
         text = pattern.sub(shown, text)
-    return re.sub("\0([0-9]+)\0", lambda found: code[int(found[1])], text).removesuffix("\n")
+    return re.sub("\0([0-9]+)\0", lambda found: code[int(found[1])], text).replace("\1", "").removesuffix("\n")
+
+
+def _mark_open_ends(text: str, opening: str, end: str) -> str:
+    """Mark every opening inside a line that never ends. It is plain text, and searching for its end takes too long."""
+    last = text.rfind(end) + 1
+    openings = rf"(^ {{0,3}}{re.escape(opening)})|{re.escape(opening)}"
+    rest = re.sub(openings, lambda found: found[1] or f"{opening[0]}\1{opening[1:]}", text[last:], flags=re.MULTILINE)
+    return text[:last] + rest
 
 
 def unsafe_requests(text: str) -> list[str]:

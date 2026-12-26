@@ -141,8 +141,8 @@ export function RunView({ run }: { run: PublicRun }) {
         <p className="text-muted-foreground">
           {duration(record.seconds)}, {count(record.usage.requests, "model request")},{" "}
           {count(record.usage.input_tokens + record.usage.output_tokens, "token")}.{" "}
-          {record.models.writer && `${record.models.writer} wrote the test and the fix. `}
-          {record.models.checker && `${record.models.checker} checked them.`}
+          {record.models.writer && `The model that writes: ${record.models.writer}. `}
+          {record.models.checker && `The one that checks: ${record.models.checker}.`}
         </p>
         {record.steps.length > 0 ? <RunSteps steps={record.steps} /> : <p>{stopWords(record.stop_reason)}.</p>}
       </Section>

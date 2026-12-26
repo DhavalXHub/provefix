@@ -5,12 +5,11 @@ import hashlib
 import json
 import os
 import re
-import shutil
 import sys
 from pathlib import Path, PurePosixPath
 
 from provefix.code import source_files
-from provefix.git import apply_checked, git, recent_files, sign_in
+from provefix.git import git, patched_files, recent_files, sign_in
 from provefix.github import GitHub
 from provefix.local_models import LocalModels
 from provefix.models import Brain, Budget, Role, openai_compatible, recorded
@@ -92,10 +91,7 @@ def check_again(args: argparse.Namespace) -> None:
         return
     tree = _project_folder(args)
     files = source_files(tree)
-    patched = args.out / "patched"
-    shutil.copytree(tree, patched, symlinks=True)
-    changes = apply_checked(patched, record.patch)
-    changed = {change.path: (patched / change.path).read_bytes().decode() for change in changes}
+    changed = patched_files(tree, record.patch)
     test = {record.test_path: changed.pop(record.test_path)}
     project = detect(tree, files)
     sandbox = Sandbox()

@@ -18,6 +18,8 @@ from provefix.types import Outcome, TestCase
 ERROR_NAME = re.compile(
     r"\b([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|Stop(?:Async)?Iteration|Error(?=:|$))\b"
 )
+OTHER_NAME = re.compile(r"((?:[A-Za-z_]\w*\.)*[A-Z]\w*)(?=:|$)")
+"""An error whose name does not say that it is one, such as ``jinja2.exceptions.TemplateNotFound``."""
 CAUSE = re.compile(r"^\s*cause: ([A-Za-z]\w*)", re.MULTILINE)
 STACK = re.compile(r"^\s+at ")
 SCRIPT = re.compile(r"\.[cm]?[jt]sx?$")
@@ -132,5 +134,5 @@ def _error_type(declared: str, message: str) -> str:
         return "AssertionError"
     if first.startswith("Failed: "):
         return "Failed"
-    named = ERROR_NAME.search(message)
+    named = ERROR_NAME.search(message) or OTHER_NAME.match(first)
     return named.group(1).rsplit(".", 1)[-1] if named else ""

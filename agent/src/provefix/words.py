@@ -56,7 +56,9 @@ def pull_request(record: RunRecord, second: Proof, page: str, folder: str = "") 
     outside = [f"Tests outside of the folder {folder}."] if folder else []
     unchecked = "\n".join(f"- {plain(line)}" for line in [*record.unchecked, *outside])
     checks = (
-        f"\nThe repository's own checks ({', '.join(second.checks)}) report nothing new.\n" if second.checks else ""
+        f"\nThe repository's own checks ({plain(', '.join(second.checks))}) report nothing new.\n"
+        if second.checks
+        else ""
     )
     search = next((step.summary for step in reversed(record.steps) if step.name == SEARCH), "Not done")
     models = ", ".join(f"{plain(name)} ({plain(role)})" for role, name in record.models.items())

@@ -19,6 +19,8 @@ WORD = re.compile(r"[a-z]{4,}")
 QUOTED_ERROR = re.compile(r"\b\w*(?:Error|Exception)\b:?\s*([^\n]{6,120})")
 CONTEXT_LIMIT = 7000
 WHOLE_FILE_LINES = 90
+LONG_LINE = 400
+"""Longer lines are data, not code that somebody reads."""
 COMMON = {
     "self",
     "none",
@@ -107,8 +109,10 @@ def context(candidates: list[Candidate], files: dict[str, str], limit: int = CON
             if len(text.splitlines()) <= WHOLE_FILE_LINES
             else f"{_head(text)}\n...\n{_surrounding(candidate.symbol, text)}"
         )
+        shown = "\n".join(line if len(line) <= LONG_LINE else f"{line[:LONG_LINE]} ..." for line in shown.split("\n"))
         if parts and used + len(shown) > limit:
             continue
+        shown = shown[: 2 * limit]
         parts.append(f"=== {path}\n{shown.rstrip()}\n")
         used += len(shown)
         if path not in paths:

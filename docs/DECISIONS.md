@@ -36,7 +36,7 @@ Newest last. Each line says what was decided and why.
 
 ### Speed of open models on a free runner
 
-One question with about 2,400 tokens of code, answered with one edit. Measured on 26 December 2026 (UTC) with llama.cpp b13723. All of them made a correct edit, except Qwen2.5-Coder-7B, whose tool call was not valid.
+One question with about 2,400 tokens of code, answered with one edit. Measured on 26 December 2026 (UTC) with llama.cpp b13723, by the workflow `probe.yml`. All of them made a correct edit, except Qwen2.5-Coder-7B, whose tool call was not valid.
 
 | Model | Runner | Reads, tokens/s | Writes, tokens/s | Seconds |
 |---|---|---|---|---|

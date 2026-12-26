@@ -35,7 +35,7 @@ Each step of a run has a test. `agent/tests` holds them unless the table says ot
 | Reproduce | A test that passes, has a syntax or import error, or that a second model rejects is never accepted |
 | Fix | Edits must match exactly once, three attempts at most, and each attempt sees why the last one failed |
 | Prove | The new test fails 3 of 3 before and passes 3 of 3 after, and one broken old test stops the run |
-| Challenge | Patches that skip, delete, special-case or copy values from tests are refused |
+| Challenge | Patches that skip or change a test, hide an error, or know the values of the new test are refused. The known ways to do that are in `rules.py` |
 | Verify | A second machine without a model or a key gets the same result, or nothing is published |
 | Publish | Protected files, more than 5 files or more than 200 lines are refused |
 | Budget | 25 requests, 200,000 input tokens or 20 minutes stop the run |

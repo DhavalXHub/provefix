@@ -15,6 +15,7 @@ from helpers import (
     a_fix,
     a_run,
     a_test,
+    an_extra_test,
     an_issue,
 )
 
@@ -47,7 +48,7 @@ def test_the_checker_is_a_different_model_and_never_sees_the_writers_reasoning(t
     [
         ([{**BUG, "kind": "unclear", "missing": "Which values?"}], StopReason.UNCLEAR_REPORT),
         ([{**BUG, "kind": "feature_request"}], StopReason.NOT_A_BUG),
-        ([BUG, a_test("", "documented")], StopReason.NOT_A_BUG),
+        ([BUG, a_test("", "issue"), AGREES], StopReason.NOT_A_BUG),
         ([BUG, *[a_test("from shop import double\n\n\ndef test_x():\n    assert double(2) == 4\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test("from shop import nothing\n\n\ndef test_x():\n    assert nothing\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test("def test_x(:\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
@@ -66,6 +67,11 @@ def test_honest_stops(tmp_path: Path, replies: list[dict[str, object]], reason: 
     assert record.steps[-1].ok is False
 
 
+def test_one_model_alone_cannot_say_that_it_is_no_bug(tmp_path: Path) -> None:
+    script = Script([BUG, a_test("", "issue"), REFUSES, a_test(), AGREES, a_fix(), NO_CONCERNS])
+    assert a_run(tmp_path, script).execute().status == "proven"
+
+
 def test_a_second_attempt_sees_why_the_first_one_failed(tmp_path: Path) -> None:
     wrong = a_fix({"path": "shop.py", "search": "number * 2", "replace": "number + number"})
     script = Script([BUG, a_test(), AGREES, wrong, a_fix(), NO_CONCERNS])
@@ -82,7 +88,15 @@ def test_a_concern_that_a_test_confirms_stops_the_run(tmp_path: Path) -> None:
     )
     extra = "from shop import split_evenly\n\n\ndef test_two():\n    assert split_evenly(11, 3) == [4, 4, 3]\n"
     script = Script(
-        [BUG, a_test(), AGREES, lazy, {"concerns": ["split_evenly(11, 3) must give [4, 4, 3]"]}, a_test(extra), AGREES]
+        [
+            BUG,
+            a_test(),
+            AGREES,
+            lazy,
+            {"concerns": ["split_evenly(11, 3) must give [4, 4, 3]"]},
+            an_extra_test(extra),
+            AGREES,
+        ]
     )
     record = a_run(tmp_path, script).execute()
     assert record.stop_reason is StopReason.NO_VALID_FIX

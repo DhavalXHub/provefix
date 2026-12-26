@@ -65,8 +65,8 @@ class Run:
             self.record.stop_detail = stop.detail
             self.record.help_wanted = stop.help_wanted
         except ModelFailed as error:
-            self.record.stop_reason = StopReason.BUDGET_USED
-            self.record.stop_detail = "The AI model did not give a usable answer, so I stopped."
+            self.record.stop_reason = StopReason.RUN_FAILED
+            self.record.stop_detail = "The AI model did not give a usable answer."
             self.log(str(error))
         self.record.usage = self.brain.budget.used
         self.record.seconds = round(time.monotonic() - started, 1)
@@ -140,8 +140,12 @@ class Run:
         while len(refused) < ATTEMPTS:
             question = questions.write_test(self.issue, code, example, path, refused)
             answer = self.brain.ask("write a failing test", "writer", question, questions.NewTest)
-            if answer.behaviour == "documented" and not refused:
-                raise Stopped(StopReason.NOT_A_BUG, f"The code does what its documentation says. {answer.reason}")
+            if answer.who_is_wrong == "issue":
+                self._agree_that_it_is_no_bug(code, answer.reason)
+                refused.append(
+                    "a second model says that the documentation does not describe this result, so the code is wrong"
+                )
+                continue
             test = answer.code.rstrip() + "\n"
             if path in files or not test.strip() or not parses(path, test):
                 refused.append("the test file was empty or had a syntax error")
@@ -165,6 +169,13 @@ class Run:
             f"I wrote {ATTEMPTS} tests, and none of them shows the bug. The last one: {_first_line(refused[-1])}",
             "A short example that shows the wrong result, and the version that you use, would help.",
         )
+
+    def _agree_that_it_is_no_bug(self, code: str, reason: str) -> None:
+        """Stop when both models say that the code does what its documentation says."""
+        question = questions.judge_documentation(self.issue, code)
+        judged = self.brain.ask("check the documentation", "checker", question, questions.Judgement)
+        if judged.agrees:
+            raise Stopped(StopReason.NOT_A_BUG, f"The code does what its documentation says. {reason}")
 
     def _fix(
         self,
@@ -219,8 +230,8 @@ class Run:
         checked = 0
         for concern in found.concerns[:2]:
             question = questions.test_concern(self.issue, code, example, concern, path)
-            answer = self.brain.ask("turn a concern into a test", "writer", question, questions.NewTest)
-            if answer.behaviour == "documented" or not answer.code.strip() or not parses(path, answer.code):
+            answer = self.brain.ask("turn a concern into a test", "writer", question, questions.ExtraTest)
+            if not answer.expected_result_is_known or not answer.code.strip() or not parses(path, answer.code):
                 continue
             extra = run_tests(self.runner, project, {**fix, path: answer.code}, path)
             self.commands.append(extra.command)

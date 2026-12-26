@@ -15,11 +15,20 @@ class IssueReading(BaseModel):
 
 
 class NewTest(BaseModel):
-    behaviour: Literal["bug", "documented"] = Field(
-        description="documented: the code's own docstring, comment or tests say that it should do what the issue complains about"
+    reason: str = Field(max_length=300, description="Compare the code with its documentation and with the issue")
+    who_is_wrong: Literal["code", "issue"] = Field(
+        description="code: the code does not do what its documentation or the issue says. "
+        "issue: the documentation clearly says that the current result is the right one"
     )
+    code: str = Field(description="The complete new test file. Empty if the issue is wrong.")
+
+
+class ExtraTest(BaseModel):
     reason: str = Field(max_length=300)
-    code: str = Field(description="The complete new test file. Empty if the behaviour is documented.")
+    expected_result_is_known: bool = Field(
+        description="true only if the issue or the documentation says what should happen"
+    )
+    code: str = Field(description="The complete test file. Empty if the expected result is not known.")
 
 
 class Judgement(BaseModel):
@@ -69,7 +78,7 @@ def write_test(issue: Issue, code: str, example: str, path: str, failures: list[
         f"Write the smallest new test file, {path}, that shows this bug. It must fail on the code above because of the bug, "
         "and pass once the bug is fixed. Use the values from the issue. Assert the correct result, not the wrong one. "
         "Do not change or copy the code under test, and do not use mocks.\n"
-        "If the code's own documentation says that it should behave the way the issue complains about, answer documented instead."
+        "Only if the documentation in the code clearly says that the result the issue complains about is the right one, answer that the issue is wrong."
         f"{_earlier(failures)}"
     )
 
@@ -79,6 +88,15 @@ def judge_test(issue: Issue, test: str) -> str:
         f"{issue_text(issue)}\n\n<test>\n{test}\n</test>\n\n"
         "Does this test check exactly what the issue describes, and does it expect the result that the issue calls correct? "
         "Answer agrees = false if it checks something else, or if it expects the wrong result."
+    )
+
+
+def judge_documentation(issue: Issue, code: str) -> str:
+    return (
+        f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n"
+        "Somebody says that this is not a bug, because the documentation in the code describes the result that the issue complains about. "
+        "Answer agrees = true only if the documentation clearly describes that result. "
+        "Answer agrees = false if the documentation promises what the issue expects, or says nothing about it."
     )
 
 
@@ -106,7 +124,7 @@ def test_concern(issue: Issue, code: str, example: str, concern: str, path: str)
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n<test>\n{example}\n</test>\n\n"
         f"A reviewer has this concern: {concern}\n\n"
         f"If the issue or the documentation in the code clearly says what should happen, write one small test file, {path}, that checks it. "
-        "If they do not say it, answer documented and leave the code empty."
+        "If they do not say it, leave the code empty."
     )
 
 

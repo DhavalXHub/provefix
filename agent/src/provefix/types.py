@@ -21,6 +21,7 @@ class StopReason(StrEnum):
     PROTECTED_FILES = "protected_files"
     BUDGET_USED = "budget_used"
     UNSAFE_REQUEST = "unsafe_request"
+    RUN_FAILED = "run_failed"
 
 
 class Stopped(Exception):

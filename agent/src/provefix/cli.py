@@ -114,7 +114,10 @@ def publish_run(args: argparse.Namespace) -> None:
         record = decide(issue, RunRecord.model_validate_json(args.record.read_text(encoding="utf-8")), second)
     else:
         record = new_record(args.id, issue, {})
-        record.stop_reason, record.stop_detail = StopReason.BUDGET_USED, "The run ended before it could save a result."
+        record.stop_reason, record.stop_detail = (
+            StopReason.RUN_FAILED,
+            "The run ended before it could save a result. The workflow log says why.",
+        )
     if record.id != args.id:
         raise SystemExit("The run record has the wrong id.")
     github = GitHub(issue.repository, os.environ["GITHUB_TOKEN"])

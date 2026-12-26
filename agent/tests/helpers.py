@@ -96,8 +96,12 @@ REFUSES = {"reason": "It checks something else.", "agrees": False}
 NO_CONCERNS: dict[str, object] = {"concerns": []}
 
 
-def a_test(code: str = GOOD_TEST, behaviour: str = "bug") -> dict[str, object]:
-    return {"behaviour": behaviour, "reason": "The docstring says so.", "code": code}
+def a_test(code: str = GOOD_TEST, who: str = "code") -> dict[str, object]:
+    return {"reason": "The docstring says so.", "who_is_wrong": who, "code": code}
+
+
+def an_extra_test(code: str) -> dict[str, object]:
+    return {"reason": "The docstring says so.", "expected_result_is_known": True, "code": code}
 
 
 def a_fix(*edits: dict[str, str]) -> dict[str, object]:

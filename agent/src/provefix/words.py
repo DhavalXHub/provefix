@@ -16,6 +16,7 @@ HEADLINES = {
     StopReason.PROTECTED_FILES: "The fix would change a protected file",
     StopReason.BUDGET_USED: "I reached a limit before I had proof",
     StopReason.UNSAFE_REQUEST: "This issue asks for something that I must not do",
+    StopReason.RUN_FAILED: "Something in Provefix itself broke",
 }
 
 

@@ -1,0 +1,31 @@
+# Private to the owner: never commit
+.env
+.env.*
+!.env.example
+private/
+MASTER_PROMPT.md
+start-overnight.ps1
+.claude/
+
+# Local copies and scratch
+playground/
+.work/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+*.egg-info/
+
+# Node and Workers
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+storybook-static/
+playwright-report/
+test-results/

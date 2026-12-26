@@ -1,0 +1,73 @@
+name: Probe the runner
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [probes/**, .github/workflows/probe.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe
+  cancel-in-progress: true
+
+jobs:
+  sandbox:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: bash probes/sandbox.sh
+
+  model:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - name: gpt-oss-20b
+            url: https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf
+            sha256: 27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+          - name: qwen3-coder-30b-q2
+            url: https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-UD-Q2_K_XL.gguf
+            sha256: 3dee4686d756e8842aec638c5725666c76584edce76d71088732b52d2c5d7a45
+          - name: glm-4.7-flash-q2
+            url: https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/resolve/0d32489ecb9db6d2a4fc93bd27ef01519f95474d/GLM-4.7-Flash-UD-Q2_K_XL.gguf
+            sha256: 08a432581d3a797af07a021455ada33499185213ad250e85fb26daf3fe34c421
+    env:
+      LLAMA_URL: https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-ubuntu-x64.tar.gz
+      LLAMA_SHA256: 4a2064cac615891310966cfe621f3c6a81b22a37536c92b88ea513dd6e9bf54b
+      MODEL_URL: ${{ matrix.url }}
+      MODEL_SHA256: ${{ matrix.sha256 }}
+      MODEL_NAME: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download the pinned server and model
+        run: |
+          df -h / /mnt 2>/dev/null || true
+          mkdir -p "$RUNNER_TEMP/llama"
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/llama.tar.gz" "$LLAMA_URL"
+          echo "$LLAMA_SHA256  $RUNNER_TEMP/llama.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/llama.tar.gz" -C "$RUNNER_TEMP/llama"
+          time curl -fsSL --retry 3 -o "$RUNNER_TEMP/model.gguf" "$MODEL_URL"
+          time (echo "$MODEL_SHA256  $RUNNER_TEMP/model.gguf" | sha256sum -c -)
+      - name: Start the server and ask one question
+        run: |
+          server=$(find "$RUNNER_TEMP/llama" -name llama-server -type f)
+          "$server" -m "$RUNNER_TEMP/model.gguf" -c 16384 -np 1 --jinja --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/server.log" 2>&1 &
+          SECONDS=0
+          until curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; do
+            if [ "$SECONDS" -gt 300 ] || ! kill -0 $! 2>/dev/null; then tail -40 "$RUNNER_TEMP/server.log"; exit 1; fi
+            sleep 2
+          done
+          echo "loaded in $SECONDS s"; free -m | sed -n 2p
+          python3 probes/model.py "$MODEL_NAME"
+          free -m | sed -n 2p

@@ -130,3 +130,22 @@ def test_an_install_reaches_package_registries_and_nothing_else(box: Sandbox, tm
     words = set(fresh.install(tmp_path, script, SHORT).output.split("\n"))
     assert "registry" in words
     assert not words & {"github", "direct", "metadata", "local"}
+
+
+def test_an_install_unpacks_large_packages_on_the_disk_and_cleans_up(box: Sandbox, tmp_path: Path) -> None:
+    (tmp_path / "x").write_text("x")
+    script = 'head -c 900M /dev/zero > "$TMPDIR/large" && ls "$TMPDIR"'
+    installed = box.install(tmp_path, script, SHORT)
+    assert (installed.exit_code, installed.output) == (0, "large\n")
+    assert run(box, "ls /env/tmp").exit_code != 0
+
+
+def test_a_new_project_finds_nothing_from_the_last_one(tmp_path: Path) -> None:
+    (tmp_path / "x").write_text("x")
+    first, second = Sandbox(), Sandbox()
+    first.prepare()
+    first.install(tmp_path, "echo old > /env/old; echo old > /work/old", SHORT)
+    assert run(first, "cat /env/old old").output == "old\nold\n"
+    second.prepare()
+    second.install(tmp_path, "true", SHORT)
+    assert run(second, "ls /env /work").output.split() == ["/env:", "/work:", "x"]

@@ -4,6 +4,8 @@ import json
 import re
 import tomllib
 from collections import Counter
+from configparser import ConfigParser
+from configparser import Error as ConfigParserError
 from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -51,33 +53,53 @@ def _python(root: Path, files: dict[str, str]) -> Project:
     project = config.get("project", {})
     version = _python_version(str(project.get("requires-python", "")))
     installable = bool(project or "build-system" in config or (root / "setup.py").exists())
-    extras = [name for name in TEST_GROUPS if name in project.get("optional-dependencies", {})]
+    extras = [name for name in TEST_GROUPS if name in project.get("optional-dependencies", _old_extras(root))]
     groups = [name for name in TEST_GROUPS if name in config.get("dependency-groups", {})]
+    wanted = re.compile("test|dev" if installable else "test|dev|^requirements")
     requirements = [
         path.relative_to(root).as_posix()
         for path in sorted([*root.glob("*requirements*.txt"), *root.glob("requirements/*.txt")])
-        if re.search(r"test|dev", path.name) and not path.is_symlink()
+        if wanted.search(path.name) and not path.is_symlink()
     ]
-    target = f"-e '.[{','.join(extras)}]'" if extras else "-e ."
-    full = " ".join([
-        "pytest",
-        *([target] if installable else []),
+    parts = [
+        *(f"-e '.[{name}]'" for name in extras),
         *(f"--group {name}" for name in groups),
         *(f"-r '{path}'" for path in requirements),
-    ])  # fmt: skip
-    simple = "pytest -e ." if installable else "pytest"
-    pip = "uv pip install --quiet --python /env/bin/python"
-    install = (
-        "export UV_PYTHON_INSTALL_DIR=/opt/provefix/python\n"
-        f"uv venv --quiet --allow-existing --python {version} /env &&\n"
-        f"{{ {pip} {full} || {{ echo 'Trying again with the package and pytest only'; {pip} {simple}; }}; }}"
+    ]
+    test = (
+        "python -m pytest -q -p no:cacheprovider --continue-on-collection-errors"
+        f" -o junit_family=xunit1 --junitxml={REPORT}"
     )
-    pytest = f"python -m pytest -q -p no:cacheprovider -o junit_family=xunit1 --junitxml={REPORT}"
-    test = f"{pytest} {{files}}; code=$?; [ $code -ne 4 ] || {{ {pytest} -o addopts= {{files}}; code=$?; }}; exit $code"
+    test = f"{test} {{files}}; code=$?; [ $code -ne 4 ] || {{ {test} -o addopts= {{files}}; code=$?; }}; exit $code"
+    install = _python_install(version, "-e ." if installable else "", parts)
     new_test = f"{_test_folder(files, '.py')}/test_issue_{{number}}.py"
     checks = _python_checks(root, config)
     tidy = "ruff check --quiet --fix --exit-zero '{file}'" if "ruff" in dict(checks) else ""
     return Project("python", install, test, new_test, checks, tidy)
+
+
+def _python_install(version: str, package: str, parts: list[str]) -> str:
+    """Install everything at once. If that fails, install the package first and then every part that works."""
+    pip = "uv pip install --quiet --python /env/bin/python"
+    everything = " ".join(["pytest", *([package] if package else []), *parts])
+    # Some packages cannot be built from a copy, and only their dependencies are needed to run the tests.
+    alone = f"{{ {pip} pytest -e . || {pip} pytest -r pyproject.toml; }}" if package else f"{pip} pytest"
+    single = "".join(f"{pip} {part} || echo 'Went on without this part'; " for part in parts)
+    return (
+        "export UV_PYTHON_INSTALL_DIR=/opt/provefix/python\n"
+        f"uv venv --quiet --allow-existing --python {version} /env &&\n"
+        f"{{ {pip} {everything} || {{ echo 'Trying again, one part after the other'; {alone} && {{ {single}true; }}; }}; }}"
+    )
+
+
+def _old_extras(root: Path) -> set[str]:
+    """Return the names of the extras in ``setup.cfg``."""
+    config = ConfigParser(interpolation=None)
+    try:
+        config.read(root / "setup.cfg", encoding="utf-8")
+    except (ConfigParserError, UnicodeDecodeError):
+        return set()
+    return set(config["options.extras_require"]) if "options.extras_require" in config else set()
 
 
 def _python_checks(root: Path, config: dict[str, Any]) -> tuple[tuple[str, str], ...]:

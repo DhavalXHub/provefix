@@ -63,6 +63,8 @@ class Sandbox:
         )
         if archive.wait() != 0:
             raise RuntimeError("the repository could not be copied into the sandbox")
+        # Large packages are unpacked on the disk, because /tmp is in memory.
+        script = f"mkdir -p /env/tmp; ({script}\n); code=$?; rm -rf /env/tmp; exit $code"
         with registry_proxy():
             return self._execute(script, ROOT / "base", limits, install=True)
 
@@ -147,7 +149,10 @@ def _bubblewrap(work: Path, install: bool) -> list[str]:
     if install:
         proxy = f"http://127.0.0.1:{PORT}"
         environment |= {"HTTPS_PROXY": proxy, "HTTP_PROXY": proxy, "UV_PYTHON_DOWNLOADS": "never", "UV_NO_CACHE": "1"}
-        environment |= {"SETUPTOOLS_SCM_PRETEND_VERSION": "0.0.1", "npm_config_cache": "/tmp/npm"}  # noqa: S108
+        environment |= {"TMPDIR": "/env/tmp", "npm_config_cache": "/env/tmp/npm"}
+        # The copy has no history, and these tools read the version from it.
+        environment |= {"SETUPTOOLS_SCM_PRETEND_VERSION": "0.0.1", "PBR_VERSION": "0.0.1"}
+        environment |= {"POETRY_DYNAMIC_VERSIONING_BYPASS": "0.0.1", "UV_DYNAMIC_VERSIONING_BYPASS": "0.0.1"}
     variables = [item for name, value in environment.items() for item in ("--setenv", name, value)]
     env_mount = "--bind" if install else "--ro-bind"
     return [

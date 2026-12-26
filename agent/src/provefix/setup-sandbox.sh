@@ -2,7 +2,7 @@
 # Prepares a throwaway GitHub runner: a locked-down user, a disk with a size limit, and a firewall for that user.
 set -euo pipefail
 PROXY_PORT=${1:?proxy port}
-DISK_MB=${2:-4096}
+DISK_MB=${2:-5120}
 ROOT=/srv/provefix
 
 command -v bwrap >/dev/null || { apt-get update -qq && apt-get install -y -qq bubblewrap >/dev/null; }
@@ -14,6 +14,7 @@ if ! mountpoint -q "$ROOT"; then
   mkfs.ext4 -q -F /var/tmp/provefix.img
   mount -o loop,nosuid,nodev /var/tmp/provefix.img "$ROOT"
 fi
+rm -rf --one-file-system "$ROOT/env" "$ROOT/base" "$ROOT/runs"
 install -d -m 700 -o pfsandbox -g pfsandbox "$ROOT/env" "$ROOT/base" "$ROOT/runs"
 chmod 755 "$ROOT"
 

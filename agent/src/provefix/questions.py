@@ -8,6 +8,8 @@ from pydantic import BaseModel, Field
 
 from provefix.types import Issue
 
+ISSUE_LIMIT = 8000
+
 
 class IssueReading(BaseModel):
     kind: Literal["bug", "feature_request", "question", "unclear"]
@@ -148,7 +150,13 @@ Copy the old and the unchanged lines exactly, with their indentation. Repeat Fil
 
 
 def issue_text(issue: Issue) -> str:
-    return f"<issue>\n{issue.title}\n\n{issue.body}\n</issue>"
+    """Return the issue for a question. GitHub allows 65,000 characters, which is more than a small model can read."""
+    body = issue.body
+    if len(body) > ISSUE_LIMIT:
+        body = (
+            f"{body[: ISSUE_LIMIT * 3 // 4]}\n[The middle of this long issue is left out]\n{body[-ISSUE_LIMIT // 4 :]}"
+        )
+    return f"<issue>\n{issue.title}\n\n{body}\n</issue>"
 
 
 def read_issue(issue: Issue) -> str:

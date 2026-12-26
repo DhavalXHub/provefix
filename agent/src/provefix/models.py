@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, NativeOutput, TextOutput, ToolOutput
-from pydantic_ai.exceptions import AgentRunError
+from pydantic_ai.exceptions import AgentRunError, ModelAPIError, ModelHTTPError
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -28,7 +28,19 @@ INSTRUCTIONS = (
 
 
 class ModelFailed(Exception):
-    """The provider did not give a usable answer."""
+    """There is no usable answer. ``detail`` is for the person who opened the issue, the rest for the log."""
+
+    def __init__(self, purpose: str, error: AgentRunError) -> None:
+        super().__init__(f"{purpose}: {type(error).__name__}: {error}")
+        self.reason, self.detail = StopReason.RUN_FAILED, "The AI model did not give a usable answer."
+        if isinstance(error, ModelHTTPError):
+            self.detail = f"The AI provider answered with error {error.status_code}."
+            if error.status_code in {402, 429}:
+                self.reason, self.detail = StopReason.BUDGET_USED, "The limit of the AI provider is used up for now."
+            elif error.status_code in {401, 403}:
+                self.detail = "The AI provider refused the key."
+        elif isinstance(error, ModelAPIError):
+            self.detail = "The AI provider gave no readable answer."
 
 
 @dataclass
@@ -99,7 +111,7 @@ class Brain:
         except AgentRunError as error:
             self.budget.add(0, 0)
             self.budget.check()
-            raise ModelFailed(f"{purpose}: {type(error).__name__}: {error}") from error
+            raise ModelFailed(purpose, error) from error
         usage = result.usage
         self.budget.add(usage.input_tokens, usage.output_tokens)
         self.calls.append(

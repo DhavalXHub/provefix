@@ -103,8 +103,7 @@ class Run:
             self.record.stop_detail = stop.detail
             self.record.help_wanted = stop.help_wanted
         except ModelFailed as error:
-            self.record.stop_reason = StopReason.RUN_FAILED
-            self.record.stop_detail = "The AI model did not give a usable answer."
+            self.record.stop_reason, self.record.stop_detail = error.reason, error.detail
             self.log(str(error))
         self.record.usage = self.brain.budget.used
         self.record.seconds = round(time.monotonic() - started, 1)

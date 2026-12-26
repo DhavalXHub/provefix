@@ -80,7 +80,7 @@ export function App() {
           </ul>
         </nav>
       </header>
-      <main ref={main} tabIndex={-1} className="flex-1 py-10 outline-none sm:py-14">
+      <main id="main" ref={main} tabIndex={-1} className="flex-1 py-10 outline-none sm:py-14">
         <Page route={route} />
       </main>
       <footer className="flex flex-wrap gap-x-8 gap-y-1 border-t border-border py-6 text-sm text-muted-foreground">

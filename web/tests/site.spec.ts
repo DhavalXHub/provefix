@@ -140,6 +140,7 @@ test("a run without a proof on the second machine is never called repeated", asy
 test("touch targets are at least 44 px high", async ({ page }) => {
   await serveRuns(page);
   await page.goto("/#/runs/shop-1-1");
+  await expect(page.getByRole("list", { name: "The proof, step by step" })).toBeVisible();
   const targets = page.locator("header nav a, main button, footer a, main p.flex a");
   for (const target of await targets.all()) {
     const box = await target.boundingBox();

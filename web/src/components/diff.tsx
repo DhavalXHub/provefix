@@ -19,6 +19,13 @@ export function Diff({ file }: { file: FileDiff }) {
           <col className="w-5" />
           <col />
         </colgroup>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Line</th>
+            <th scope="col" aria-hidden />
+            <th scope="col">Code</th>
+          </tr>
+        </thead>
         <tbody>
           {file.lines.map((line, index) => (
             <tr

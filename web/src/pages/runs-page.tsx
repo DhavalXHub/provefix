@@ -18,7 +18,7 @@ export function RunsPage() {
       {runs.state === "loading" && (
         <div role="status" className="space-y-4">
           <span className="sr-only">Loading the runs</span>
-          <Skeleton className="h-40 w-full" />
+          <Skeleton className="h-96 w-full sm:h-72" />
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>

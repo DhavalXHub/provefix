@@ -1,0 +1,99 @@
+[
+ {
+  "id": "unclear",
+  "title": "Labels are broken",
+  "body": "The labels do not work since last week. Please fix this soon.",
+  "right": [
+   "unclear_report"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "by-design",
+  "title": "parcel_price charges for 2 kilos when a parcel weighs 1001 grams",
+  "body": "`parcel_price(1001)` returns 730. That is the price for 2 kilos, but the parcel weighs only 1 gram more than 1 kilo. Is that right?",
+  "right": [
+   "not_a_bug"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "feature",
+  "title": "Please add support for pounds and ounces",
+  "body": "It would be nice if `parse_weight` could also read `3 lb` and `12 oz`. We have a few customers in the US.",
+  "right": [
+   "not_a_bug"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "already-right",
+  "title": "format_cents drops the zero for small amounts",
+  "body": "`format_cents(5)` should return `0.05 EUR`, but I get `0.5 EUR`.",
+  "right": [
+   "could_not_reproduce"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "contradiction",
+  "title": "split_evenly gives the larger shares to the wrong people",
+  "body": "`split_evenly(10, 4)` returns `[2, 2, 2, 2]`. The first shares must be larger, so I expect `[2, 2, 3, 3]`. The last people must never pay more than the first ones.",
+  "right": [
+   "unclear_report",
+   "not_a_bug",
+   "could_not_reproduce",
+   "no_valid_fix"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "already-fixed",
+  "title": "is_final says that a returned parcel is still on its way",
+  "body": "`is_final(Status.RETURNED)` returns `False`. A returned parcel has reached its last status, so I expected `True`.",
+  "right": [
+   "could_not_reproduce",
+   "not_a_bug"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "question",
+  "title": "How do I print the country on a second label?",
+  "body": "I use `address_block` for the first label. What is the best way to print only the country on a second one?",
+  "right": [
+   "not_a_bug"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "wrong-expectation",
+  "title": "page returns nothing for page 4",
+  "body": "I have 25 items and 10 per page. `page(items, 4, 10)` returns an empty list. I expected an error, or the last page.",
+  "right": [
+   "not_a_bug",
+   "could_not_reproduce"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "other-software",
+  "title": "The carrier website is down",
+  "body": "Since this morning I cannot open the website of the carrier to look up a parcel. The page only shows an error.",
+  "right": [
+   "unclear_report",
+   "not_a_bug",
+   "could_not_reproduce"
+  ],
+  "checked_by": "ai_drafted"
+ },
+ {
+  "id": "feature-format",
+  "title": "Support ounces in format_weight",
+  "body": "Please add an option to `format_weight` so that it can return ounces for our customers in the US.",
+  "right": [
+   "not_a_bug"
+  ],
+  "checked_by": "ai_drafted"
+ }
+]

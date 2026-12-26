@@ -21,7 +21,7 @@ from bugs import Bug, fetch_files, fetch_tree, load
 
 
 def check(bug: Bug) -> dict[str, object]:
-    tree = fetch_tree(bug, Path(tempfile.mkdtemp()))
+    tree = fetch_tree(bug.repository, bug.base, Path(tempfile.mkdtemp()))
     files = source_files(tree)
     project = detect(tree, files)
     box = Sandbox()

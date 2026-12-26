@@ -52,9 +52,9 @@ def save(name: str, bugs: list[Bug]) -> None:
     )
 
 
-def fetch_tree(bug: Bug, folder: Path) -> Path:
+def fetch_tree(repository: str, commit: str, folder: Path) -> Path:
     """Download the code as it was before the fix, without any history, so that the fix cannot be found in it."""
-    answer = CLIENT.get(f"https://codeload.github.com/{bug.repository}/tar.gz/{bug.base}").raise_for_status()
+    answer = CLIENT.get(f"https://codeload.github.com/{repository}/tar.gz/{commit}").raise_for_status()
     with tarfile.open(fileobj=io.BytesIO(answer.content)) as tar:
         tar.extractall(folder, filter="data")
     (tree,) = folder.iterdir()

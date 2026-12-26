@@ -48,17 +48,23 @@ class LocalModels:
 
     folder: Path
     names: dict[Role, str]
+    """Two different models, because a model must not check its own work."""
     _process: subprocess.Popen[bytes] | None = field(default=None, init=False)
     _serving: str = field(default="", init=False)
 
     def download(self) -> None:
         server, models = catalogue()
+        if models[self.names["writer"]].file == models[self.names["checker"]].file:
+            raise SystemExit("The model that checks a fix must be different from the one that wrote it.")
         self.folder.mkdir(parents=True, exist_ok=True)
         archive = _fetch(server, self.folder / "llama.tar.gz")
         with tarfile.open(archive) as tar:
             tar.extractall(self.folder / "llama", filter="data")
         for name in dict.fromkeys(self.names.values()):
-            _fetch(models[name].file, self.folder / f"{name}.gguf")
+            _fetch(models[name].file, self._weights(models[name]))
+
+    def _weights(self, model: LocalModel) -> Path:
+        return self.folder / f"{model.file.sha256[:16]}.gguf"
 
     def model_for(self, role: Role) -> Model:
         name = self.names[role]
@@ -79,7 +85,7 @@ class LocalModels:
         log = (self.folder / f"{name}.log").open("ab")
         self._process = subprocess.Popen(  # noqa: S603
             [
-                str(binary), "-m", str(self.folder / f"{name}.gguf"), "-c", str(CONTEXT), "-np", "1", "--jinja",
+                str(binary), "-m", str(self._weights(model)), "-c", str(CONTEXT), "-np", "1", "--jinja",
                 "--chat-template-kwargs", json.dumps(model.template), "--host", "127.0.0.1", "--port", str(PORT),
             ],
             stdout=log,

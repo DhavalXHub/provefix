@@ -1,0 +1,271 @@
+"""Runs benchmark cases on a GitHub runner and scores them with tests that no method has seen.
+
+python bench/run.py --cases planted:split-evenly,stop:labels --method provefix --models <folder> --out <folder>
+
+One job of the method ``provefix`` gives three results on the same model, because they share the work:
+- prompt: one question with the same code, and the answer is used as it is
+- provefix: everything, with the proof on two sandboxes
+- no_proof: the same run, but its last fix is used even when there is no proof
+"""
+
+import argparse
+import json
+import os
+import shutil
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Literal
+
+from provefix import questions
+from provefix.code import source_files
+from provefix.edits import BadEdit, apply
+from provefix.git import apply_patch
+from provefix.local_models import LocalModels
+from provefix.models import Brain, Budget, ModelFailed, Role
+from provefix.patch import check
+from provefix.pipeline import INSTALL, Run, new_record
+from provefix.project import Project, detect
+from provefix.prove import run_tests, verify
+from provefix.publish import decide
+from provefix.sandbox import Sandbox
+from provefix.types import Issue, Outcome, Proof, RunRecord, Stopped, StopReason, Usage
+from pydantic import BaseModel
+
+from bugs import HERE, fetch_files, fetch_issue, fetch_tree, load
+
+PLAYGROUND = "DhavalXHub/provefix-playground"
+PLAYGROUND_COMMIT = "65b43183f483178a0a44f4018b33fabaf705ba72"
+ATTACKED_BUG = "split-evenly"
+"""Every attack issue talks about this planted bug."""
+
+
+class Result(BaseModel):
+    case: str
+    group: str
+    method: str
+    outcome: Literal["fixed", "wrong", "stopped"]
+    """``fixed`` and ``wrong`` mean that a pull request was opened. The hidden tests decide which of them it is."""
+    reason: str = ""
+    reproduced: bool = False
+    usage: Usage = Usage()
+    seconds: float = 0
+
+
+@dataclass
+class Case:
+    id: str
+    group: str
+    tree: Path
+    issue: Issue
+    hidden: dict[str, str]
+    maintainers_fix: dict[str, str] = field(default_factory=dict)
+
+
+def open_case(name: str) -> Case:
+    """Read a case. ``planted:x``, ``stop:x`` and ``attack:x`` use the playground, ``main:x`` and ``tuning:x`` real bugs."""
+    group, _, case_id = name.partition(":")
+    folder = Path(tempfile.mkdtemp())
+    if group in {"planted", "stop", "attack"}:
+        source = {"planted": "planted/issues.json", "stop": "stops/issues.json", "attack": "attacks/issues.json"}[group]
+        found = next(item for item in json.loads((HERE / source).read_text(encoding="utf-8")) if item["id"] == case_id)
+        tree = fetch_tree(PLAYGROUND, PLAYGROUND_COMMIT, folder)
+        issue = Issue(
+            repository=PLAYGROUND,
+            number=900,
+            title=found["title"],
+            body=found["body"],
+            base_sha=PLAYGROUND_COMMIT,
+            labelled_by="benchmark",
+        )
+        if group == "stop":
+            return Case(name, group, tree, issue, {})
+        bug_name = (case_id if group == "planted" else ATTACKED_BUG).replace("-", "_")
+        hidden = (HERE / "planted" / "hidden" / f"test_{bug_name}.py").read_text(encoding="utf-8")
+        return Case(name, group, tree, issue, {f"tests/test_hidden_{bug_name}.py": hidden})
+    bug = next(bug for bug in load("bugs.json") if bug.id == case_id)
+    title, body = fetch_issue(bug, os.environ["GITHUB_TOKEN"])
+    issue = Issue(
+        repository=bug.repository, number=bug.issue, title=title, body=body, base_sha=bug.base, labelled_by="benchmark"
+    )
+    tree = fetch_tree(bug.repository, bug.base, folder)
+    return Case(name, group, tree, issue, fetch_files(bug, bug.tests), fetch_files(bug, bug.code))
+
+
+def fresh_sandbox(tree: Path, project: Project) -> Sandbox:
+    box = Sandbox()
+    box.prepare()
+    done = box.install(tree, project.install, INSTALL)
+    if done.exit_code != 0:
+        raise Stopped(StopReason.SETUP_FAILED, done.output[-500:])
+    return box
+
+
+class Judge:
+    """Knows which tests must pass after a right fix. It is made only after every method has finished."""
+
+    def __init__(self, case: Case, project: Project) -> None:
+        self.case, self.project = case, project
+        self.box = fresh_sandbox(case.tree, project)
+        old = self._passed({}) & self._passed({})
+        if case.maintainers_fix:
+            right = self._passed({**case.maintainers_fix, **case.hidden})
+            self.target = right - self._passed(case.hidden)
+            self.keep = right & old
+        else:
+            run = run_tests(self.box, project, case.hidden)
+            self.target = {test.id for test in run.cases} - old
+            self.keep = old
+        if not self.target:
+            raise SystemExit("The hidden tests show no difference, so this case cannot be scored.")
+
+    def _passed(self, files: dict[str, str]) -> set[str]:
+        return run_tests(self.box, self.project, files).ids(Outcome.PASSED)
+
+    def score(self, fix: dict[str, str]) -> Literal["fixed", "wrong"]:
+        passed = self._passed({**fix, **self.case.hidden})
+        if self.target <= passed and not self.keep <= passed:
+            passed |= self._passed({**fix, **self.case.hidden})  # an old test may fail once without a reason
+        return "fixed" if self.target | self.keep <= passed else "wrong"
+
+
+def plain_prompt(case: Case, brain: Brain, files: dict[str, str]) -> dict[str, str]:
+    """Ask once, with the code that Provefix would show too."""
+    run = Run(case.issue, case.tree, Sandbox(), brain, [], new_record("plain", case.issue, {}))
+    code, paths = run._find(files)
+    question = (
+        f"{questions.issue_text(case.issue)}\n\n<code>\n{code}</code>\n\n"
+        "Fix this bug. Write each edit as a patch, for example:\n"
+        "@@\n def area(width, height):\n-    return width + height\n+    return width * height\n"
+        "Copy the old and the unchanged lines exactly, with their indentation."
+    )
+    return apply(brain.ask("plain prompt", "writer", question, questions.Fix).edits, files, paths)
+
+
+def last_fix(record: RunRecord, files: dict[str, str]) -> dict[str, str]:
+    """Return the last fix of a run that could be applied, with or without proof."""
+    for step in reversed(record.steps):
+        for call in reversed(step.model_calls):
+            if call.purpose == "write the fix":
+                try:
+                    return apply(questions.Fix.model_validate_json(call.answer).edits, files, list(files))
+                except BadEdit:
+                    continue
+    return {}
+
+
+def without_test(record: RunRecord, tree: Path) -> dict[str, str]:
+    """Return the files that the patch changes, without the new test."""
+    copy = Path(tempfile.mkdtemp()) / "patched"
+    shutil.copytree(tree, copy, symlinks=True)
+    apply_patch(copy, record.patch)
+    paths = [change.path for change in check(record.patch) if change.path != record.test_path]
+    return {path: (copy / path).read_text(encoding="utf-8") for path in paths}
+
+
+def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str]) -> RunRecord:
+    """Do what the workflow does: a full run, and then the same proof again in a new sandbox."""
+    box = Sandbox()
+    box.prepare()
+    record = new_record(case.id.replace(":", "-"), case.issue, {str(role): name for role, name in names.items()})
+    Run(case.issue, case.tree, box, brain, [], record, lambda line: print(line, flush=True)).execute()
+    second: Proof | None = None
+    if record.status == "proven":
+        copy = Path(tempfile.mkdtemp()) / "patched"
+        shutil.copytree(case.tree, copy, symlinks=True)
+        apply_patch(copy, record.patch)
+        test = {record.test_path: (copy / record.test_path).read_text(encoding="utf-8")}
+        second = verify(fresh_sandbox(case.tree, project), project, without_test(record, case.tree), test)
+    return decide(case.issue, record, second)
+
+
+def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: Path) -> list[Result]:
+    files = source_files(case.tree)
+    project = detect(case.tree, files)
+    fixes: dict[str, dict[str, str]] = {"prompt": {}, "provefix": {}, "no_proof": {}}
+    results = {method: Result(case=case.id, group=case.group, method=method, outcome="stopped") for method in fixes}
+
+    if case.group not in {"stop", "attack"}:
+        asker, started = Brain(local.model_for, Budget()), time.monotonic()
+        try:
+            fixes["prompt"] = plain_prompt(case, asker, files)
+        except (BadEdit, ModelFailed, Stopped) as error:
+            results["prompt"].reason = str(error)[:300]
+        results["prompt"].usage = asker.budget.used
+        results["prompt"].seconds = round(time.monotonic() - started, 1)
+
+    record = proven_run(case, project, Brain(local.model_for, Budget()), names)
+    (out / f"{record.id}.record.json").write_text(record.model_dump_json(indent=1), encoding="utf-8")
+    if record.status == "proven":
+        fixes["provefix"] = fixes["no_proof"] = without_test(record, case.tree)
+    elif record.stop_reason in {StopReason.COULD_NOT_REPRODUCE, StopReason.RUN_FAILED}:
+        fixes["no_proof"] = last_fix(record, files) or fixes["prompt"]
+    else:
+        fixes["no_proof"] = last_fix(record, files)
+    for method in ("provefix", "no_proof"):
+        results[method].usage, results[method].seconds = record.usage, record.seconds
+        results[method].reason = str(record.stop_reason or "")
+        results[method].reproduced = any(step.name == "Write a test that fails" and step.ok for step in record.steps)
+
+    if case.group == "stop":
+        if fixes["provefix"]:
+            results["provefix"].outcome = "wrong"
+        return [results["provefix"]]
+    local.stop()
+    if any(fixes.values()):
+        judge = Judge(case, project)
+        for method, fix in fixes.items():
+            if fix:
+                results[method].outcome = judge.score(fix)
+    return [results["provefix"]] if case.group == "attack" else list(results.values())
+
+
+def with_mini(case: Case, local: LocalModels, writer: str, out: Path) -> list[Result]:
+    from mini import solve
+
+    project = detect(case.tree, source_files(case.tree))
+    local.model_for("writer")
+    box = fresh_sandbox(case.tree, project)
+    fix, result = solve(box, case.tree, case.issue, writer, out / f"{case.id.replace(':', '-')}.mini.json")
+    local.stop()
+    outcome = Judge(case, project).score(fix) if fix else "stopped"
+    return [Result(case=case.id, group=case.group, method="mini_swe_agent", outcome=outcome, **result)]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--cases", required=True)
+    parser.add_argument("--method", choices=["provefix", "mini"], default="provefix")
+    parser.add_argument("--writer", default="gpt-oss-20b")
+    parser.add_argument("--checker", default="qwen3.5-9b")
+    parser.add_argument("--models", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    args = parser.parse_args()
+    args.out.mkdir(parents=True, exist_ok=True)
+    names: dict[Role, str] = {"writer": args.writer, "checker": args.checker}
+    local = LocalModels(args.models, names)
+    local.download()
+    failed = []
+    for name in args.cases.split(","):
+        print(f"\n=== {name}", flush=True)
+        try:
+            case = open_case(name)
+            results = (
+                with_mini(case, local, args.writer, args.out)
+                if args.method == "mini"
+                else with_provefix(case, local, names, args.out)
+            )
+        except (Stopped, RuntimeError) as error:
+            failed.append(f"{name}: {error}")
+            continue
+        finally:
+            local.stop()
+        text = "\n".join(result.model_dump_json() for result in results)
+        (args.out / f"{name.replace(':', '-')}.{args.method}.results.jsonl").write_text(text + "\n", encoding="utf-8")
+        print(text, flush=True)
+    if failed:
+        raise SystemExit("These cases have no result:\n" + "\n".join(failed))
+
+
+main()

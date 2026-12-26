@@ -41,6 +41,11 @@ strict = true
 files = ["src", "tests", "../bench"]
 mypy_path = ["src", "tests", "../bench"]
 explicit_package_bases = true
+exclude = ["planted/hidden"]
+
+[[tool.mypy.overrides]]
+module = ["minisweagent.*", "yaml"]
+ignore_missing_imports = true
 
 [dependency-groups]
 dev = [

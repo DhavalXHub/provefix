@@ -1,0 +1,69 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      cases:
+        description: Jobs, separated by spaces. One job can hold several cases, separated by commas
+        required: true
+      method:
+        description: provefix or mini
+        default: provefix
+      writer:
+        default: gpt-oss-20b
+      checker:
+        default: qwen3.5-9b
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      jobs: ${{ steps.jobs.outputs.jobs }}
+    steps:
+      - id: jobs
+        run: echo "jobs=$(jq -cn --arg cases "$CASES" '$cases | split(" ") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+        env:
+          CASES: ${{ inputs.cases }}
+
+  run:
+    needs: list
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        cases: ${{ fromJSON(needs.list.outputs.jobs) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/agent
+        with:
+          sandbox: "true"
+      - run: |
+          extra=()
+          if [ "$METHOD" = mini ]; then extra=(--with-requirements bench/mini-requirements.txt); fi
+          uv run --quiet --frozen --no-dev --python 3.12 --project agent "${extra[@]}" \
+            python bench/run.py --cases "$CASES" --method "$METHOD" --writer "$WRITER" --checker "$CHECKER" \
+            --models "$RUNNER_TEMP/models" --out results
+        env:
+          CASES: ${{ matrix.cases }}
+          METHOD: ${{ inputs.method }}
+          WRITER: ${{ inputs.writer }}
+          CHECKER: ${{ inputs.checker }}
+          GITHUB_TOKEN: ${{ github.token }}
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: results-${{ inputs.method }}-${{ strategy.job-index }}
+          path: results
+          retention-days: 90

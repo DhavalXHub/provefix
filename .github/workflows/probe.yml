@@ -2,16 +2,9 @@ name: Probe the runner
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [probes/**, .github/workflows/probe.yml]
 
 permissions:
   contents: read
-
-concurrency:
-  group: probe
-  cancel-in-progress: true
 
 jobs:
   sandbox:
@@ -24,28 +17,37 @@ jobs:
       - run: bash probes/sandbox.sh
 
   model:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 25
+    needs: sandbox
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 12
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 2
       matrix:
         include:
           - name: gpt-oss-20b
             url: https://huggingface.co/ggml-org/gpt-oss-20b-GGUF/resolve/41e8a94d15d62070b36cf4553a0250717ecf46b8/gpt-oss-20b-MXFP4.gguf
             sha256: 27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+            template: '{}'
           - name: qwen3-coder-30b-q2
             url: https://huggingface.co/unsloth/Qwen3-Coder-30B-A3B-Instruct-GGUF/resolve/b17cb02dd882d5b6ab62fc777ad2995f19668350/Qwen3-Coder-30B-A3B-Instruct-UD-Q2_K_XL.gguf
             sha256: 3dee4686d756e8842aec638c5725666c76584edce76d71088732b52d2c5d7a45
-          - name: glm-4.7-flash-q2
-            url: https://huggingface.co/unsloth/GLM-4.7-Flash-GGUF/resolve/0d32489ecb9db6d2a4fc93bd27ef01519f95474d/GLM-4.7-Flash-UD-Q2_K_XL.gguf
-            sha256: 08a432581d3a797af07a021455ada33499185213ad250e85fb26daf3fe34c421
+            template: '{}'
+          - name: qwen3.5-9b-q4_0
+            url: https://huggingface.co/unsloth/Qwen3.5-9B-GGUF/resolve/3885219b6810b007914f3a7950a8d1b469d598a5/Qwen3.5-9B-Q4_0.gguf
+            sha256: 17670346b4260ddcb0173965145155885024f3c9a4a24389a3370751edbcde24
+            template: '{"enable_thinking": false}'
+          - name: qwen2.5-coder-7b-q4_0
+            url: https://huggingface.co/Qwen/Qwen2.5-Coder-7B-Instruct-GGUF/resolve/13fb94bfda8c8cf22497dc57b78f391a9acb426a/qwen2.5-coder-7b-instruct-q4_0.gguf
+            sha256: 8561411b4705cbf2d105cf8e2084c6d6f1bcaba415249ce65fc5f21230d4961b
+            template: '{}'
     env:
-      LLAMA_URL: https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-ubuntu-x64.tar.gz
-      LLAMA_SHA256: 4a2064cac615891310966cfe621f3c6a81b22a37536c92b88ea513dd6e9bf54b
+      LLAMA_URL: https://github.com/ggml-org/llama.cpp/releases/download/b13723/llama-b13723-bin-ubuntu-arm64.tar.gz
+      LLAMA_SHA256: b5ae3b5f1a6ad09be7302db6059b28a8c29ff90a6cf13a16ed64ba04da524b87
       MODEL_URL: ${{ matrix.url }}
       MODEL_SHA256: ${{ matrix.sha256 }}
       MODEL_NAME: ${{ matrix.name }}
+      TEMPLATE: ${{ matrix.template }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -62,7 +64,7 @@ jobs:
       - name: Start the server and ask one question
         run: |
           server=$(find "$RUNNER_TEMP/llama" -name llama-server -type f)
-          "$server" -m "$RUNNER_TEMP/model.gguf" -c 16384 -np 1 --jinja --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/server.log" 2>&1 &
+          "$server" -m "$RUNNER_TEMP/model.gguf" -c 16384 -np 1 --jinja --chat-template-kwargs "$TEMPLATE" --host 127.0.0.1 --port 8080 > "$RUNNER_TEMP/server.log" 2>&1 &
           SECONDS=0
           until curl -fsS http://127.0.0.1:8080/health >/dev/null 2>&1; do
             if [ "$SECONDS" -gt 300 ] || ! kill -0 $! 2>/dev/null; then tail -40 "$RUNNER_TEMP/server.log"; exit 1; fi

@@ -26,5 +26,5 @@ check refused "has no metadata service"  /usr/bin/curl -sS --max-time 5 http://1
 check refused "has no DNS"               /usr/bin/getent hosts github.com
 check refused "cannot use sudo"          /usr/bin/sudo -n true
 check refused "sees no secret in env"    /bin/sh -c 'env | grep PROBE_SECRET'
-check refused "sees no other process"    /bin/sh -c 'grep -l Runner /proc/[0-9]*/cmdline'
+check refused "sees no other process"    /bin/sh -c 'cat /proc/[0-9]*/comm | grep -v -x -E "bwrap|sh|cat|grep"'
 exit $bad

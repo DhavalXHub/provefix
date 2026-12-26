@@ -1,0 +1,49 @@
+[project]
+name = "provefix"
+version = "0.1.0"
+description = "Fixes a labelled GitHub issue and proves the fix before it opens a pull request."
+requires-python = ">=3.12"
+dependencies = [
+    "defusedxml>=0.7.1",
+    "httpx>=0.29.0",
+    "pydantic>=2.14.4",
+    "pydantic-ai-slim[openai]>=2.84.0",
+    "tree-sitter>=0.27.0",
+    "tree-sitter-javascript>=0.25.0",
+    "tree-sitter-python>=0.25.0",
+    "tree-sitter-typescript>=0.23.2",
+]
+
+[project.scripts]
+provefix = "provefix.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["sandbox: needs Linux with bubblewrap and the sandbox user; runs on GitHub only"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "PTH", "TRY", "ERA", "T20"]
+ignore = ["TRY003"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S101", "S603", "S607"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[dependency-groups]
+dev = [
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "types-defusedxml>=0.7.0.20261226",
+]

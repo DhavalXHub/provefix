@@ -1,7 +1,8 @@
 """Runs the tests and collects the proof. The work job and the verify job both use this code."""
 
+import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from provefix.junit import parse
 from provefix.project import REPORT, Project
@@ -9,6 +10,7 @@ from provefix.sandbox import Limits, Runner
 from provefix.types import Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase, fails_for_real
 
 REPEATS = 3
+POSITION = re.compile(r":\d+(:\d+)?:|\(\d+,\d+\):")
 SUITE = Limits(seconds=300)
 ONE_FILE = Limits(seconds=90)
 NOT_THE_BUG = {
@@ -20,6 +22,8 @@ NOT_THE_BUG = {
 @dataclass(frozen=True)
 class Baseline:
     runs: tuple[SuiteRun, SuiteRun]
+    findings: dict[str, set[str]] = field(default_factory=dict)
+    """What each of the repository's own checks reports before any change."""
 
     @property
     def passed(self) -> set[str]:
@@ -50,7 +54,23 @@ def baseline(runner: Runner, project: Project) -> Baseline:
         raise Stopped(
             StopReason.SETUP_FAILED, "None of the existing tests pass, so I cannot tell whether a fix breaks something."
         )
-    return Baseline((first, run_tests(runner, project, {})))
+    return Baseline((first, run_tests(runner, project, {})), run_checks(runner, project, {}))
+
+
+def run_checks(runner: Runner, project: Project, files: Mapping[str, str]) -> dict[str, set[str]]:
+    """Run the repository's own linters and type checkers. One that does not work here is left out."""
+    findings: dict[str, set[str]] = {}
+    for name, script in project.checks:
+        result, _ = runner.run(files, script, ONE_FILE)
+        found = {POSITION.sub(":", line).strip() for line in result.output.splitlines() if POSITION.search(line)}
+        if not result.stopped_by and (result.exit_code == 0 or found):
+            findings[name] = found if result.exit_code else set()
+    return findings
+
+
+def new_findings(base: Baseline, now: Mapping[str, set[str]]) -> list[str]:
+    """Return what the checks report now and did not report before. Moved lines do not count."""
+    return sorted(line for name in base.findings.keys() & now for line in now[name] - base.findings[name])[:20]
 
 
 def why_not_a_reproduction(runs: list[SuiteRun], issue_error: str) -> str:
@@ -95,6 +115,7 @@ def prove(
     patched = {**fix, **test}
     after = [run_tests(runner, project, patched, test_path) for _ in range(REPEATS)]
     whole = run_tests(runner, project, patched)
+    checks = run_checks(runner, project, patched)
     passed = base.passed
     still = passed & whole.ids(Outcome.PASSED)
     return Proof(
@@ -104,6 +125,11 @@ def prove(
         passed_before=len(passed),
         still_passing=len(still),
         broken=sorted(passed - still)[:50],
+        broken_output="\n".join(
+            f"{case.id}: {case.message[:500]}" for case in failures([whole]) if case.id in passed - still
+        )[:1500],
+        checks=sorted(base.findings.keys() & checks),
+        findings=new_findings(base, checks),
         unstable=sorted(base.unstable)[:50],
     )
 

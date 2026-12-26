@@ -63,6 +63,10 @@ class OwnCodeRunner:
         for path, text in files.items():
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             (work / path).write_text(text, encoding="utf-8", newline="\n")
+        if script.startswith("command -v ruff"):
+            check = [sys.executable, "-m", "ruff", "check", "--no-cache", "--output-format=concise", "."]
+            done = subprocess.run(check, cwd=work, capture_output=True, text=True, timeout=60)
+            return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), ""
         only = [part.strip("'") for part in script.split(";")[0].split() if part.startswith("'")]
         argv = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "junit_family=xunit1"]
         done = subprocess.run(
@@ -93,11 +97,11 @@ class Script:
 BUG = {"kind": "bug", "expected": "[4, 3, 3]", "actual": "[3, 3, 3]", "missing": ""}
 AGREES = {"reason": "It checks the sum from the issue.", "agrees": True}
 REFUSES = {"reason": "It checks something else.", "agrees": False}
-NO_CONCERNS: dict[str, object] = {"concerns": []}
+NO_CONCERNS: dict[str, object] = {"reason": "10 gives 4, 3 and 3. 9 gives 3, 3 and 3.", "concerns": []}
 
 
-def a_test(code: str = GOOD_TEST, who: str = "code") -> dict[str, object]:
-    return {"reason": "The docstring says so.", "who_is_wrong": who, "code": code}
+def a_test(code: str = GOOD_TEST, documented: bool = False) -> dict[str, object]:
+    return {"reason": "The docstring says so.", "complaint_is_documented": documented, "code": code}
 
 
 def an_extra_test(code: str) -> dict[str, object]:
@@ -106,8 +110,8 @@ def an_extra_test(code: str) -> dict[str, object]:
 
 def a_fix(*edits: dict[str, str]) -> dict[str, object]:
     return {
-        "cause": "The rest is lost",
-        "change": "The rest is shared",
+        "cause": "The rest of the division is lost",
+        "change": "The first shares get one cent more until the rest is used",
         "test_is_wrong": False,
         "edits": list(edits or (GOOD_FIX,)),
     }

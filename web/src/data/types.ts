@@ -50,6 +50,7 @@ export type Proof = {
   after: SuiteRun[];
   passed_before: number;
   still_passing: number;
+  checks?: string[];
   broken: string[];
   unstable: string[];
 };

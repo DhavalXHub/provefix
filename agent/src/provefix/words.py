@@ -53,6 +53,9 @@ def pull_request(record: RunRecord, second: Proof, page: str) -> str:
         raise ValueError("there is no complete proof")
     error = next(case for case in proof.before[0].cases if case.outcome == "failed")
     unchecked = "\n".join(f"- {plain(line)}" for line in record.unchecked)
+    checks = (
+        f"\nThe repository's own checks ({', '.join(second.checks)}) report nothing new.\n" if second.checks else ""
+    )
     models = ", ".join(f"{name} ({role})" for role, name in record.models.items())
     return f"""Fixes #{record.issue.number}
 
@@ -66,7 +69,7 @@ def pull_request(record: RunRecord, second: Proof, page: str) -> str:
 | Same test with the fix | Passed {len(proof.after)} of {len(proof.after)} |
 | Tests that passed before | {proof.still_passing} of {proof.passed_before} still pass |
 | Repeated on a second machine | Yes, with the same result: {second.still_passing} of {second.passed_before} still pass |
-
+{checks}
 The new test failed like this before the fix:
 
 {fenced(error.message)}

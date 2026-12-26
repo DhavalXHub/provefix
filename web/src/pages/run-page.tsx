@@ -160,6 +160,14 @@ function Machines({ run: { record, second } }: { run: PublicRun }) {
     ["New test, original code", (p: NonNullable<typeof second>) => `Failed ${p.before.length} of ${p.before.length}`],
     ["New test, with the change", (p: NonNullable<typeof second>) => `Passed ${p.after.length} of ${p.after.length}`],
     ["Older tests that still pass", (p: NonNullable<typeof second>) => `${p.still_passing} of ${p.passed_before}`],
+    ...(record.proof?.checks?.length
+      ? [
+          [
+            "The repository's own checks",
+            (p: NonNullable<typeof second>) => (p.checks?.length ? `${p.checks.join(", ")}: nothing new` : "Did not run"),
+          ] as const,
+        ]
+      : []),
   ] as const;
   return (
     <Table className="text-base">

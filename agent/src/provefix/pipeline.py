@@ -14,7 +14,17 @@ from provefix.edits import BadEdit, apply, diff
 from provefix.locate import context, rank
 from provefix.models import Brain, ModelFailed
 from provefix.project import Project, detect
-from provefix.prove import REPEATS, Baseline, baseline, failures, prove, run_tests, why_not_a_reproduction
+from provefix.prove import (
+    REPEATS,
+    Baseline,
+    baseline,
+    failures,
+    new_findings,
+    prove,
+    run_checks,
+    run_tests,
+    why_not_a_reproduction,
+)
 from provefix.safety import unsafe_requests
 from provefix.sandbox import Limits, Runner
 from provefix.types import CommandResult, Issue, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
@@ -41,6 +51,24 @@ class Reproduction:
     @property
     def output(self) -> str:
         return "\n".join(dict.fromkeys(case.message[:900] for case in failures(self.runs[:1])))
+
+
+@dataclass
+class Case:
+    """Everything that is known about the bug before somebody tries to fix it."""
+
+    project: Project
+    base: Baseline
+    files: dict[str, str]
+    code: str
+    """The parts of the code that the models see."""
+    paths: list[str]
+    """The files that a fix may change."""
+    example: str
+
+
+class TestIsWrong(Exception):
+    """The writer says that the test contradicts the issue, after it failed to make the test pass."""
 
 
 @dataclass
@@ -78,20 +106,33 @@ class Run:
         files = source_files(self.tree)
         with self._step("Install and run the existing tests") as note:
             project, base = self._set_up(files)
-            note(f"{len(base.passed)} tests pass. {len(base.unstable)} change between runs.")
+            checks = "".join(f" {name} works too." for name in base.findings)
+            note(f"{len(base.passed)} tests pass. {len(base.unstable)} change between runs.{checks}")
         with self._step("Find the code") as note:
             code, paths = self._find(files)
             note(f"The issue points to {', '.join(paths)}.")
-        example = _example(files, paths)
+        case = Case(project, base, files, code, paths, _example(files, paths))
+        try:
+            self._solve(case, [])
+        except TestIsWrong as wrong:
+            self._solve(case, [f"this test was wrong: {wrong}"], last_test=True)
+
+    def _solve(self, case: Case, refused_tests: list[str], last_test: bool = False) -> None:
         with self._step("Write a test that fails") as note:
-            test = self._reproduce(project, code, example, files)
+            test = self._reproduce(case, refused_tests)
             note(f"{test.path} fails {REPEATS} times out of {REPEATS}: {_first_line(test.output)}")
-        with self._step("Fix the cause") as note:
-            fix, proof = self._fix(project, base, test, code, paths, files)
-            note(self.record.change)
-        with self._step("Look for mistakes in the fix") as note:
-            note(self._challenge(project, test, fix, files, example))
-        self._keep(test, fix, proof, files)
+        refused: list[str] = []
+        while True:
+            with self._step("Fix the cause") as note:
+                fix, proof = self._fix(case, test, refused, last_test)
+                note(self.record.change)
+            with self._step("Look for mistakes in the fix") as note:
+                summary, mistake = self._challenge(case, test, fix)
+                note(summary)
+            if not mistake:
+                break
+            refused.append(mistake)
+        self._keep(test, fix, proof, case.files)
 
     def _read(self) -> str:
         text = f"{self.issue.title}\n{self.issue.body}"
@@ -133,26 +174,24 @@ class Run:
         close = [candidate for candidate in found if candidate.score >= found[0].score / 2]
         return context(close, files)
 
-    def _reproduce(self, project: Project, code: str, example: str, files: Mapping[str, str]) -> Reproduction:
-        path = project.new_test.format(number=self.issue.number)
+    def _reproduce(self, case: Case, refused: list[str]) -> Reproduction:
+        path = case.project.new_test.format(number=self.issue.number)
         named = NAMED_ERROR.search(f"{self.issue.title}\n{self.issue.body}")
-        refused: list[str] = []
-        while len(refused) < ATTEMPTS:
-            question = questions.write_test(self.issue, code, example, path, refused)
+        for _ in range(ATTEMPTS):
+            question = questions.write_test(self.issue, case.code, case.example, path, refused)
             answer = self.brain.ask("write a failing test", "writer", question, questions.NewTest)
-            if answer.who_is_wrong == "issue":
-                self._agree_that_it_is_no_bug(code, answer.reason)
-                refused.append(
-                    "a second model says that the documentation does not describe this result, so the code is wrong"
-                )
-                continue
+            if answer.complaint_is_documented:
+                self._agree_that_it_is_no_bug(case.code, answer.reason)
             test = answer.code.rstrip() + "\n"
-            if path in files or not test.strip() or not parses(path, test):
+            if path in case.files or not test.strip() or not parses(path, test):
                 refused.append("the test file was empty or had a syntax error")
                 continue
-            runs = [run_tests(self.runner, project, {path: test}, path) for _ in range(REPEATS)]
+            runs = [run_tests(self.runner, case.project, {path: test}, path) for _ in range(REPEATS)]
             self.commands += [run.command for run in runs]
             problem = why_not_a_reproduction(runs, named.group(1) if named else "")
+            if not problem:
+                found = new_findings(case.base, run_checks(self.runner, case.project, {path: test}))
+                problem = f"the repository's own checks complain: {'; '.join(found[:3])}" if found else ""
             if not problem:
                 judged = self.brain.ask(
                     "check the test against the issue",
@@ -177,65 +216,54 @@ class Run:
         if judged.agrees:
             raise Stopped(StopReason.NOT_A_BUG, f"The code does what its documentation says. {reason}")
 
-    def _fix(
-        self,
-        project: Project,
-        base: Baseline,
-        test: Reproduction,
-        code: str,
-        paths: list[str],
-        files: Mapping[str, str],
-    ) -> tuple[dict[str, str], Proof]:
-        refused: list[str] = []
+    def _fix(self, case: Case, test: Reproduction, refused: list[str], last_test: bool) -> tuple[dict[str, str], Proof]:
         reason = StopReason.NO_VALID_FIX
+        doubt = ""
         while len(refused) < ATTEMPTS:
-            question = questions.write_fix(self.issue, code, test.code, test.output, refused)
+            question = questions.write_fix(self.issue, case.code, test.code, test.output, refused)
             answer = self.brain.ask("write the fix", "writer", question, questions.Fix)
+            doubt = answer.cause if answer.test_is_wrong else ""
+            tried = "\n".join(f"<replace>\n{edit.replace[:1200]}\n</replace>" for edit in answer.edits)
             try:
-                fix = apply(answer.edits, files, paths)
+                fix = apply(answer.edits, case.files, case.paths)
             except BadEdit as error:
-                refused.append(str(error))
+                refused.append(f"{error}. You wrote:\n{tried}")
                 continue
-            change = patch.check(diff(files, {**fix, **test.files}))
+            change = patch.check(diff(case.files, {**fix, **test.files}))
             problems = rules.broken_rules(change, test.path, test.code)
             if problems:
-                refused.append(problems[0])
+                refused.append(f"{problems[0]}. You wrote:\n{tried}")
                 continue
-            proof = prove(self.runner, project, base, test.runs, fix, test.files)
+            proof = prove(self.runner, case.project, case.base, test.runs, fix, test.files)
             self.commands += [run.command for run in proof.after]
             if proof.complete:
                 self.record.change = f"{answer.cause.rstrip('.')}. {answer.change.rstrip('.')}."
                 return fix, proof
-            if proof.broken:
-                reason = StopReason.BROKE_OTHER_TESTS
-                refused.append(f"it broke tests that passed before: {', '.join(proof.broken[:3])}")
-            else:
-                reason = StopReason.NO_VALID_FIX
-                refused.append(
-                    f"the new test still fails: {_first_line(failures(proof.after)[0].message) if failures(proof.after) else 'no result'}"
-                )
+            reason = StopReason.BROKE_OTHER_TESTS if proof.broken else StopReason.NO_VALID_FIX
+            refused.append(f"{_why_refused(proof)}. You wrote:\n{tried}")
+        if doubt and not last_test:
+            raise TestIsWrong(doubt)
         raise Stopped(
-            reason, f"I tried {ATTEMPTS} fixes, and none of them passed. The last problem: {_first_line(refused[-1])}"
+            reason, f"I tried {ATTEMPTS} fixes, and none of them held. The last problem: {_first_line(refused[-1])}"
         )
 
-    def _challenge(
-        self, project: Project, test: Reproduction, fix: Mapping[str, str], files: Mapping[str, str], example: str
-    ) -> str:
-        """Let a different model attack the patch. Its concerns count only when a test confirms them."""
+    def _challenge(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[str, str]:
+        """Let a different model attack the patch. Return a summary, and a mistake that a test has confirmed."""
+        patch_text = diff(case.files, fix)
         found = self.brain.ask(
-            "look for mistakes", "checker", questions.find_concerns(self.issue, diff(files, fix)), questions.Concerns
+            "look for mistakes", "checker", questions.find_concerns(self.issue, patch_text), questions.Concerns
         )
         code = "\n".join(f"=== {path}\n{text}" for path, text in fix.items())
         path = test.path.replace("issue", "extra", 1)
         checked = 0
         for concern in found.concerns[:2]:
-            question = questions.test_concern(self.issue, code, example, concern, path)
+            question = questions.test_concern(self.issue, code, case.example, concern, path)
             answer = self.brain.ask("turn a concern into a test", "writer", question, questions.ExtraTest)
             if not answer.expected_result_is_known or not answer.code.strip() or not parses(path, answer.code):
                 continue
-            extra = run_tests(self.runner, project, {**fix, path: answer.code}, path)
+            extra = run_tests(self.runner, case.project, {**fix, path: answer.code}, path)
             self.commands.append(extra.command)
-            real = [case for case in failures([extra]) if case.error_type in {"AssertionError", "Failed"}]
+            real = [failed for failed in failures([extra]) if failed.error_type in {"AssertionError", "Failed"}]
             if not extra.cases or (failures([extra]) and not real):
                 continue
             checked += 1
@@ -247,11 +275,15 @@ class Run:
                     questions.Judgement,
                 )
                 if judged.agrees:
-                    raise Stopped(
-                        StopReason.NO_VALID_FIX,
-                        f"The fix passes the new test but is still wrong in another case: {concern[:200]}",
+                    return (
+                        f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
+                        f"it is still wrong in another case: {_first_line(real[0].message)}. This must pass too:\n{answer.code}",
                     )
-        return f"A second model raised {len(found.concerns)} concerns. {checked} could be tested, and none showed a mistake."
+        return (
+            f"A second model raised {_count(len(found.concerns), 'concern')}. "
+            f"{checked} could be tested, and none showed a mistake.",
+            "",
+        )
 
     def _keep(self, test: Reproduction, fix: Mapping[str, str], proof: Proof, files: Mapping[str, str]) -> None:
         self.record.test_path = test.path
@@ -300,6 +332,21 @@ def _example(files: Mapping[str, str], paths: list[str]) -> str:
     near = [path for path in tests if any(name in Path(path).stem for name in names)]
     chosen = min(near or tests, key=lambda path: len(tests[path]), default="")
     return tests[chosen][:2500] if chosen else "(there are no tests yet)"
+
+
+def _why_refused(proof: Proof) -> str:
+    if proof.broken:
+        return f"it broke tests that passed before: {proof.broken_output or ', '.join(proof.broken[:3])}"
+    failed = failures(proof.after)
+    if failed:
+        return f"the new test still fails: {_first_line(failed[0].message)}"
+    if proof.findings:
+        return f"the repository's own checks complain: {'; '.join(proof.findings[:3])}"
+    return "the new test gave no result"
+
+
+def _count(number: int, thing: str) -> str:
+    return f"{number or 'no'} {thing}{'' if number == 1 else 's'}"
 
 
 def _first_line(text: str) -> str:

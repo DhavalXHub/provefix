@@ -88,6 +88,12 @@ class Proof(Strict):
     still_passing: int
     broken: list[str]
     unstable: list[str]
+    broken_output: str = ""
+    """What the broken tests said."""
+    checks: list[str] = []
+    """The repository's own linters and type checkers that ran."""
+    findings: list[str] = []
+    """What those checks report now and did not report before."""
 
     @property
     def complete(self) -> bool:
@@ -97,6 +103,7 @@ class Proof(Strict):
             and all(fails_for_real(run, self.test_ids) for run in self.before)
             and all(set(self.test_ids) <= run.ids(Outcome.PASSED) for run in self.after)
             and not self.broken
+            and not self.findings
             and self.still_passing == self.passed_before
         )
 

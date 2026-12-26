@@ -15,12 +15,13 @@ class IssueReading(BaseModel):
 
 
 class NewTest(BaseModel):
-    reason: str = Field(max_length=300, description="Compare the code with its documentation and with the issue")
-    who_is_wrong: Literal["code", "issue"] = Field(
-        description="code: the code does not do what its documentation or the issue says. "
-        "issue: the documentation clearly says that the current result is the right one"
+    reason: str = Field(
+        max_length=300, description="One sentence: what the code does now, and what its documentation promises"
     )
-    code: str = Field(description="The complete new test file. Empty if the issue is wrong.")
+    complaint_is_documented: bool = Field(
+        description="true only if the documentation in the code promises exactly the result that the issue complains about"
+    )
+    code: str = Field(description="The complete new test file")
 
 
 class ExtraTest(BaseModel):
@@ -43,13 +44,25 @@ class Edit(BaseModel):
 
 
 class Fix(BaseModel):
-    cause: str = Field(max_length=300, description="What is wrong in the code, in one sentence")
-    change: str = Field(max_length=300, description="What the fix changes, in one sentence")
+    cause: str = Field(
+        min_length=25,
+        max_length=300,
+        description="One sentence in plain words: why the old code gives the wrong result",
+    )
+    change: str = Field(
+        min_length=25,
+        max_length=300,
+        description="One sentence in plain words, without code: what the new code does instead",
+    )
     test_is_wrong: bool = Field(description="true only if the test itself contradicts the issue")
     edits: list[Edit] = Field(max_length=5)
 
 
 class Concerns(BaseModel):
+    reason: str = Field(
+        max_length=600,
+        description="Go through the new code with one ordinary and one unusual input, and say what it gives",
+    )
     concerns: list[str] = Field(
         max_length=2, description="Inputs or cases that this patch could still get wrong. Empty if none."
     )
@@ -77,8 +90,7 @@ def write_test(issue: Issue, code: str, example: str, path: str, failures: list[
         f"An existing test, for the style and the imports:\n<test>\n{example}\n</test>\n\n"
         f"Write the smallest new test file, {path}, that shows this bug. It must fail on the code above because of the bug, "
         "and pass once the bug is fixed. Use the values from the issue. Assert the correct result, not the wrong one. "
-        "Do not change or copy the code under test, and do not use mocks.\n"
-        "Only if the documentation in the code clearly says that the result the issue complains about is the right one, answer that the issue is wrong."
+        "Do not change or copy the code under test, do not use mocks, and import only what the test uses."
         f"{_earlier(failures)}"
     )
 
@@ -106,7 +118,9 @@ def write_fix(issue: Issue, code: str, test: str, output: str, failures: list[st
         f"This test is correct and must pass. You cannot change it:\n<test>\n{test}\n</test>\n\n"
         f"It fails now:\n<output>\n{output}\n</output>\n\n"
         "Fix the cause in the code with as few changed lines as possible. The fix must work for every input, not only for the one in the test. "
-        "Each edit replaces text that appears exactly once in the file, so copy it exactly, with its indentation."
+        "The older tests must still pass, so everything that worked before must keep working.\n"
+        "Each edit replaces text that appears exactly once in the file. Copy that text exactly, with its indentation. "
+        "Write plain code lines, never a diff with - or + at the start of the lines."
         f"{_earlier(failures)}"
     )
 
@@ -114,7 +128,8 @@ def write_fix(issue: Issue, code: str, test: str, output: str, failures: list[st
 def find_concerns(issue: Issue, patch: str) -> str:
     return (
         f"{issue_text(issue)}\n\nA proposed fix:\n<code>\n{patch}\n</code>\n\n"
-        "Which other inputs, described by the issue or by the function's documentation, could this change still get wrong? "
+        "The lines with - were removed and the lines with + are new. "
+        "Which other inputs, described by the issue or by the function's documentation, could the new code still get wrong? "
         "Name at most two, each as one concrete input and the result that it should give. Leave the list empty if the change is right."
     )
 

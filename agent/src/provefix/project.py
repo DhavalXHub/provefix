@@ -24,6 +24,8 @@ class Project:
     """The test command. ``{files}`` is replaced by the test files, or by nothing for the whole suite."""
     new_test: str
     """The path for a new test file. ``{number}`` is the issue number."""
+    checks: tuple[tuple[str, str], ...] = ()
+    """The repository's own linters and type checkers, each with its name and command."""
 
     def test_script(self, files: tuple[str, ...] = ()) -> str:
         return self.test.replace("{files}", " ".join(f"'{file}'" for file in files))
@@ -70,7 +72,22 @@ def _python(root: Path, files: dict[str, str]) -> Project:
     )
     pytest = f"python -m pytest -q -p no:cacheprovider -o junit_family=xunit1 --junitxml={REPORT}"
     test = f"{pytest} {{files}}; code=$?; [ $code -ne 4 ] || {{ {pytest} -o addopts= {{files}}; code=$?; }}; exit $code"
-    return Project("python", install, test, f"{_test_folder(files, '.py')}/test_issue_{{number}}.py")
+    new_test = f"{_test_folder(files, '.py')}/test_issue_{{number}}.py"
+    return Project("python", install, test, new_test, _python_checks(root, config))
+
+
+def _python_checks(root: Path, config: dict[str, Any]) -> tuple[tuple[str, str], ...]:
+    tools = config.get("tool", {})
+    checks = {
+        "ruff": ("ruff" in tools or _has(root, "ruff.toml", ".ruff.toml"), "ruff check --output-format=concise ."),
+        "flake8": (_has(root, ".flake8"), "flake8 ."),
+        "mypy": ("files" in tools.get("mypy", {}) or "packages" in tools.get("mypy", {}), "mypy"),
+    }
+    return tuple((name, f"command -v {name} || exit 127; {run}") for name, (used, run) in checks.items() if used)
+
+
+def _has(root: Path, *names: str) -> bool:
+    return any((root / name).exists() for name in names)
 
 
 def _python_version(requires: str) -> str:
@@ -110,7 +127,17 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
         if locked
         else "npm install --no-audit --no-fund --ignore-scripts"
     )
-    return Project("typescript" if typescript else "javascript", install, test, _new_js_test(files, typescript))
+    checks = {
+        "tsc": ("typescript" in used and _has(root, "tsconfig.json"), "tsc --noEmit --pretty false"),
+        "eslint": ("eslint" in used, "eslint --format unix ."),
+    }
+    return Project(
+        "typescript" if typescript else "javascript",
+        install,
+        test,
+        _new_js_test(files, typescript),
+        tuple((name, f"npx --no-install {run}") for name, (known, run) in checks.items() if known),
+    )
 
 
 def _new_js_test(files: dict[str, str], typescript: bool) -> str:

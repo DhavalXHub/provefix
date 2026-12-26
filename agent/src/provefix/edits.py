@@ -1,6 +1,7 @@
 """Applies exact search-and-replace edits and turns the result into a diff that git can apply."""
 
 import difflib
+import re
 from collections.abc import Mapping, Sequence
 
 from provefix.code import parses
@@ -22,6 +23,8 @@ def apply(edits: Sequence[Edit], files: Mapping[str, str], allowed: Sequence[str
             raise BadEdit(f"{path} is not one of the files that were shown")
         text = changed.get(path, files[path])
         count = text.count(edit.search) if edit.search else 0
+        if not count and re.search(r"^[-+]\s", edit.search, re.MULTILINE):
+            raise BadEdit("the edit was written as a diff. Write the code lines alone, without - or + in front of them")
         if count != 1:
             raise BadEdit(f"the search text for {path} appears {count} times, and it must appear exactly once")
         changed[path] = text.replace(edit.search, edit.replace)
@@ -30,7 +33,7 @@ def apply(edits: Sequence[Edit], files: Mapping[str, str], allowed: Sequence[str
         raise BadEdit("the edits change nothing")
     for path, text in changed.items():
         if parses(path, files[path]) and not parses(path, text):
-            raise BadEdit(f"{path} has a syntax error after the edit")
+            raise BadEdit(f"{path} has a syntax error after the edit. Check the indentation, and write no diff marks")
     return changed
 
 

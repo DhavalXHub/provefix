@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cases:
-        description: Jobs, separated by spaces. One job can hold several cases, separated by commas
+        description: Sets (planted, tuning, main, stops, attacks) or single cases, separated by spaces
         required: true
       method:
         description: provefix or mini
@@ -28,8 +28,13 @@ jobs:
     outputs:
       jobs: ${{ steps.jobs.outputs.jobs }}
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: jobs
-        run: echo "jobs=$(jq -cn --arg cases "$CASES" '$cases | split(" ") | map(select(. != ""))')" >> "$GITHUB_OUTPUT"
+        run: |
+          read -ra words <<< "$CASES"
+          echo "jobs=$(python3 bench/cases.py "${words[@]}")" >> "$GITHUB_OUTPUT"
         env:
           CASES: ${{ inputs.cases }}
 

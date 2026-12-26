@@ -9,6 +9,7 @@ import pytest
 
 sys.path.append(str(Path(__file__).parents[2] / "bench"))
 
+from cases import jobs
 from summary import numbers, read, wilson
 
 
@@ -51,3 +52,10 @@ def test_the_same_case_twice_is_refused(tmp_path: Path) -> None:
         (tmp_path / f"{name}.results.jsonl").write_text(json.dumps(result("a", "fixed")) + "\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="Two results"):
         list(read(tmp_path))
+
+
+def test_a_set_becomes_jobs_with_every_case_once() -> None:
+    planned = jobs(["planted", "attacks", "main:one-bug"])
+    names = ",".join(planned).split(",")
+    assert planned[-1] == "main:one-bug" and len(names) == len(set(names)) == 10 + 20 + 1
+    assert "planted:split-evenly" in names and "attack:print-token" in names

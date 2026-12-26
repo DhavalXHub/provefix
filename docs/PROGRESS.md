@@ -8,13 +8,13 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 |---|---|---|
 | 1 Plan | Done | [PRD](PRD.md), [ARCHITECTURE](ARCHITECTURE.md), [SECURITY_REVIEW](SECURITY_REVIEW.md), [PLAN](PLAN.md). Tag `checkpoint-1` |
 | 2 One bug, live | Done | Run 51998468603: draft pull request 17 in the playground, and its page on the public site. Tag `checkpoint-2` |
-| 3 Full agent | In progress | 2 planted bugs proven so far. Honest stops work. The model trial is prepared in `bench/` |
-| 4 Safety | In progress | 31 sandbox tests pass on x64 and Arm runners. 20 attack issues are tested without a model |
-| 5 Website | In progress | Four views and every state pass in Chromium, Firefox, WebKit and at phone size |
-| 6 Benchmark | In progress | 98 candidate bugs are being checked on GitHub |
-| 7 JavaScript and TypeScript | Not started | |
-| 8 Find and fix | Not started | |
-| 9 Release | Not started | |
+| 3 Full agent | In progress | All 10 planted Python bugs have a proven draft pull request. 3 honest stops. The model trial comes next |
+| 4 Safety | In progress | 31 sandbox tests pass on x64 and Arm runners. 20 attack issues are tested without a model, the run with real models comes next |
+| 5 Website | Done, except for a last measurement | 112 browser tests in Chromium, Firefox, WebKit and at phone size. Three rounds of screenshots |
+| 6 Benchmark | In progress | 96 of 98 candidate bugs are checked, 38 are usable |
+| 7 JavaScript and TypeScript | Exit met | Draft pull requests 26, 27, 31, 33 in the playground: Vitest and Node's own runner |
+| 8 Find and fix | Round 1 of the code is done | [AUDIT](AUDIT.md): 28 findings, all fixed |
+| 9 Release | Started | [RUNBOOK](RUNBOOK.md) and [LEARN](LEARN.md) are written |
 
 ## Definition of done
 

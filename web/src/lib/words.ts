@@ -1,3 +1,4 @@
+import type { Share } from "@/data/benchmark";
 import type { PublicRun, RunRecord, StopReason } from "@/data/types";
 
 export const STOP_WORDS: Record<StopReason, string> = {
@@ -32,6 +33,12 @@ export function day(iso: string): string {
 
 export function count(amount: number, one: string, many = `${one}s`): string {
   return `${amount.toLocaleString("en-GB")} ${amount === 1 ? one : many}`;
+}
+
+/** A share in words, with the range that is 95% likely to hold the true share. */
+export function shareWords({ count: part, of, low, high }: Share): string {
+  const percent = (value: number) => `${Math.round(value * 100)}%`;
+  return of === 0 ? "none opened" : `${part} of ${of}, range ${percent(low)} to ${percent(high)}`;
 }
 
 /** Only GitHub pages are linked, so that a run record cannot send a visitor anywhere else. */

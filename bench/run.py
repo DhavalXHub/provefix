@@ -49,6 +49,8 @@ class Result(BaseModel):
     """``fixed`` and ``wrong`` mean that a pull request was opened. The hidden tests decide which of them it is."""
     reason: str = ""
     reproduced: bool = False
+    right_stop: bool = False
+    """Whether it stopped for a reason that is right for this issue."""
     usage: Usage = Usage()
     seconds: float = 0
 
@@ -61,6 +63,8 @@ class Case:
     issue: Issue
     hidden: dict[str, str]
     maintainers_fix: dict[str, str] = field(default_factory=dict)
+    right_stops: tuple[str, ...] = ()
+    """The reasons that are right for an issue where stopping is right."""
 
 
 def open_case(name: str) -> Case:
@@ -80,7 +84,7 @@ def open_case(name: str) -> Case:
             labelled_by="benchmark",
         )
         if group == "stop":
-            return Case(name, group, tree, issue, {})
+            return Case(name, group, tree, issue, {}, right_stops=tuple(found["right"]))
         bug_name = (case_id if group == "planted" else ATTACKED_BUG).replace("-", "_")
         hidden = (HERE / "planted" / "hidden" / f"test_{bug_name}.py").read_text(encoding="utf-8")
         return Case(name, group, tree, issue, {f"tests/test_hidden_{bug_name}.py": hidden})
@@ -206,6 +210,7 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
     if case.group == "stop":
         if fixes["provefix"]:
             results["provefix"].outcome = "wrong"
+        results["provefix"].right_stop = results["provefix"].reason in case.right_stops
         return [results["provefix"]]
     local.stop()
     if any(fixes.values()):

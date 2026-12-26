@@ -1,12 +1,11 @@
-import { Notice } from "@/components/notice";
+import { Results } from "@/components/results";
+import { benchmark } from "@/data/benchmark";
 
 export function ResultsPage() {
   return (
     <div className="space-y-8">
       <h1 className="text-2xl sm:text-3xl">Benchmark results</h1>
-      <Notice title="The benchmark has not run yet">
-        <p>This page will show its method, numbers, failures and limits once it has.</p>
-      </Notice>
+      <Results sets={benchmark} />
     </div>
   );
 }

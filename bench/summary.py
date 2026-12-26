@@ -51,6 +51,7 @@ def numbers(results: list[dict[str, Any]]) -> dict[str, Any]:
         "fixed": share(len(fixed), len(results)),
         "stopped": len(results) - len(opened),
         "reproduced": sum(result["reproduced"] for result in results),
+        "right_stops": share(sum(result.get("right_stop", False) for result in results), len(results)),
         "median_requests": median(result["usage"]["requests"] for result in results),
         "median_input_tokens": median(result["usage"]["input_tokens"] for result in results),
         "median_output_tokens": median(result["usage"]["output_tokens"] for result in results),

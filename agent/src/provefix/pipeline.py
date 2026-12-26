@@ -181,9 +181,9 @@ class Run:
     def _reproduce(self, case: Case, refused: list[str]) -> Reproduction:
         path = case.project.new_test.format(number=self.issue.number)
         named = NAMED_ERROR.search(f"{self.issue.title}\n{self.issue.body}")
-        for _ in range(ATTEMPTS):
+        for attempt in range(1, ATTEMPTS + 1):
             question = questions.write_test(self.issue, case.code, case.example, path, refused)
-            answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile)
+            answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile, attempt)
             test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
             if path in case.files or not test.strip() or not parses(path, test):
                 refused.append("the test file was empty or had a syntax error")
@@ -228,7 +228,7 @@ class Run:
         doubt = ""
         while len(refused) < ATTEMPTS:
             question = questions.write_fix(self.issue, case.code, test.code, test.output, refused)
-            answer = self.brain.ask("write the fix", "writer", question, questions.Fix)
+            answer = self.brain.ask("write the fix", "writer", question, questions.Fix, len(refused) + 1)
             doubt = answer.wrong_test
             tried = "\n".join(edit.patch[:1500] for edit in answer.edits)
             if doubt and not answer.edits:

@@ -75,7 +75,8 @@ class Brain:
             return TextOutput(_reader(answer))
         return NativeOutput(answer) if self.native_schema else ToolOutput(answer)
 
-    def ask[T: BaseModel](self, purpose: str, role: Role, question: str, answer: type[T]) -> T:
+    def ask[T: BaseModel](self, purpose: str, role: Role, question: str, answer: type[T], attempt: int = 1) -> T:
+        """Ask one question. Later attempts vary more, because a model tends to repeat a refused answer."""
         self.budget.check()
         model = self.model_for(role)
         agent: Agent[None, T] = Agent(
@@ -84,7 +85,9 @@ class Brain:
             instructions=INSTRUCTIONS,
             retries=1,
         )
-        settings = ModelSettings(temperature=0.2, max_tokens=self.max_answer_tokens, timeout=max(self.budget.left(), 1))
+        settings = ModelSettings(
+            temperature=0.2 + 0.3 * (attempt - 1), max_tokens=self.max_answer_tokens, timeout=max(self.budget.left(), 1)
+        )
         started = time.monotonic()
         try:
             result = agent.run_sync(question, model_settings=settings)

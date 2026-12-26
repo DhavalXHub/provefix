@@ -5,6 +5,7 @@ A report comes from repository code, so XML is read with a parser that refuses X
 
 import json
 import re
+from collections import Counter
 from collections.abc import Iterator
 from pathlib import PurePosixPath
 from typing import Any, Protocol
@@ -14,12 +15,13 @@ from defusedxml.ElementTree import ParseError, fromstring
 
 from provefix.types import Outcome, TestCase
 
-ERROR_NAME = re.compile(r"\b([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|AssertionError)\b")
+ERROR_NAME = re.compile(
+    r"\b([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|Stop(?:Async)?Iteration|Error(?=:|$))\b"
+)
 CAUSE = re.compile(r"^\s*cause: ([A-Za-z]\w*)", re.MULTILINE)
 STACK = re.compile(r"^\s+at ")
 SCRIPT = re.compile(r"\.[cm]?[jt]sx?$")
 MESSAGE_LIMIT = 2000
-WORST_LAST = [Outcome.SKIPPED, Outcome.PASSED, Outcome.FAILED, Outcome.ERROR]
 
 
 class Element(Protocol):
@@ -40,17 +42,18 @@ def parse(report: str) -> list[TestCase] | None:
             cases = list(_cases(fromstring(report), ()))
         except (ParseError, DefusedXmlException, ValueError):
             return None
-    return _merged(cases) if cases is not None else None
+    return _numbered(cases) if cases is not None else None
 
 
-def _merged(cases: list[TestCase]) -> list[TestCase]:
-    """Keep the worst result when two tests have the same name. Node's report does not say which file a test is in."""
-    worst: dict[str, TestCase] = {}
+def _numbered(cases: list[TestCase]) -> list[TestCase]:
+    """Number the tests that have the same name. Node's report does not say which file a test is in."""
+    seen: Counter[str] = Counter()
+    named = []
     for case in cases:
-        known = worst.get(case.id)
-        if known is None or WORST_LAST.index(case.outcome) > WORST_LAST.index(known.outcome):
-            worst[case.id] = case
-    return list(worst.values())
+        seen[case.id] += 1
+        number = seen[case.id]
+        named.append(case.model_copy(update={"id": f"{case.id} ({number})"}) if number > 1 else case)
+    return named
 
 
 def _cases(element: Element, inside: tuple[str, ...]) -> Iterator[TestCase]:
@@ -127,5 +130,7 @@ def _error_type(declared: str, message: str) -> str:
     first = message.lstrip().split("\n", 1)[0]
     if first.startswith(("assert ", "Error: expect(")):
         return "AssertionError"
+    if first.startswith("Failed: "):
+        return "Failed"
     named = ERROR_NAME.search(message)
     return named.group(1).rsplit(".", 1)[-1] if named else ""

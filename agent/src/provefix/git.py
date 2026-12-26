@@ -5,6 +5,9 @@ import os
 import subprocess
 from pathlib import Path
 
+from provefix.patch import FileChange, check
+from provefix.types import Stopped, StopReason
+
 SAFE = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never"]
 BOT = ["-c", "user.name=provefix[bot]", "-c", "user.email=provefix@users.noreply.github.com"]
 
@@ -31,6 +34,16 @@ def recent_files(tree: Path, commits: int = 20) -> list[str]:
 def apply_patch(tree: Path, patch: str, folder: str = "") -> None:
     """Apply a patch. Its paths start at ``folder``."""
     git(tree, "apply", "--whitespace=nowarn", *([f"--directory={folder}"] if folder else []), "-", stdin=patch)
+
+
+def apply_checked(tree: Path, patch: str, folder: str = "") -> list[FileChange]:
+    """Check a patch and apply it. Git must see the same files and the same number of lines as the check did."""
+    changes = check(patch)
+    checked = {f"{len(change.added)}\t{len(change.removed)}\t{change.path}" for change in changes}
+    if {line for line in git(tree, "apply", "--numstat", "-z", "-", stdin=patch).split("\0") if line} != checked:
+        raise Stopped(StopReason.PROTECTED_FILES, "the patch changes more than it shows")
+    apply_patch(tree, patch, folder)
+    return changes
 
 
 def sign_in(token: str) -> None:

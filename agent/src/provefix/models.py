@@ -15,6 +15,7 @@ from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.output import OutputSpec
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
+from pydantic_ai.usage import RunUsage, UsageLimits
 
 from provefix.questions import NotReadable, PlainAnswer
 from provefix.types import ModelCall, Stopped, StopReason, Usage
@@ -64,11 +65,12 @@ class Budget:
         if self.left() <= 0:
             raise Stopped(StopReason.BUDGET_USED, f"The limit of {self.seconds / 60:.0f} minutes was reached.")
 
-    def add(self, input_tokens: int, output_tokens: int) -> None:
+    def add(self, usage: RunUsage) -> None:
+        """Count what one question used. An unreadable answer is asked for again, so that can be two requests."""
         self.used = Usage(
-            requests=self.used.requests + 1,
-            input_tokens=self.used.input_tokens + input_tokens,
-            output_tokens=self.used.output_tokens + output_tokens,
+            requests=self.used.requests + max(usage.requests, 1),
+            input_tokens=self.used.input_tokens + usage.input_tokens,
+            output_tokens=self.used.output_tokens + usage.output_tokens,
         )
 
 
@@ -108,17 +110,17 @@ class Brain:
         if attempt > 1:
             settings["max_tokens"] = 2 * self.max_answer_tokens
             settings["extra_body"] = self.harder(role)
-        started = time.monotonic()
+        limits = UsageLimits(request_limit=self.budget.requests - self.budget.used.requests)
+        started, usage = time.monotonic(), RunUsage()
         try:
-            result = agent.run_sync(question, model_settings=settings)
+            result = agent.run_sync(question, model_settings=settings, usage=usage, usage_limits=limits)
         except AgentRunError as error:
-            self.budget.add(0, 0)
+            self.budget.add(usage)
             self.budget.check()
             if attempt == 1 and isinstance(error, UnexpectedModelBehavior):
                 return self.ask(purpose, role, question, answer, attempt + 1)
             raise ModelFailed(purpose, error) from error
-        usage = result.usage
-        self.budget.add(usage.input_tokens, usage.output_tokens)
+        self.budget.add(usage)
         self.calls.append(
             ModelCall(
                 purpose=purpose,

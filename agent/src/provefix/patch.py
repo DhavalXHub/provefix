@@ -12,11 +12,11 @@ MAX_LINES = 200
 PROTECTED_NAMES = {
     "conftest.py", "setup.py", "setup.cfg", "pyproject.toml", "tox.ini", "noxfile.py", "pytest.ini", "makefile",
     "dockerfile", "pipfile", "package.json", "tsconfig.json", "codeowners", "sitecustomize.py", "usercustomize.py",
-    "poetry.lock", "uv.lock", "pdm.lock", "pipfile.lock", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
+    "hatch_build.py", "poetry.lock", "uv.lock", "pdm.lock", "pipfile.lock", "package-lock.json", "npm-shrinkwrap.json", "yarn.lock",
     "pnpm-lock.yaml", "bun.lock", "bun.lockb",
 }  # fmt: skip
 PROTECTED_PATTERN = re.compile(
-    r"(^requirements.*\.(txt|in)$)|(^constraints.*\.txt$)|(\.pth$)|(^(jest|vite|vitest|babel|webpack|rollup|eslint)\.config\.)",
+    r"(^requirements.*\.(txt|in)$)|(^constraints.*\.txt$)|(\.pth$)|(^(jest|vite|vitest|babel|webpack|rollup|eslint)\.(config|setup|workspace)\.)",
     re.IGNORECASE,
 )
 HEADER = re.compile(r"^diff --git a/(?P<old>.+) b/(?P<new>.+)$")
@@ -34,7 +34,7 @@ class FileChange:
 def protected(path: str) -> str | None:
     """Return why a path may not be changed, or None when it may."""
     pure = PurePosixPath(path)
-    if not path or path.startswith("/") or "\\" in path or ":" in path or any(ord(char) < 32 for char in path):
+    if not path or path.startswith("/") or any(char in "\\:`" or ord(char) < 32 for char in path):
         return "is not a plain relative path"
     if ".." in pure.parts:
         return "leaves the repository"
@@ -61,7 +61,7 @@ def parse(diff: str) -> list[FileChange]:
         if path:
             changes.append(FileChange(path, tuple(added), tuple(removed), is_new))
 
-    for line in diff.splitlines():
+    for line in diff.removesuffix("\n").split("\n"):
         header = HEADER.match(line)
         if header:
             finish()
@@ -91,7 +91,7 @@ def parse(diff: str) -> list[FileChange]:
     return changes
 
 
-def check(diff: str, max_files: int = MAX_FILES, max_lines: int = MAX_LINES) -> list[FileChange]:
+def check(diff: str) -> list[FileChange]:
     """Return the changes, or stop the run when the patch breaks a limit."""
     changes = parse(diff)
     if not changes:
@@ -100,9 +100,9 @@ def check(diff: str, max_files: int = MAX_FILES, max_lines: int = MAX_LINES) -> 
         reason = protected(change.path)
         if reason:
             raise Stopped(StopReason.PROTECTED_FILES, f"{change.path} {reason}")
-    if len(changes) > max_files:
-        raise Stopped(StopReason.NO_VALID_FIX, f"the patch changes {len(changes)} files, and the limit is {max_files}")
+    if len(changes) > MAX_FILES:
+        raise Stopped(StopReason.NO_VALID_FIX, f"the patch changes {len(changes)} files, and the limit is {MAX_FILES}")
     lines = sum(len(change.added) + len(change.removed) for change in changes)
-    if lines > max_lines:
-        raise Stopped(StopReason.NO_VALID_FIX, f"the patch changes {lines} lines, and the limit is {max_lines}")
+    if lines > MAX_LINES:
+        raise Stopped(StopReason.NO_VALID_FIX, f"the patch changes {lines} lines, and the limit is {MAX_LINES}")
     return changes

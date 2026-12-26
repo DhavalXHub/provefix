@@ -110,7 +110,7 @@ def test_the_same_patch_again_is_refused_without_running_it(tmp_path: Path) -> N
 
 
 def test_a_broken_older_test_tells_the_next_attempt_what_went_wrong(tmp_path: Path) -> None:
-    breaks = a_wrong_fix("return [4, 3, 3]")
+    breaks = a_wrong_fix("share = total // parts", "return [share + 1] + [share] * (parts - 1)")
     script = Script([BUG, a_test(), AGREES, SILENT, breaks, a_fix(), NO_CONCERNS])
     assert a_run(tmp_path, script).execute().status == "proven"
     assert (

@@ -48,7 +48,7 @@ class SandboxEnvironment(LocalEnvironment):  # type: ignore[misc]
 def solve(
     box: Sandbox, tree: Path, issue: Issue, model: str, trajectory: Path
 ) -> tuple[dict[str, str], dict[str, Any]]:
-    """Return the changed files, and what the run used."""
+    """Return the changed files, and what the run used. Work that the agent never submitted is not a result."""
     config = yaml.safe_load(files("minisweagent").joinpath("config/mini.yaml").read_text(encoding="utf-8"))
     limits = Budget()
     environment = SandboxEnvironment(box)
@@ -64,7 +64,7 @@ def solve(
                 "api_base": f"http://127.0.0.1:{PORT}/v1",
                 "api_key": "local",
                 "temperature": 0.2,
-                "max_tokens": 2500,
+                "max_tokens": 5000,
             },
         ),
         environment,
@@ -89,7 +89,7 @@ def solve(
         output_tokens=sum(item.get("completion_tokens", 0) for item in usage),
     )
     result = {"reason": problem, "usage": used, "seconds": round(time.monotonic() - started, 1)}
-    return changed_files(tree, patch), result
+    return changed_files(tree, patch) if problem == "Submitted" else {}, result
 
 
 def changed_files(tree: Path, patch: str) -> dict[str, str]:

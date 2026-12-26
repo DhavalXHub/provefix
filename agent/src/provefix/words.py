@@ -24,14 +24,14 @@ def quiet(text: str, limit: int = 300) -> str:
     """Make text one line that notifies nobody: no mentions, no links and no references to other issues."""
     text = re.sub(r"\s+", " ", text).strip()
     text = text if len(text) <= limit else f"{text[: limit - 1].rstrip()}…"
-    text = re.sub(r"(https?://|www\.)\S+", "[link removed]", text)
+    text = re.sub(r"(https?://|www\.)\S+", "[link removed]", text, flags=re.IGNORECASE)
     text = re.sub(r"@(?=\w)", "@\u200b", text)
     return re.sub(r"(#|\bGH-)(?=\d)", "\\1\u200b", text)
 
 
 def plain(text: str, limit: int = 300) -> str:
     """Quiet text for Markdown. HTML and formatting show as the characters that they are."""
-    return re.sub(r"([\\`*_{}\[\]<>|~#!])", r"\\\1", quiet(text, limit))
+    return re.sub(r"([\\`*_{}\[\]<>|~#!&])", r"\\\1", quiet(text, limit))
 
 
 def fenced(text: str, limit: int = 600) -> str:
@@ -53,7 +53,8 @@ def pull_request(record: RunRecord, second: Proof, page: str, folder: str = "") 
         raise ValueError("there is no complete proof")
     error = next(case for case in proof.before[0].cases if case.outcome == "failed")
     test_path = f"{folder}/{record.test_path}" if folder else record.test_path
-    unchecked = "\n".join(f"- {plain(line)}" for line in record.unchecked)
+    outside = [f"Tests outside of the folder {folder}."] if folder else []
+    unchecked = "\n".join(f"- {plain(line)}" for line in [*record.unchecked, *outside])
     checks = (
         f"\nThe repository's own checks ({', '.join(second.checks)}) report nothing new.\n" if second.checks else ""
     )
@@ -84,6 +85,15 @@ Models: {models}. {record.usage.requests} requests, {record.usage.input_tokens +
 [Every step of this run]({page})
 
 This is a draft. A person has to review it before it is merged."""
+
+
+def not_opened(branch: str, page: str) -> str:
+    """Say that there is a proven fix, and what keeps GitHub from opening the pull request."""
+    return f"""**I have a proven fix, but GitHub did not let me open the pull request.**
+
+Usually one setting of this repository is off: Actions, General, "Allow GitHub Actions to create and approve pull requests". Switch it on, then choose "Re-run failed jobs" in the workflow run. Its log has the exact error. If the branch `{branch}` exists, the fix is there.
+
+[Every step of this run]({page})"""
 
 
 def stopped(record: RunRecord, page: str) -> str:

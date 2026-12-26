@@ -104,7 +104,7 @@ class Proof(Strict):
             and all(set(self.test_ids) <= run.ids(Outcome.PASSED) for run in self.after)
             and not self.broken
             and not self.findings
-            and self.still_passing == self.passed_before
+            and self.still_passing == self.passed_before > 0
         )
 
 

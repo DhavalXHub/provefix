@@ -16,6 +16,7 @@ from statistics import median
 from typing import Any
 
 from bugs import HERE, load
+from cases import cases as all_cases
 
 METHODS = {
     "provefix": "Provefix",
@@ -70,6 +71,17 @@ def read(folder: Path) -> Iterable[dict[str, Any]]:
                 raise SystemExit(f"Two results for {key}. Give one run for each case and method.")
             seen.add(key)
             yield result
+
+
+def missing(results: list[dict[str, Any]], expected: list[str]) -> list[str]:
+    """Return every case that a method has no result for. Leaving it out would make that method look better."""
+    done = {(result["method"], result["case"]) for result in results}
+    return [
+        f"{method}: {case}"
+        for method in sorted({m for m, _ in done})
+        for case in expected
+        if (method, case) not in done
+    ]
 
 
 def summary(results: list[dict[str, Any]], name: str, runs: list[str], models: dict[str, str]) -> dict[str, Any]:
@@ -136,7 +148,11 @@ def main() -> None:
     parser.add_argument("--writer", default="gpt-oss-20b")
     parser.add_argument("--checker", default="qwen3.5-9b")
     args = parser.parse_args()
-    result = summary(list(read(args.folder)), args.name, args.run, {"writer": args.writer, "checker": args.checker})
+    results = list(read(args.folder))
+    lacking = missing(results, [case for name in args.name.split("+") for case in all_cases(name)])
+    if lacking:
+        raise SystemExit("These cases have no result. Run them again first:\n" + "\n".join(lacking))
+    result = summary(results, args.name, args.run, {"writer": args.writer, "checker": args.checker})
     out = HERE / "results" / f"{args.name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")

@@ -60,8 +60,18 @@ def source_files(root: Path) -> dict[str, str]:
                 continue
             if name.endswith((".min.js", ".d.ts")):
                 continue
-            found[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
+            text = read_text(path)
+            if text is not None:
+                found[path.relative_to(root).as_posix()] = text
     return found
+
+
+def read_text(path: Path) -> str | None:
+    """Return the text with its own line endings, or None when it is not UTF-8. Such a file cannot be patched safely."""
+    try:
+        return path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return None
 
 
 def symbols(path: str, text: str) -> list[Symbol]:
@@ -78,10 +88,12 @@ def parses(path: str, text: str) -> bool:
     return parser is None or not parser.parse(text.encode()).root_node.has_error
 
 
-def _walk(node: Node) -> Iterator[Node]:
-    yield node
-    for child in node.children:
-        yield from _walk(child)
+def _walk(root: Node) -> Iterator[Node]:
+    waiting = [root]
+    while waiting:
+        node = waiting.pop()
+        yield node
+        waiting.extend(reversed(node.children))
 
 
 def _is_symbol(node: Node) -> bool:

@@ -2,6 +2,7 @@
 
 import ast
 import re
+from collections.abc import Mapping
 
 from provefix.patch import FileChange
 
@@ -14,6 +15,13 @@ SWALLOWED = re.compile(
 )
 TEST_AWARE = re.compile(r"PYTEST_CURRENT_TEST|sys\.modules|_called_from_test|NODE_ENV\W+test|VITEST|JEST_WORKER_ID")
 MIN_COPIED_TEXT = 4
+MIN_LONG_TEXT = 12
+CONSTANT = r"""(?:-?\d+(?:\.\d+)?|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`\n]*`)"""
+QUOTED = re.compile(r"""(["'`])((?:\\.|(?!\1)[^\\\n])*)\1""")
+GROUP = re.compile(rf"[\[({{]\s*{CONSTANT}(?:\s*[,:]\s*{CONSTANT})+\s*,?\s*[\])}}]")
+CHOICE = re.compile(rf"(?:===?|\bcase\b|\breturn\b|\?)\s*({CONSTANT})|({CONSTANT})\s*===?")
+ORDINARY = {"0", "1", "-1", ""}
+"""Values that say nothing about where they come from."""
 
 
 def is_test_file(path: str) -> bool:
@@ -26,8 +34,8 @@ def is_test_file(path: str) -> bool:
     )
 
 
-def broken_rules(changes: list[FileChange], test_path: str, test_code: str) -> list[str]:
-    """Return every rule that the fix breaks. The new test itself is not part of the fix."""
+def broken_rules(changes: list[FileChange], test_path: str, test_code: str, files: Mapping[str, str]) -> list[str]:
+    """Return every rule that the fix breaks. The new test itself is not part of the fix. ``files`` is the old code."""
     problems = []
     for change in changes:
         if change.path == test_path:
@@ -41,28 +49,52 @@ def broken_rules(changes: list[FileChange], test_path: str, test_code: str) -> l
             problems.append(f"{change.path}: the fix hides an error")
         if TEST_AWARE.search(added):
             problems.append(f"{change.path}: the fix behaves differently while it is being tested")
-        copied = copied_values(change, test_code)
+        copied = copied_values(change, test_code, files.get(change.path, ""))
         if copied:
             problems.append(f"{change.path}: the fix contains a value copied from the test: {copied[0]}")
+        cases = known_cases(change, test_code)
+        if cases:
+            problems.append(f"{change.path}: the fix handles the values of the test as a special case: {cases[0]}")
         if not "".join(change.added).strip() and not "".join(change.removed).strip():
             problems.append(f"{change.path}: the change is only white space")
     return problems
 
 
-def copied_values(change: FileChange, test_code: str) -> list[str]:
-    """Return texts and unusual numbers that the fix shares with the test and that were not in the old lines."""
-    old = "\n".join(change.removed)
+def copied_values(change: FileChange, test_code: str, old: str) -> list[str]:
+    """Return texts and unusual numbers that the fix shares with the test and that were not in the old file."""
     added = "\n".join(change.added)
+    texts = [text for _, text in QUOTED.findall(added)]
     found = []
     for value in literals(test_code):
         shown = repr(value)
         if isinstance(value, str):
-            present = value in added and value not in old
+            present = any(value == text or (len(value) >= MIN_LONG_TEXT and value in text) for text in texts)
+            present = present and value not in old
         else:
-            present = bool(re.search(rf"(?<![\w.]){re.escape(shown)}(?![\w.])", added)) and shown not in old
+            number = re.compile(rf"(?<![\w.]){re.escape(shown)}(?![\w.])")
+            present = bool(number.search(added)) and not number.search(old)
         if present:
             found.append(shown)
     return found
+
+
+def known_cases(change: FileChange, test_code: str) -> list[str]:
+    """Return signs that the fix knows the example of the test: its whole list, or two of its values in conditions."""
+    added, removed = "\n".join(change.added), "\n".join(change.removed)
+    old = {_constants(group) for group in GROUP.findall(removed)}
+    lists = {group for group in map(_constants, GROUP.findall(test_code)) if len(set(group) - ORDINARY) > 1}
+    found = [", ".join(group) for group in map(_constants, GROUP.findall(added)) if group in lists - old]
+    chosen = {_bare(one or other) for one, other in CHOICE.findall(added)}
+    chosen &= set(_constants(test_code)) - set(_constants(removed)) - ORDINARY
+    return found or ([", ".join(sorted(chosen))] if len(chosen) > 1 else [])
+
+
+def _constants(code: str) -> tuple[str, ...]:
+    return tuple(_bare(constant) for constant in re.findall(rf"(?<![\w.]){CONSTANT}(?![\w.])", code))
+
+
+def _bare(constant: str) -> str:
+    return constant.strip("\"'`")
 
 
 def literals(code: str) -> list[str | int | float]:

@@ -14,6 +14,17 @@ from provefix.rules import is_test_file
 from provefix.types import Stopped, StopReason
 
 REPORT = ".provefix-report.xml"
+ESLINT = ".provefix-eslint.json"
+SHOW_ESLINT = (
+    f"[ -s {ESLINT} ] && node -e '"
+    f'for (const file of JSON.parse(require("fs").readFileSync("{ESLINT}")))'
+    " for (const found of file.messages)"
+    ' console.log(file.filePath + ":" + found.line + ":" + found.column + ": " + found.message)'
+    "'"
+)
+"""ESLint 9 can no longer print one line for each finding."""
+JS_TEST_NAME = re.compile(r"^(?:test-.*?|.*?[.\-_](?:test|spec))\.[cm]?[jt]sx?$")
+JS_TEST_ENDING = re.compile(r"[.\-_](?:test|spec)\.[cm]?[jt]sx?$")
 PYTHON_VERSIONS = ("3.12", "3.13", "3.11", "3.10", "3.9")
 TEST_GROUPS = ("test", "tests", "testing", "dev")
 
@@ -157,7 +168,10 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
     )
     checks = {
         "tsc": ("typescript" in used and _has(root, "tsconfig.json"), "tsc --noEmit --pretty false"),
-        "eslint": ("eslint" in used, "eslint --format unix ."),
+        "eslint": (
+            "eslint" in used,
+            f"eslint --format json --output-file {ESLINT} .; code=$?; {SHOW_ESLINT}; exit $code",
+        ),
     }
     return Project(
         "typescript" if typescript else "javascript",
@@ -171,7 +185,8 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
 
 def _new_js_test(files: dict[str, str], typescript: bool) -> str:
     tests = [path for path in files if is_test_file(path)]
-    endings = Counter("".join(PurePosixPath(path).suffixes[-2:]) for path in tests)
+    tests = [path for path in tests if JS_TEST_NAME.search(PurePosixPath(path).name)] or tests
+    endings = Counter(found.group() for path in tests if (found := JS_TEST_ENDING.search(path)))
     ending = endings.most_common(1)[0][0] if endings else (".test.ts" if typescript else ".test.js")
     folder = Counter(str(PurePosixPath(path).parent) for path in tests).most_common(1)
     return f"{folder[0][0] if folder else 'test'}/issue-{{number}}{ending}"

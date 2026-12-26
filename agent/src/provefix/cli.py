@@ -1,18 +1,18 @@
 """The commands that the workflow runs. There is one for each job, and one to replay a run."""
 
 import argparse
+import hashlib
 import json
 import os
 import shutil
 import sys
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from provefix.code import source_files
-from provefix.git import apply_patch, git, recent_files, sign_in
+from provefix.git import apply_checked, git, recent_files, sign_in
 from provefix.github import GitHub
 from provefix.local_models import LocalModels
 from provefix.models import Brain, Budget, Role, openai_compatible, recorded
-from provefix.patch import check
 from provefix.pipeline import INSTALL, Run, new_record
 from provefix.project import detect
 from provefix.prove import verify
@@ -88,13 +88,12 @@ def check_again(args: argparse.Namespace) -> None:
     if record.status != "proven":
         say("The run stopped, so there is nothing to verify.")
         return
-    check(record.patch)
     tree = _project_folder(args)
     files = source_files(tree)
     patched = args.out / "patched"
     shutil.copytree(tree, patched, symlinks=True)
-    apply_patch(patched, record.patch)
-    changed = {change.path: (patched / change.path).read_text(encoding="utf-8") for change in check(record.patch)}
+    changes = apply_checked(patched, record.patch)
+    changed = {change.path: (patched / change.path).read_bytes().decode() for change in changes}
     test = {record.test_path: changed.pop(record.test_path)}
     project = detect(tree, files)
     sandbox = Sandbox()
@@ -104,6 +103,8 @@ def check_again(args: argparse.Namespace) -> None:
         raise SystemExit(f"The project could not be installed: {installed.output[-1000:]}")
     proof = verify(sandbox, project, changed, test)
     _write(args.out / "second.json", proof.model_dump_json(indent=1))
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+        output.write(f"proof={_fingerprint(args.out / 'second.json')}\n")
     say(
         f"The second proof is {'complete' if proof.complete else 'NOT complete'}: {proof.still_passing} of {proof.passed_before} tests still pass."
     )
@@ -111,24 +112,31 @@ def check_again(args: argparse.Namespace) -> None:
 
 def publish_run(args: argparse.Namespace) -> None:
     issue = Issue.model_validate_json(args.issue.read_text(encoding="utf-8"))
-    second = Proof.model_validate_json(args.second.read_text(encoding="utf-8")) if args.second.exists() else None
+    # The machine that ran the models could upload a file with this name too. Only the second machine knows the hash.
+    real = args.second.exists() and _fingerprint(args.second) == os.environ.get("SECOND_PROOF", "")
+    second = Proof.model_validate_json(args.second.read_text(encoding="utf-8")) if real else None
+    files = source_files(_project_folder(args))
     if args.record.exists():
-        record = decide(issue, RunRecord.model_validate_json(args.record.read_text(encoding="utf-8")), second)
+        record = decide(issue, RunRecord.model_validate_json(args.record.read_text(encoding="utf-8")), second, files)
     else:
         record = new_record(args.id, issue, {})
         record.stop_reason, record.stop_detail = (
             StopReason.RUN_FAILED,
             "The run ended before it could save a result. The workflow log says why.",
         )
-    if record.id != args.id:
+    # When only this job runs again, the number of the attempt at the end of the id is higher than in the record.
+    run_id, _, attempt = args.id.rpartition("-")
+    if record.id.rpartition("-")[0] != run_id:
         raise SystemExit("The run record has the wrong id.")
+    branch = f"provefix/issue-{issue.number}-{run_id.rpartition('-')[2]}-{attempt}"
     github = GitHub(issue.repository, os.environ["GITHUB_TOKEN"])
     sign_in(os.environ["GITHUB_TOKEN"])
     page = f"{args.site.rstrip('/')}/#/runs/{record.id}"
-    _project_folder(args)
-    run = publish(github, args.tree, record, second, page, args.base, args.workflow_run, args.folder)
+    run = publish(github, args.tree, record, second, page, args.base, args.workflow_run, branch, args.folder)
     save_for_website(git(args.tree, "remote", "get-url", "origin").strip(), args.out, run)
     say(run.pull_request or run.comment)
+    if record.status == "proven" and not run.pull_request:
+        raise SystemExit("GitHub did not open the pull request.")
 
 
 def replay(args: argparse.Namespace) -> None:
@@ -146,6 +154,12 @@ def replay(args: argparse.Namespace) -> None:
     say("The replay ended the same way.")
 
 
+def _plain_folder(text: str) -> str:
+    """Return ``app`` for ``./app/``, and nothing for the whole repository."""
+    folder = str(PurePosixPath(text))
+    return "" if folder == "." else folder
+
+
 def _project_folder(args: argparse.Namespace) -> Path:
     """Return the folder of the project. It must be a real folder inside the repository."""
     root = args.tree.resolve()
@@ -153,6 +167,10 @@ def _project_folder(args: argparse.Namespace) -> Path:
     if not folder.is_dir() or folder != Path(f"{root}/{args.folder}") or ".." in Path(args.folder).parts:
         raise SystemExit(f"There is no folder {args.folder!r} in this repository.")
     return folder
+
+
+def _fingerprint(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
 def _write(path: Path, text: str) -> None:
@@ -177,7 +195,9 @@ def main() -> None:
         if name in {"work", "publish"}:
             command.add_argument("--id", required=True)
         if "tree" in options:
-            command.add_argument("--folder", default="", help="the project's folder in the repository")
+            command.add_argument(
+                "--folder", default="", type=_plain_folder, help="the project's folder in the repository"
+            )
         if name == "work":
             command.add_argument("--writer", default="gpt-oss-20b")
             command.add_argument("--checker", default="qwen3.5-9b")

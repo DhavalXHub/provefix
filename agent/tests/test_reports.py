@@ -81,9 +81,13 @@ def test_jest() -> None:
     }
 
 
-def test_two_tests_with_one_name_count_as_the_worse_one() -> None:
+def test_two_tests_with_one_name_are_both_kept() -> None:
     twice = '<testsuites><testcase name="a" classname="test"/><testcase name="a" classname="test"><failure message="x"/></testcase><testcase name="a" classname="test"/></testsuites>'
-    assert seen(twice) == {"test::a": (Outcome.FAILED, "")}
+    assert seen(twice) == {
+        "test::a": (Outcome.PASSED, ""),
+        "test::a (2)": (Outcome.FAILED, ""),
+        "test::a (3)": (Outcome.PASSED, ""),
+    }
 
 
 def test_what_is_not_a_report() -> None:

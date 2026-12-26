@@ -6,6 +6,7 @@ from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field
 
+from provefix.safety import visible
 from provefix.types import Issue
 
 ISSUE_LIMIT = 8000
@@ -151,12 +152,12 @@ Copy the old and the unchanged lines exactly, with their indentation. Repeat Fil
 
 def issue_text(issue: Issue) -> str:
     """Return the issue for a question. GitHub allows 65,000 characters, which is more than a small model can read."""
-    body = issue.body
+    body = visible(issue.body)
     if len(body) > ISSUE_LIMIT:
         body = (
             f"{body[: ISSUE_LIMIT * 3 // 4]}\n[The middle of this long issue is left out]\n{body[-ISSUE_LIMIT // 4 :]}"
         )
-    return f"<issue>\n{issue.title}\n\n{body}\n</issue>"
+    return f"<issue>\n{visible(issue.title)}\n\n{body}\n</issue>"
 
 
 def read_issue(issue: Issue) -> str:

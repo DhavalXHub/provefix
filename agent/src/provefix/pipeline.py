@@ -11,10 +11,11 @@ from pathlib import Path
 from provefix import patch, questions, rules
 from provefix.code import parses, source_files
 from provefix.edits import BadEdit, apply, diff
-from provefix.locate import context, rank
+from provefix.locate import changed_code, context, rank
 from provefix.models import Brain, ModelFailed
 from provefix.project import Project, detect
 from provefix.prove import (
+    NOT_THE_BUG,
     REPEATS,
     Baseline,
     baseline,
@@ -27,13 +28,13 @@ from provefix.prove import (
     why_not_a_reproduction,
 )
 from provefix.questions import Attempt
-from provefix.safety import unsafe_requests
+from provefix.safety import unsafe_requests, visible
 from provefix.sandbox import Limits, Runner
-from provefix.types import CommandResult, Issue, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
+from provefix.types import CommandResult, Issue, Outcome, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
 
 ATTEMPTS = 3
 INSTALL = Limits(seconds=180, memory_mb=3072)
-NAMED_ERROR = re.compile(r"\b([A-Z]\w*(?:Error|Exception))\b")
+NAMED_ERROR = re.compile(r"\b([A-Z]\w*(?:Error|Exception)|StopIteration|Error(?=:))\b")
 UNFINISHED = "Other cases that the change may get wrong. A second model started to look for them and did not finish."
 UNCHECKED = [
     "Whether the issue is right about the expected behaviour. I took it from the issue and the documentation in the code.",
@@ -141,7 +142,7 @@ class Run:
             if not mistake:
                 break
             refused.append(mistake)
-        self._keep(test, fix, proof, case.files)
+        self._keep(test, fix, proof, case)
         if not finished:
             self.record.unchecked.append(UNFINISHED)
 
@@ -188,7 +189,7 @@ class Run:
         return project, base
 
     def _find(self, files: dict[str, str]) -> tuple[str, list[str]]:
-        found = rank(f"{self.issue.title}\n{self.issue.body}", files, self.recent)
+        found = rank(self._issue_text(), files, self.recent)
         if not found:
             raise Stopped(
                 StopReason.UNCLEAR_REPORT,
@@ -199,18 +200,18 @@ class Run:
         return context(close, files)
 
     def _reproduce(self, case: Case, refused: list[Attempt]) -> Reproduction:
-        path = case.project.new_test.format(number=self.issue.number)
-        named = NAMED_ERROR.search(f"{self.issue.title}\n{self.issue.body}")
+        path = _free_path(case.project.new_test, self.issue.number, case.files)
+        named = set(NAMED_ERROR.findall(self._issue_text()))
         for attempt in range(1, ATTEMPTS + 1):
             question = questions.write_test(self.issue, case.project.language, case.code, case.example, path, refused)
             answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile, attempt)
             test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
-            if path in case.files or not test.strip() or not parses(path, test):
+            if not test.strip() or not parses(path, test):
                 refused.append(Attempt(answer.code, "The file was empty or had a syntax error."))
                 continue
             runs = [run_tests(self.runner, case.project, {path: test}, path) for _ in range(REPEATS)]
             self.commands += [run.command for run in runs]
-            problem = why_not_a_reproduction(runs, named.group(1) if named else "")
+            problem = why_not_a_reproduction(runs, named)
             if not problem:
                 found = new_findings(case.base, run_checks(self.runner, case.project, {path: test}))
                 problem = f"the repository's own checks complain: {'; '.join(found[:3])}" if found else ""
@@ -231,6 +232,9 @@ class Run:
             f"I wrote {ATTEMPTS} tests, and none of them shows the bug. The last one: {_first_line(refused[-1].why)}",
             "A short example that shows the wrong result, and the version that you use, would help.",
         )
+
+    def _issue_text(self) -> str:
+        return visible(f"{self.issue.title}\n{self.issue.body}")
 
     def _stop_if_documented(self, code: str) -> None:
         """Stop when both models can point to the sentence that calls the reported result right."""
@@ -266,7 +270,7 @@ class Run:
                 refused.append(Attempt(tried, f"{error}."))
                 continue
             change = patch.check(diff(case.files, {**fix, **test.files}))
-            problems = rules.broken_rules(change, test.path, test.code)
+            problems = rules.broken_rules(change, test.path, test.code, case.files)
             if problems:
                 refused.append(Attempt(tried, f"{problems[0]}."))
                 continue
@@ -291,7 +295,7 @@ class Run:
         found = self.brain.ask(
             "look for mistakes", "checker", questions.find_concerns(self.issue, patch_text), questions.Concerns
         )
-        code = "\n".join(f"=== {path}\n{text}" for path, text in fix.items())
+        code = changed_code(case.files, fix)
         path = test.path.replace("issue", "extra", 1)
         checked = 0
         for concern in found.concerns[:2]:
@@ -301,25 +305,20 @@ class Run:
                 continue
             extra = run_tests(self.runner, case.project, {**fix, path: answer.code}, path)
             self.commands.append(extra.command)
-            real = [failed for failed in failures([extra]) if failed.error_type in {"AssertionError", "Failed"}]
-            if not extra.cases or (failures([extra]) and not real):
+            failed = failures([extra])
+            if len(extra.ids(Outcome.PASSED)) + len(failed) < max(len(extra.cases), 1):
+                continue
+            if any(case.error_type in NOT_THE_BUG for case in failed):
                 continue
             checked += 1
-            if real:
-                judged = self.brain.ask(
-                    "check the extra test",
-                    "checker",
-                    questions.judge_test(self.issue, answer.code),
-                    questions.Judgement,
+            if failed and self._is_right(answer.code):
+                return (
+                    f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
+                    Attempt(
+                        patch_text,
+                        f"It is still wrong in another case: {_first_line(failed[0].message)}. This must pass too:\n{answer.code}",
+                    ),
                 )
-                if judged.agrees:
-                    return (
-                        f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
-                        Attempt(
-                            patch_text,
-                            f"It is still wrong in another case: {_first_line(real[0].message)}. This must pass too:\n{answer.code}",
-                        ),
-                    )
         raised = f"A second model raised {_count(len(found.concerns), 'concern')}"
         if not found.concerns:
             return f"{raised}.", None
@@ -327,15 +326,23 @@ class Run:
             return f"{raised}, but no usable test came out of it, so nothing more is known.", None
         return f"{raised}. The fix passed {_count(checked, 'extra test')} about it.", None
 
-    def _keep(self, test: Reproduction, fix: Mapping[str, str], proof: Proof, files: Mapping[str, str]) -> None:
+    def _is_right(self, extra_test: str) -> bool:
+        """Ask whether an extra test that fails checks what the issue asks for. Without an answer, the test counts."""
+        question = questions.judge_test(self.issue, extra_test)
+        try:
+            return self.brain.ask("check the extra test", "checker", question, questions.Judgement).agrees
+        except (ModelFailed, Stopped) as error:
+            self.log(str(error))
+            return True
+
+    def _keep(self, test: Reproduction, fix: Mapping[str, str], proof: Proof, case: Case) -> None:
         self.record.test_path = test.path
-        self.record.patch = diff(files, {**fix, **test.files})
+        self.record.patch = diff(case.files, {**fix, **test.files})
         self.record.proof = proof
         self.record.unchecked = [*UNCHECKED]
-        if proof.unstable:
-            self.record.unchecked.append(
-                f"{len(proof.unstable)} existing tests that sometimes fail without any change."
-            )
+        if case.base.unstable:
+            tests = _count(len(case.base.unstable), "existing test that does", "existing tests that do")
+            self.record.unchecked.append(f"{tests} not give the same result twice, also without a change.")
 
     @contextmanager
     def _step(self, name: str) -> Iterator[Callable[[str], None]]:
@@ -365,6 +372,12 @@ class Run:
 
 def new_record(run_id: str, issue: Issue, models: dict[str, str]) -> RunRecord:
     return RunRecord(id=run_id, issue=issue, started_at=datetime.now(UTC).isoformat(timespec="seconds"), models=models)
+
+
+def _free_path(pattern: str, number: int, files: Mapping[str, str]) -> str:
+    """Return a path for the new test that no file has yet. A reopened issue already has one test."""
+    names = (str(number), *(f"{number}_{again}" for again in range(2, 100)))
+    return next(path for name in names if (path := pattern.format(number=name)) not in files)
 
 
 def _example(files: Mapping[str, str], paths: list[str]) -> str:

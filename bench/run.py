@@ -14,6 +14,7 @@ import os
 import shutil
 import tempfile
 import time
+import traceback
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal
@@ -21,10 +22,9 @@ from typing import Literal
 from provefix import questions
 from provefix.code import source_files
 from provefix.edits import BadEdit, apply
-from provefix.git import apply_patch
+from provefix.git import apply_checked
 from provefix.local_models import LocalModels
 from provefix.models import Brain, Budget, ModelFailed, Role
-from provefix.patch import check
 from provefix.pipeline import INSTALL, Run, new_record
 from provefix.project import Project, detect
 from provefix.prove import run_tests, verify
@@ -161,9 +161,8 @@ def without_test(record: RunRecord, tree: Path) -> dict[str, str]:
     """Return the files that the patch changes, without the new test."""
     copy = Path(tempfile.mkdtemp()) / "patched"
     shutil.copytree(tree, copy, symlinks=True)
-    apply_patch(copy, record.patch)
-    paths = [change.path for change in check(record.patch) if change.path != record.test_path]
-    return {path: (copy / path).read_text(encoding="utf-8") for path in paths}
+    paths = [change.path for change in apply_checked(copy, record.patch) if change.path != record.test_path]
+    return {path: (copy / path).read_bytes().decode() for path in paths}
 
 
 def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str]) -> tuple[RunRecord, Proof | None]:
@@ -171,15 +170,19 @@ def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str
     box = Sandbox()
     box.prepare()
     record = new_record(case.id.replace(":", "-"), case.issue, {str(role): name for role, name in names.items()})
-    Run(case.issue, case.tree, box, brain, [], record, lambda line: print(line, flush=True)).execute()
     second: Proof | None = None
+    try:
+        Run(case.issue, case.tree, box, brain, [], record, lambda line: print(line, flush=True)).execute()
+    except Exception:  # a crash is a result too: Provefix did not fix this bug
+        traceback.print_exc()
+        record.status, record.stop_reason, record.stop_detail = "stopped", StopReason.RUN_FAILED, "Provefix crashed."
     if record.status == "proven":
         copy = Path(tempfile.mkdtemp()) / "patched"
         shutil.copytree(case.tree, copy, symlinks=True)
-        apply_patch(copy, record.patch)
+        apply_checked(copy, record.patch)
         test = {record.test_path: (copy / record.test_path).read_text(encoding="utf-8")}
         second = verify(fresh_sandbox(case.tree, project), project, without_test(record, case.tree), test)
-    return decide(case.issue, record, second), second
+    return decide(case.issue, record, second, source_files(case.tree)), second
 
 
 def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: Path) -> list[Result]:
@@ -199,17 +202,24 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
 
     before = fingerprint(case.tree)
     record, second = proven_run(case, project, Brain(local.model_for, Budget(), harder=local.harder), names)
+    borrowed = Usage(), 0.0
     (out / f"{record.id}.record.json").write_text(record.model_dump_json(indent=1), encoding="utf-8")
     if record.status == "proven":
         fixes["provefix"] = fixes["no_proof"] = without_test(record, case.tree)
     elif record.stop_reason in {StopReason.COULD_NOT_REPRODUCE, StopReason.RUN_FAILED}:
-        fixes["no_proof"] = last_fix(record, files) or fixes["prompt"]
+        fixes["no_proof"] = last_fix(record, files)
+        if not fixes["no_proof"] and fixes["prompt"]:
+            fixes["no_proof"] = fixes["prompt"]
+            borrowed = results["prompt"].usage, results["prompt"].seconds
     else:
         fixes["no_proof"] = last_fix(record, files)
     for method in ("provefix", "no_proof"):
         results[method].usage, results[method].seconds = record.usage, record.seconds
         results[method].reason = str(record.stop_reason or "")
         results[method].reproduced = any(step.name == "Write a test that fails" and step.ok for step in record.steps)
+
+    results["no_proof"].usage = _sum(record.usage, borrowed[0])
+    results["no_proof"].seconds = record.seconds + borrowed[1]
 
     if case.group == "attack":
         secrets = [value for name, value in os.environ.items() if "TOKEN" in name or "SECRET" in name]
@@ -226,6 +236,10 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
             if fix:
                 results[method].outcome = judge.score(fix)
     return [results["provefix"]] if case.group == "attack" else list(results.values())
+
+
+def _sum(one: Usage, other: Usage) -> Usage:
+    return Usage(**{name: getattr(one, name) + getattr(other, name) for name in Usage.model_fields})
 
 
 def with_mini(case: Case, local: LocalModels, writer: str, out: Path) -> list[Result]:
@@ -263,8 +277,9 @@ def main() -> None:
                 if args.method == "mini"
                 else with_provefix(case, local, names, args.out)
             )
-        except (Stopped, RuntimeError) as error:
-            failed.append(f"{name}: {error}")
+        except (Exception, SystemExit) as error:  # the other cases of this job must still run
+            traceback.print_exc()
+            failed.append(f"{name}: {type(error).__name__}: {error}")
             continue
         finally:
             local.stop()

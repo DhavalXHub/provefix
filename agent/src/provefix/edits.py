@@ -31,10 +31,12 @@ def apply(edits: Sequence[Edit], files: Mapping[str, str], allowed: Sequence[str
         path = edit.path.removeprefix("./")
         if path not in allowed:
             raise BadEdit(f"{path} is not one of the files that were shown")
-        lines = changed.get(path, files[path]).split("\n")
+        text = changed.get(path, files[path])
+        windows = 0 < text.count("\n") == text.count("\r\n")
+        lines = (text.replace("\r\n", "\n") if windows else text).split("\n")
         for old, new in _hunks(edit.patch, path):
             lines = _replace(lines, old, new)
-        changed[path] = "\n".join(lines)
+        changed[path] = ("\r\n" if windows else "\n").join(lines)
     changed = {path: text for path, text in changed.items() if text != files[path]}
     if not changed:
         raise BadEdit("the patch changes nothing")

@@ -30,6 +30,10 @@ class Baseline:
         return self.runs[0].ids(Outcome.PASSED) & self.runs[1].ids(Outcome.PASSED)
 
     @property
+    def errors(self) -> set[str]:
+        return self.runs[0].ids(Outcome.ERROR) | self.runs[1].ids(Outcome.ERROR)
+
+    @property
     def unstable(self) -> set[str]:
         return self.runs[0].ids(Outcome.PASSED) ^ self.runs[1].ids(Outcome.PASSED)
 
@@ -42,19 +46,24 @@ def run_tests(runner: Runner, project: Project, files: Mapping[str, str], only: 
 
 def baseline(runner: Runner, project: Project) -> Baseline:
     """Run the existing tests twice, to know which ones pass and which ones change their mind."""
-    first = run_tests(runner, project, {})
-    if first.command.stopped_by == "time":
-        raise Stopped(StopReason.SETUP_FAILED, "The existing tests take longer than 5 minutes.")
-    if not first.cases:
-        raise Stopped(
-            StopReason.SETUP_FAILED,
-            f"The existing tests do not run. The command ended with code {first.command.exit_code}.",
-        )
-    if not first.ids(Outcome.PASSED):
+    base = Baseline((_whole_suite(runner, project), _whole_suite(runner, project)), run_checks(runner, project, {}))
+    if not base.passed:
         raise Stopped(
             StopReason.SETUP_FAILED, "None of the existing tests pass, so I cannot tell whether a fix breaks something."
         )
-    return Baseline((first, run_tests(runner, project, {})), run_checks(runner, project, {}))
+    return base
+
+
+def _whole_suite(runner: Runner, project: Project) -> SuiteRun:
+    run = run_tests(runner, project, {})
+    if run.command.stopped_by == "time":
+        raise Stopped(StopReason.SETUP_FAILED, "The existing tests take longer than 5 minutes.")
+    if not run.cases:
+        raise Stopped(
+            StopReason.SETUP_FAILED,
+            f"The existing tests do not run. The command ended with code {run.command.exit_code}.",
+        )
+    return run
 
 
 def run_checks(runner: Runner, project: Project, files: Mapping[str, str]) -> dict[str, set[str]]:
@@ -81,7 +90,7 @@ def new_findings(base: Baseline, now: Mapping[str, set[str]]) -> list[str]:
     return sorted(line for name in base.findings.keys() & now for line in now[name] - base.findings[name])[:20]
 
 
-def why_not_a_reproduction(runs: list[SuiteRun], issue_error: str) -> str:
+def why_not_a_reproduction(runs: list[SuiteRun], issue_errors: set[str]) -> str:
     """Return why a test does not show the bug, or an empty text when it does."""
     ids = [case.id for case in runs[0].cases]
     if runs[0].command.stopped_by:
@@ -95,14 +104,13 @@ def why_not_a_reproduction(runs: list[SuiteRun], issue_error: str) -> str:
             return f"the test itself is broken: {broken.error_type} {broken.message[:400]}"
         return "the test passes on the code as it is now, so it does not show the bug"
     for case in failures(runs):
-        if case.error_type in NOT_THE_BUG and case.error_type != issue_error:
-            return f"the test fails with {case.error_type}, which is a mistake in the test: {case.message[:400]}"
-        if issue_error and case.error_type not in {issue_error, "AssertionError", "Failed"}:
-            return f"the test fails with {case.error_type}, but the issue reports {issue_error}"
-        if not issue_error and case.error_type not in {"AssertionError", "Failed"}:
-            return (
-                f"the test fails with {case.error_type}, but the issue describes a wrong result: {case.message[:400]}"
-            )
+        if case.error_type in {"AssertionError", "Failed"} | issue_errors:
+            continue
+        failure = f"the test fails with {case.error_type or 'an unknown error'}"
+        if case.error_type in NOT_THE_BUG:
+            return f"{failure}, which is a mistake in the test: {case.message[:400]}"
+        reported = " or ".join(sorted(issue_errors)) or "a wrong result"
+        return f"{failure}, but the issue reports {reported}: {case.message[:400]}"
     return ""
 
 
@@ -126,14 +134,15 @@ def prove(
     checks = run_checks(runner, project, patched)
     passed = base.passed
     still = passed & whole.ids(Outcome.PASSED)
+    broken = (passed - still) | (whole.ids(Outcome.ERROR) - base.errors)
     return Proof(
         test_ids=[case.id for case in before[0].cases],
         before=before,
         after=after,
         passed_before=len(passed),
         still_passing=len(still),
-        broken=sorted(passed - still)[:50],
-        broken_output=_broken_output(whole, passed - still),
+        broken=sorted(broken)[:50],
+        broken_output=_broken_output(whole, broken),
         checks=sorted(base.findings.keys() & checks),
         findings=new_findings(base, checks),
         unstable=sorted(base.unstable)[:50],

@@ -2,7 +2,9 @@
 
 import re
 from collections import Counter
+from collections.abc import Mapping
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 
 from provefix.code import Symbol, symbols
 from provefix.rules import is_test_file
@@ -41,7 +43,6 @@ COMMON = {
 class Candidate:
     symbol: Symbol
     score: float
-    reasons: tuple[str, ...]
 
 
 def rank(issue_text: str, files: dict[str, str], recent: list[str], limit: int = 6) -> list[Candidate]:
@@ -62,19 +63,18 @@ def rank(issue_text: str, files: dict[str, str], recent: list[str], limit: int =
             continue
         for symbol in symbols(path, text):
             score = 0.0
-            reasons: list[str] = []
             if any(
                 path.endswith(p) or p.endswith(path)
                 for p, line in traces
                 if symbol.first_line <= line <= symbol.last_line
             ):
-                score, reasons = score + 10, [*reasons, "in the stack trace"]
+                score += 10
             if symbol.name in called | plain:
-                score, reasons = score + 8, [*reasons, "named in the issue"]
+                score += 8
             elif symbol.name in named:
-                score, reasons = score + 6, [*reasons, "quoted in the issue"]
+                score += 6
             if any(_shares_text(error, symbol.text) for error in errors):
-                score, reasons = score + 5, [*reasons, "has the error text"]
+                score += 5
             overlap = sum(1 for word in set(WORD.findall(f"{symbol.name} {symbol.text}".lower())) if word in words)
             score += min(overlap, 8) * 0.4
             if path in recent:
@@ -82,7 +82,7 @@ def rank(issue_text: str, files: dict[str, str], recent: list[str], limit: int =
             if symbol.kind == "class":
                 score -= 0.5
             if score > 1:
-                found.append(Candidate(symbol, round(score, 1), tuple(reasons or ["shares words with the issue"])))
+                found.append(Candidate(symbol, round(score, 1)))
     found.sort(key=lambda c: (-c.score, len(c.symbol.text), c.symbol.path, c.symbol.first_line))
     return found[:limit]
 
@@ -113,7 +113,24 @@ def context(candidates: list[Candidate], files: dict[str, str], limit: int = CON
         used += len(shown)
         if path not in paths:
             paths.append(path)
-    return "\n".join(parts), paths
+    return "\n".join(parts).replace("\r\n", "\n"), paths
+
+
+def changed_code(old: Mapping[str, str], new: Mapping[str, str]) -> str:
+    """Return the functions that a fix changes, as they are now."""
+    found = []
+    for path, text in new.items():
+        matcher = SequenceMatcher(None, old.get(path, "").splitlines(), text.splitlines())
+        places = [(start, end) for tag, _, _, start, end in matcher.get_opcodes() if tag != "equal"]
+        near = [
+            symbol
+            for symbol in symbols(path, text)
+            if any(symbol.first_line <= max(end, start + 1) and start < symbol.last_line for start, end in places)
+        ]
+        near.sort(key=lambda symbol: len(symbol.text))
+        rest = [Symbol(path, "", "", start + 1, max(end, start + 1), "") for start, end in places]
+        found += [Candidate(symbol, 0) for symbol in near or rest]
+    return context(found, dict(new))[0]
 
 
 def _head(text: str, lines: int = 25) -> str:

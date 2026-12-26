@@ -1,0 +1,89 @@
+"""The pull request and the comment that people read. All text from outside is shown as plain text."""
+
+import re
+
+from provefix.types import Proof, RunRecord, StopReason
+
+COMMENT_WORDS = 120
+HEADLINES = {
+    StopReason.UNCLEAR_REPORT: "I could not tell what the bug is",
+    StopReason.NOT_A_BUG: "This does not look like a bug",
+    StopReason.UNSUPPORTED_PROJECT: "I cannot work on this kind of project yet",
+    StopReason.SETUP_FAILED: "I could not install the project or run its tests",
+    StopReason.COULD_NOT_REPRODUCE: "I could not reproduce this",
+    StopReason.NO_VALID_FIX: "I found no fix that I can prove",
+    StopReason.BROKE_OTHER_TESTS: "Every fix that I tried broke other tests",
+    StopReason.PROTECTED_FILES: "The fix would change a protected file",
+    StopReason.BUDGET_USED: "I reached a limit before I had proof",
+    StopReason.UNSAFE_REQUEST: "This issue asks for something that I must not do",
+}
+
+
+def plain(text: str, limit: int = 300) -> str:
+    """Make text from an issue or a model harmless: no mentions, links, HTML or formatting."""
+    text = re.sub(r"\s+", " ", text).strip()
+    text = text if len(text) <= limit else f"{text[: limit - 1].rstrip()}…"
+    text = re.sub(r"https?://\S+", "[link removed]", text)
+    text = re.sub(r"([\\`*_{}\[\]<>|~#!])", r"\\\1", text)
+    return re.sub(r"@(?=\w)", "@\u200b", text)
+
+
+def fenced(text: str, limit: int = 600) -> str:
+    """Show program output in a code block that the text cannot close."""
+    text = text[:limit].rstrip()
+    longest = max((len(run) for run in re.findall(r"`+", text)), default=0)
+    fence = "`" * max(3, longest + 1)
+    return f"{fence}text\n{text}\n{fence}"
+
+
+def title(record: RunRecord) -> str:
+    return f"Fix #{record.issue.number}: {plain(record.issue.title, 80)}"
+
+
+def pull_request(record: RunRecord, second: Proof, page: str) -> str:
+    """Describe a proven fix. Every number comes from a real test run."""
+    proof = record.proof
+    if proof is None or not proof.complete or not second.complete:
+        raise ValueError("there is no complete proof")
+    error = next(case for case in proof.before[0].cases if case.outcome == "failed")
+    unchecked = "\n".join(f"- {plain(line)}" for line in record.unchecked)
+    models = ", ".join(f"{name} ({role})" for role, name in record.models.items())
+    return f"""Fixes #{record.issue.number}
+
+**What was wrong.** {plain(record.problem, 500)}
+
+**What changed.** {plain(record.change, 500)}
+
+| Check | Result |
+|---|---|
+| New test on the original code | Failed {len(proof.before)} of {len(proof.before)} with {plain(error.error_type or "an error")} |
+| Same test with the fix | Passed {len(proof.after)} of {len(proof.after)} |
+| Tests that passed before | {proof.still_passing} of {proof.passed_before} still pass |
+| Repeated on a second machine | Yes, with the same result: {second.still_passing} of {second.passed_before} still pass |
+
+The new test failed like this before the fix:
+
+{fenced(error.message)}
+
+**Check it yourself.** Run `{record.test_path}` on this branch, then undo the change to the other files and run it again. It must fail.
+
+**Not checked**
+{unchecked}
+
+Models: {models}. {record.usage.requests} requests, {record.usage.input_tokens + record.usage.output_tokens} tokens, {record.seconds / 60:.0f} minutes.
+[Every step of this run]({page})
+
+This is a draft. A person has to review it before it is merged."""
+
+
+def stopped(record: RunRecord, page: str) -> str:
+    """Say in at most 120 words why there is no pull request."""
+    if record.stop_reason is None:
+        raise ValueError("the run did not stop")
+    parts = [f"**{HEADLINES[record.stop_reason]}, so I opened no pull request.**", plain(record.stop_detail, 320)]
+    if record.help_wanted:
+        parts.append(f"What would help: {plain(record.help_wanted, 200)}")
+    ending = f"Reason: `{record.stop_reason}`. [Every step of this run]({page})"
+    words = " \n\n".join(parts).split(" ")
+    text = " ".join(words[: COMMENT_WORDS - len(ending.split())])
+    return f"{text}\n\n{ending}"

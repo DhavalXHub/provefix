@@ -1,0 +1,107 @@
+"""Lists the functions and classes in a repository with tree-sitter."""
+
+from collections.abc import Iterator
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+import tree_sitter_javascript
+import tree_sitter_python
+import tree_sitter_typescript
+from tree_sitter import Language, Node, Parser
+
+SKIPPED_FOLDERS = {"node_modules", "dist", "build", "vendor", "third_party", "site-packages", "docs", "examples"}
+MAX_FILE_BYTES = 400_000
+KINDS = {
+    "function_definition": "function",
+    "class_definition": "class",
+    "function_declaration": "function",
+    "generator_function_declaration": "function",
+    "class_declaration": "class",
+    "method_definition": "function",
+    "variable_declarator": "function",
+}
+
+
+@dataclass(frozen=True)
+class Symbol:
+    path: str
+    name: str
+    kind: str
+    first_line: int
+    last_line: int
+    text: str
+
+
+@cache
+def _parser(suffix: str) -> Parser | None:
+    language = {
+        ".py": tree_sitter_python.language,
+        ".js": tree_sitter_javascript.language,
+        ".jsx": tree_sitter_javascript.language,
+        ".mjs": tree_sitter_javascript.language,
+        ".cjs": tree_sitter_javascript.language,
+        ".ts": tree_sitter_typescript.language_typescript,
+        ".mts": tree_sitter_typescript.language_typescript,
+        ".cts": tree_sitter_typescript.language_typescript,
+        ".tsx": tree_sitter_typescript.language_tsx,
+    }.get(suffix)
+    return Parser(Language(language())) if language else None
+
+
+def source_files(root: Path) -> dict[str, str]:
+    """Return the text of every source file, by relative path. Links are never followed."""
+    found = {}
+    for folder, folders, names in root.walk(follow_symlinks=False):
+        folders[:] = sorted(f for f in folders if not f.startswith(".") and f not in SKIPPED_FOLDERS)
+        for name in sorted(names):
+            path = folder / name
+            if _parser(path.suffix) is None or path.is_symlink() or path.stat().st_size > MAX_FILE_BYTES:
+                continue
+            if name.endswith((".min.js", ".d.ts")):
+                continue
+            found[path.relative_to(root).as_posix()] = path.read_text(encoding="utf-8", errors="replace")
+    return found
+
+
+def symbols(path: str, text: str) -> list[Symbol]:
+    parser = _parser(Path(path).suffix)
+    if parser is None:
+        return []
+    source = text.encode()
+    return [_symbol(path, source, node) for node in _walk(parser.parse(source).root_node) if _is_symbol(node)]
+
+
+def parses(path: str, text: str) -> bool:
+    """Return whether a file has no syntax error."""
+    parser = _parser(Path(path).suffix)
+    return parser is None or not parser.parse(text.encode()).root_node.has_error
+
+
+def _walk(node: Node) -> Iterator[Node]:
+    yield node
+    for child in node.children:
+        yield from _walk(child)
+
+
+def _is_symbol(node: Node) -> bool:
+    if node.type not in KINDS or node.child_by_field_name("name") is None:
+        return False
+    if node.type != "variable_declarator":
+        return True
+    value = node.child_by_field_name("value")
+    return value is not None and value.type in {"arrow_function", "function_expression", "class"}
+
+
+def _symbol(path: str, source: bytes, node: Node) -> Symbol:
+    name = node.child_by_field_name("name")
+    whole = node.parent if node.parent and node.parent.type in {"decorated_definition", "export_statement"} else node
+    label = source[name.start_byte : name.end_byte].decode("utf-8", "replace") if name else ""
+    return Symbol(
+        path=path,
+        name=label,
+        kind=KINDS[node.type],
+        first_line=whole.start_point.row + 1,
+        last_line=whole.end_point.row + 1,
+        text=source[whole.start_byte : whole.end_byte].decode("utf-8", "replace"),
+    )

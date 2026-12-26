@@ -1,0 +1,141 @@
+"""Finds the code that an issue is about. Fixed rules only, so the result can be explained and repeated."""
+
+import re
+from collections import Counter
+from dataclasses import dataclass
+
+from provefix.code import Symbol, symbols
+from provefix.rules import is_test_file
+
+TRACE_PYTHON = re.compile(r'File "(?P<path>[^"\n]+)", line (?P<line>\d+)')
+TRACE_JS = re.compile(r"(?:\(|at )(?P<path>[^\s()]+\.[cm]?[jt]sx?):(?P<line>\d+):\d+")
+CODE_SPAN = re.compile(r"`([^`\n]+)`")
+CODE_BLOCK = re.compile(r"```[a-z]*\n(.*?)```", re.DOTALL)
+CALL = re.compile(r"\b([A-Za-z_]\w*)\s*\(")
+IDENTIFIER = re.compile(r"\b[A-Za-z_]\w{2,}\b")
+WORD = re.compile(r"[a-z]{4,}")
+QUOTED_ERROR = re.compile(r"\b\w*(?:Error|Exception)\b:?\s*([^\n]{6,120})")
+CONTEXT_LIMIT = 7000
+WHOLE_FILE_LINES = 90
+COMMON = {
+    "self",
+    "none",
+    "true",
+    "false",
+    "import",
+    "from",
+    "print",
+    "return",
+    "value",
+    "values",
+    "expected",
+    "should",
+    "when",
+    "that",
+    "this",
+    "with",
+}
+
+
+@dataclass(frozen=True)
+class Candidate:
+    symbol: Symbol
+    score: float
+    reasons: tuple[str, ...]
+
+
+def rank(issue_text: str, files: dict[str, str], recent: list[str], limit: int = 6) -> list[Candidate]:
+    """Return the functions and classes that fit the issue best."""
+    traces = [
+        (m["path"].replace("\\", "/"), int(m["line"]))
+        for m in [*TRACE_PYTHON.finditer(issue_text), *TRACE_JS.finditer(issue_text)]
+    ]
+    quoted = " ".join([*CODE_SPAN.findall(issue_text), *CODE_BLOCK.findall(issue_text)])
+    called = set(CALL.findall(issue_text))
+    named = {name for name in IDENTIFIER.findall(quoted) if name.lower() not in COMMON}
+    plain = {name for name in IDENTIFIER.findall(issue_text) if "_" in name or re.search(r"[a-z][A-Z]", name)}
+    words = Counter(WORD.findall(issue_text.lower()))
+    errors = [m.group(1).strip() for m in QUOTED_ERROR.finditer(issue_text)]
+    found = []
+    for path, text in files.items():
+        if is_test_file(path):
+            continue
+        for symbol in symbols(path, text):
+            score = 0.0
+            reasons: list[str] = []
+            if any(
+                path.endswith(p) or p.endswith(path)
+                for p, line in traces
+                if symbol.first_line <= line <= symbol.last_line
+            ):
+                score, reasons = score + 10, [*reasons, "in the stack trace"]
+            if symbol.name in called | plain:
+                score, reasons = score + 8, [*reasons, "named in the issue"]
+            elif symbol.name in named:
+                score, reasons = score + 6, [*reasons, "quoted in the issue"]
+            if any(_shares_text(error, symbol.text) for error in errors):
+                score, reasons = score + 5, [*reasons, "has the error text"]
+            overlap = sum(1 for word in set(WORD.findall(f"{symbol.name} {symbol.text}".lower())) if word in words)
+            score += min(overlap, 8) * 0.4
+            if path in recent:
+                score += 0.5
+            if symbol.kind == "class":
+                score -= 0.5
+            if score > 1:
+                found.append(Candidate(symbol, round(score, 1), tuple(reasons or ["shares words with the issue"])))
+    found.sort(key=lambda c: (-c.score, len(c.symbol.text), c.symbol.path, c.symbol.first_line))
+    return found[:limit]
+
+
+def _shares_text(error: str, source: str) -> bool:
+    pieces = [piece.strip() for piece in re.split(r"[\d'\"{}:()]+", error)]
+    return any(len(piece) >= 8 and piece in source for piece in pieces)
+
+
+def context(candidates: list[Candidate], files: dict[str, str], limit: int = CONTEXT_LIMIT) -> tuple[str, list[str]]:
+    """Return the code that the model may read, and the paths that it may change."""
+    parts: list[str] = []
+    paths: list[str] = []
+    used = 0
+    for candidate in candidates:
+        path = candidate.symbol.path
+        text = files[path]
+        if path in paths and len(text.splitlines()) <= WHOLE_FILE_LINES:
+            continue
+        shown = (
+            text
+            if len(text.splitlines()) <= WHOLE_FILE_LINES
+            else f"{_head(text)}\n...\n{_surrounding(candidate.symbol, text)}"
+        )
+        if parts and used + len(shown) > limit:
+            continue
+        parts.append(f"=== {path}\n{shown.rstrip()}\n")
+        used += len(shown)
+        if path not in paths:
+            paths.append(path)
+    return "\n".join(parts), paths
+
+
+def _head(text: str, lines: int = 25) -> str:
+    """The imports and constants at the top of a file."""
+    kept = []
+    for line in text.splitlines()[:lines]:
+        if re.match(r"(async )?def |class |export (default )?(async )?(function|class)", line):
+            break
+        kept.append(line)
+    return "\n".join(kept).rstrip()
+
+
+def _surrounding(symbol: Symbol, text: str) -> str:
+    """The symbol with its original indentation, and the class that it belongs to."""
+    lines = text.splitlines()
+    first = symbol.first_line - 1
+    body = "\n".join(lines[first : min(symbol.last_line, first + 160)])
+    indent = len(lines[first]) - len(lines[first].lstrip())
+    if indent:
+        for line in reversed(lines[:first]):
+            if line.startswith("class ") or (
+                line.strip().startswith(("class ", "export class ")) and len(line) - len(line.lstrip()) < indent
+            ):
+                return f"{line}\n    ...\n{body}"
+    return body

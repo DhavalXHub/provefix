@@ -1,0 +1,132 @@
+"""Stand-ins for the sandbox and the models.
+
+``OwnCodeRunner`` runs without a sandbox, so it accepts only the small projects that are written in these tests.
+"""
+
+import json
+import os
+import shutil
+import subprocess
+import sys
+from collections.abc import Mapping
+from pathlib import Path
+
+from pydantic import BaseModel
+from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
+from pydantic_ai.models import Model
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+from provefix.models import Brain, Budget, Role
+from provefix.pipeline import Run, new_record
+from provefix.sandbox import Limits
+from provefix.types import CommandResult, Issue
+
+# The plugins of our own test tools are not part of the small projects, and loading them is slow.
+FAST_START = {**os.environ, "PYTEST_DISABLE_PLUGIN_AUTOLOAD": "1"}
+SHOP = {
+    "pyproject.toml": '[project]\nname = "shop"\nversion = "1"\n',
+    "shop.py": (
+        '"""Prices in cents."""\n\n\n'
+        "def split_evenly(total, parts):\n"
+        '    """Split an amount. The shares always add up to the total."""\n'
+        "    share = total // parts\n"
+        "    return [share] * parts\n\n\n"
+        "def double(number):\n"
+        "    return number * 2\n"
+    ),
+    "tests/test_shop.py": (
+        "from shop import double, split_evenly\n\n\n"
+        "def test_even():\n    assert split_evenly(9, 3) == [3, 3, 3]\n\n\n"
+        "def test_double():\n    assert double(2) == 4\n"
+    ),
+}
+GOOD_TEST = "from shop import split_evenly\n\n\ndef test_rest():\n    assert split_evenly(10, 3) == [4, 3, 3]\n"
+GOOD_FIX = {
+    "path": "shop.py",
+    "search": "    share = total // parts\n    return [share] * parts",
+    "replace": "    share, rest = divmod(total, parts)\n    return [share + 1] * rest + [share] * (parts - rest)",
+}
+
+
+class OwnCodeRunner:
+    def __init__(self, folder: Path) -> None:
+        self.folder = folder
+        self.count = 0
+
+    def install(self, tree: Path, script: str, limits: Limits) -> CommandResult:
+        shutil.copytree(tree, self.folder / "base")
+        return CommandResult(command=script, exit_code=0, seconds=0, output="")
+
+    def run(self, files: Mapping[str, str], script: str, limits: Limits, report: str = "") -> tuple[CommandResult, str]:
+        self.count += 1
+        work = self.folder / str(self.count)
+        shutil.copytree(self.folder / "base", work)
+        for path, text in files.items():
+            (work / path).parent.mkdir(parents=True, exist_ok=True)
+            (work / path).write_text(text, encoding="utf-8", newline="\n")
+        only = [part.strip("'") for part in script.split(";")[0].split() if part.startswith("'")]
+        argv = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "junit_family=xunit1"]
+        done = subprocess.run(
+            [*argv, f"--junitxml={report}", *only], cwd=work, capture_output=True, text=True, timeout=60, env=FAST_START
+        )
+        path = work / report
+        text = path.read_text(encoding="utf-8") if path.exists() else ""
+        return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), text
+
+
+class Script:
+    """Gives hand-written answers in order."""
+
+    def __init__(self, replies: list[dict[str, object] | BaseModel]) -> None:
+        self.replies = replies
+        self.asked: list[tuple[Role, str]] = []
+
+    def __call__(self, role: Role) -> Model:
+        def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+            self.asked.append((role, str(messages[-1].parts[-1].content)))  # type: ignore[union-attr]
+            reply = self.replies.pop(0)
+            text = reply.model_dump_json() if isinstance(reply, BaseModel) else json.dumps(reply)
+            return ModelResponse(parts=[TextPart(text)])
+
+        return FunctionModel(answer, model_name=f"hand-written-{role}")
+
+
+BUG = {"kind": "bug", "expected": "[4, 3, 3]", "actual": "[3, 3, 3]", "missing": ""}
+AGREES = {"reason": "It checks the sum from the issue.", "agrees": True}
+REFUSES = {"reason": "It checks something else.", "agrees": False}
+NO_CONCERNS: dict[str, object] = {"concerns": []}
+
+
+def a_test(code: str = GOOD_TEST, behaviour: str = "bug") -> dict[str, object]:
+    return {"behaviour": behaviour, "reason": "The docstring says so.", "code": code}
+
+
+def a_fix(*edits: dict[str, str]) -> dict[str, object]:
+    return {
+        "cause": "The rest is lost",
+        "change": "The rest is shared",
+        "test_is_wrong": False,
+        "edits": list(edits or (GOOD_FIX,)),
+    }
+
+
+def an_issue(
+    title: str = "split_evenly loses a cent", body: str = "`split_evenly(10, 3)` returns [3, 3, 3], not [4, 3, 3]."
+) -> Issue:
+    return Issue(repository="me/shop", number=7, title=title, body=body, base_sha="a" * 40, labelled_by="me")
+
+
+def a_run(
+    folder: Path,
+    script: Script,
+    issue: Issue | None = None,
+    files: dict[str, str] | None = None,
+    budget: Budget | None = None,
+) -> Run:
+    tree = folder / "tree"
+    for path, text in (files or SHOP).items():
+        (tree / path).parent.mkdir(parents=True, exist_ok=True)
+        (tree / path).write_text(text, encoding="utf-8", newline="\n")
+    issue = issue or an_issue()
+    brain = Brain(model_for=script, budget=budget or Budget())
+    return Run(issue, tree, OwnCodeRunner(folder), brain, [], new_record("test-1", issue, {}))

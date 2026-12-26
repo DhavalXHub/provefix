@@ -30,8 +30,8 @@ line-length = 120
 target-version = "py312"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "PTH", "TRY", "ERA", "T20"]
-ignore = ["TRY003"]
+select = ["E", "F", "I", "UP", "B", "SIM", "RUF", "S", "PTH", "ERA", "T20"]
+ignore = ["RUF012", "E501"]  # the formatter wraps code; long texts and patterns stay whole
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S603", "S607"]
@@ -44,6 +44,7 @@ files = ["src", "tests"]
 dev = [
     "mypy>=2.5.0",
     "pytest>=9.2.0",
+    "pytest-xdist>=3.9.0",
     "ruff>=0.17.8",
     "types-defusedxml>=0.7.0.20261226",
 ]

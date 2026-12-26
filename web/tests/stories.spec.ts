@@ -27,7 +27,8 @@ test("every story renders without errors and passes the accessibility checks", a
     const { entries } = JSON.parse(readFileSync(join(folder, "index.json"), "utf8")) as { entries: Record<string, unknown> };
     expect(Object.keys(entries).length).toBeGreaterThan(5);
     for (const id of Object.keys(entries)) {
-      await page.goto(`${site}/iframe.html?id=${id}&viewMode=story`);
+      // Storybook's own check would run at the same time, and axe refuses to run twice at once.
+      await page.goto(`${site}/iframe.html?id=${id}&viewMode=story&globals=a11y.manual:!true`);
       await expect(page.locator("#storybook-root > *").first()).toBeVisible();
       const { violations } = await new AxeBuilder({ page }).include("#storybook-root").withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
       expect(violations.map((violation) => `${id}: ${violation.help}`)).toEqual([]);

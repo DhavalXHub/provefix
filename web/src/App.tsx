@@ -46,7 +46,7 @@ export function App() {
           event.preventDefault();
           main.current?.focus();
         }}
-        className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:bg-sheet focus:p-3"
+        className="absolute top-2 left-2 z-10 -translate-y-24 bg-sheet p-3 focus:translate-y-0"
       >
         Skip to the content
       </a>

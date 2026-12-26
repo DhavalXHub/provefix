@@ -3,10 +3,14 @@
 import * as React from "react"
 import { cn } from "cn"
 
-function Table({ className, ...props }: React.ComponentProps<"table">) {
+/** The label names the box around the table, which scrolls on a phone and must be reachable with the keyboard. */
+function Table({ className, label, ...props }: React.ComponentProps<"table"> & { label: string }) {
   return (
     <div
       data-slot="table-container"
+      role="region"
+      aria-label={label}
+      tabIndex={0}
       className="relative w-full overflow-x-auto"
     >
       <table

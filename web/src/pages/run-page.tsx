@@ -170,7 +170,7 @@ function Machines({ run: { record, second } }: { run: PublicRun }) {
       : []),
   ] as const;
   return (
-    <Table className="text-base">
+    <Table label="Results on both machines" className="text-base">
       <TableHeader>
         <TableRow>
           <TableHead className="pl-0">Check</TableHead>

@@ -137,13 +137,27 @@ test("a run without a proof on the second machine is never called repeated", asy
   await expect(page.getByText(/second machine repeated/)).toHaveCount(0);
 });
 
+test("the first press of Tab shows the link that skips the navigation", async ({ page, browserName }) => {
+  await serveRuns(page);
+  await page.goto("/#/");
+  const skip = page.getByRole("link", { name: "Skip to the content" });
+  await expect(skip).not.toBeInViewport();
+  // Safari reaches links with the Tab key only when a person has turned that on.
+  await (browserName === "webkit" ? skip.focus() : page.keyboard.press("Tab"));
+  await expect(skip).toBeFocused();
+  await expect(skip).toBeInViewport();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("main")).toBeFocused();
+});
+
 test("touch targets are at least 44 px high", async ({ page }) => {
   await serveRuns(page);
   await page.goto("/#/runs/shop-1-1");
   await expect(page.getByRole("list", { name: "The proof, step by step" })).toBeVisible();
   const targets = page.locator("header nav a, main button, footer a, main p.flex a");
-  for (const target of await targets.all()) {
-    const box = await target.boundingBox();
-    expect(box?.height ?? 0).toBeGreaterThanOrEqual(43.9);
-  }
+  expect(await targets.count()).toBeGreaterThan(5);
+  const small = await targets.evaluateAll((elements) =>
+    elements.filter((element) => element.getBoundingClientRect().height < 43.9).map((element) => element.outerHTML),
+  );
+  expect(small).toEqual([]);
 });

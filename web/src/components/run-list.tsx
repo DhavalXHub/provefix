@@ -13,7 +13,7 @@ export function RunList({ runs }: { runs: RunSummary[] }) {
               href={`#/runs/${encodeURIComponent(run.id)}`}
               className="group grid gap-x-8 gap-y-1 py-4 hover:bg-accent sm:grid-cols-[7rem_1fr_auto] sm:items-baseline"
             >
-              <Status proven={proven} />
+              <Status proven={proven} className="sm:self-start" />
               <span className="min-w-0">
                 <span className="block font-semibold break-words underline-offset-4 group-hover:underline">{run.title}</span>
                 <span className="block text-sm text-muted-foreground">
@@ -22,7 +22,7 @@ export function RunList({ runs }: { runs: RunSummary[] }) {
               </span>
               <span className="text-sm text-muted-foreground">
                 {day(run.started_at)}, {duration(run.seconds)}
-                {run.planted && ", planted bug"}
+                {run.planted && ", planted issue"}
               </span>
             </a>
           </li>

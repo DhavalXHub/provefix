@@ -95,7 +95,7 @@ function MainResult({ set }: { set: BenchmarkSet }) {
 
 function Effort({ methods }: { methods: Method[] }) {
   return (
-    <Table className="text-base">
+    <Table label="What each method took" className="text-base">
       <TableHeader>
         <TableRow>
           <TableHead scope="col">Method</TableHead>
@@ -152,7 +152,7 @@ function OutcomeWord({ result }: { result: Outcome | undefined }) {
 function Cases({ set, title }: { set: BenchmarkSet; title: string }) {
   return (
     <Section title={title}>
-      <Table className="text-base">
+      <Table label={`${title}, one row for each`} className="text-base">
         <TableHeader>
           <TableRow>
             <TableHead scope="col">Bug</TableHead>

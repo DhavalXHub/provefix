@@ -34,7 +34,11 @@ export function SetUpPage() {
           <p>
             Save this file as <code className="font-mono">.github/workflows/provefix.yml</code>.
           </p>
-          <Output label="Workflow file" text={WORKFLOW} />
+          <Output label="Workflow file" text={WORKFLOW} whole />
+          <p>
+            The tests can run with pytest, Vitest, Jest or Node’s own test runner. If the project is not at the top of the repository, add{" "}
+            <code className="font-mono">with: folder: path/to/project</code> below the last line.
+          </p>
         </Step>
         <Step number={2} title="Let Actions open pull requests">
           <p>
@@ -76,8 +80,8 @@ export function SetUpPage() {
       <section className="space-y-3">
         <h2 className="text-xl">Your own model</h2>
         <p className="max-w-[70ch]">
-          By default, two open models run on GitHub’s machine. To use a provider with an OpenAI-compatible address instead, pass
-          <code className="font-mono"> model_base_url</code>, <code className="font-mono">writer</code> and{" "}
+          By default, two open models run on GitHub’s machine. To use a provider with an OpenAI-compatible address instead, pass{" "}
+          <code className="font-mono">model_base_url</code>, <code className="font-mono">writer</code> and{" "}
           <code className="font-mono">checker</code> as inputs, and the key as the secret{" "}
           <code className="font-mono">model_api_key</code>.
         </p>

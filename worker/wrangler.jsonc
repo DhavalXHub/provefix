@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "provefix",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "observability": { "enabled": true },
+  "assets": { "directory": "../web/dist", "binding": "ASSETS", "not_found_handling": "none" },
+  "ai": { "binding": "AI" },
+  "d1_databases": [
+    // "npx wrangler d1 create provefix" prints the real id. See docs/RUNBOOK.md.
+    { "binding": "DB", "database_name": "provefix", "database_id": "00000000-0000-0000-0000-000000000000", "migrations_dir": "migrations" }
+  ],
+  "durable_objects": {
+    "bindings": [
+      { "name": "RUN_BUDGET", "class_name": "RunBudget" },
+      { "name": "DAY_BUDGET", "class_name": "DayBudget" }
+    ]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["RunBudget", "DayBudget"] }],
+  "vars": {
+    "AI_ENABLED": "true",
+    "OWNER_ID": "207077026",
+    "WORKFLOW": "DhavalXHub/provefix/.github/workflows/fix.yml@",
+    "REPOSITORIES": "DhavalXHub/provefix,DhavalXHub/provefix-playground"
+  }
+}

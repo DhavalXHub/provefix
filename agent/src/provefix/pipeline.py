@@ -292,6 +292,7 @@ class Run:
             except BadEdit as error:
                 refused.append(Attempt(tried, f"{error}."))
                 continue
+            fix = {path: self._tidied(case, path, text) for path, text in fix.items()}
             change = patch.check(diff(case.files, {**fix, **test.files}))
             problems = rules.broken_rules(change, test.path, test.code, case.files)
             if problems:
@@ -315,6 +316,12 @@ class Run:
             reason,
             f"I tried {_count(len(refused), 'fix', 'fixes')}, and none held. The last problem: {_first_line(last)}",
         )
+
+    def _tidied(self, case: Case, path: str, text: str) -> str:
+        """Let the repository's linter sort new imports, but only in a file that it had nothing to say about before."""
+        if any(finding.startswith(path) for found in case.base.findings.values() for finding in found):
+            return text
+        return tidy(self.runner, case.project, path, text)
 
     def _repeats_a_mistake(self, case: Case, fix: Mapping[str, str]) -> str:
         for path, code in self.confirmed.items():

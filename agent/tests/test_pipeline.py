@@ -156,6 +156,21 @@ def test_the_repositorys_own_linter_tidies_the_new_test(tmp_path: Path) -> None:
     assert record.status == "proven" and "import os" not in record.patch
 
 
+def test_the_repositorys_own_linter_sorts_the_imports_of_a_fix(tmp_path: Path) -> None:
+    sorted_imports = {
+        **SHOP,
+        "pyproject.toml": SHOP["pyproject.toml"] + '[tool.ruff.lint]\nselect = ["F", "I"]\n',
+        "shop.py": '"""Prices in cents."""\n\nimport sys\n\nEND = sys.maxsize\n'
+        + SHOP["shop.py"].removeprefix('"""Prices in cents."""\n'),
+    }
+    patch = f"+import math\n@@\n{GOOD_FIX['patch']}".replace(
+        "divmod(total, parts)", "math.floor(total / parts), total % parts"
+    )
+    script = Script([BUG, a_test(), AGREES, SILENT, a_fix({**GOOD_FIX, "patch": patch}), NO_CONCERNS])
+    record = a_run(tmp_path, script, files=sorted_imports).execute()
+    assert record.status == "proven" and "+import math\n import sys" in record.patch
+
+
 def test_old_linter_findings_do_not_count(tmp_path: Path) -> None:
     files = {**LINTED, "shop.py": "import os\n" + SHOP["shop.py"], "old.py": "import sys\n"}
     script = Script([BUG, a_test(), AGREES, SILENT, a_fix(), NO_CONCERNS])
@@ -207,12 +222,12 @@ def test_an_unusable_answer_is_asked_for_once_more(tmp_path: Path) -> None:
 
 def test_a_writer_without_more_ideas_ends_with_the_last_refusal(tmp_path: Path) -> None:
     passes = a_test(GOOD_TEST.replace("[4, 3, 3]", "[3, 3, 3]"))
-    record = a_run(tmp_path / "a", Script([BUG, passes, "no code", "still none"])).execute()
+    record = a_run(tmp_path / "a", Script([BUG, passes, *["no code"] * 4])).execute()
     assert record.stop_reason is StopReason.COULD_NOT_REPRODUCE
     assert "I wrote 1 test" in record.stop_detail and "passes on the code as it is now" in record.stop_detail
 
     no_use = a_fix(NO_EFFECT)
-    script = Script([BUG, a_test(), AGREES, SILENT, no_use, "no patch", "still none"])
+    script = Script([BUG, a_test(), AGREES, SILENT, no_use, *["no patch"] * 4])
     record = a_run(tmp_path / "b", script).execute()
     assert record.stop_reason is StopReason.NO_VALID_FIX and "I tried 1 fix" in record.stop_detail
 

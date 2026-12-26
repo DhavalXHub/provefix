@@ -88,16 +88,21 @@ class Brain:
     harder: Callable[[Role], dict[str, object]] = lambda _role: {}
     """Extra request settings for later attempts, such as more thinking."""
     max_answer_tokens: int = 2500
+    max_harder_tokens: int = 4000
+    """For attempts that think more. The longest useful answer so far had 2,660 tokens."""
 
     def _shape[T: BaseModel](self, answer: type[T]) -> OutputSpec[T]:
         if issubclass(answer, PlainAnswer):
             return TextOutput(_reader(answer))
         return NativeOutput(answer) if self.native_schema else ToolOutput(answer)
 
-    def ask[T: BaseModel](self, purpose: str, role: Role, question: str, answer: type[T], attempt: int = 1) -> T:
-        """Ask one question. Later attempts vary more, because a model tends to repeat a refused answer.
+    def ask[T: BaseModel](
+        self, purpose: str, role: Role, question: str, answer: type[T], attempt: int = 1, again: bool = False
+    ) -> T:
+        """Ask one question. Later attempts vary and think more, because a model tends to repeat a refused answer.
 
-        An answer without an end, or without the form that was asked for, gets one more attempt.
+        When no usable answer comes, the question is asked again, once. More thinking helps when the first attempt had
+        little of it, and less thinking helps when a later attempt thought without an end.
         """
         self.budget.check()
         model = self.model_for(role)
@@ -108,10 +113,12 @@ class Brain:
             retries=1,
         )
         settings = ModelSettings(
-            temperature=0.2 + 0.3 * (attempt - 1), max_tokens=self.max_answer_tokens, timeout=max(self.budget.left(), 1)
+            temperature=0.2 + 0.3 * (attempt - 1 + again),
+            max_tokens=self.max_answer_tokens,
+            timeout=max(self.budget.left(), 1),
         )
-        if attempt > 1:
-            settings["max_tokens"] = 2 * self.max_answer_tokens
+        if (attempt > 1) != again:
+            settings["max_tokens"] = self.max_harder_tokens
             settings["extra_body"] = self.harder(role)
         limits = UsageLimits(request_limit=self.budget.requests - self.budget.used.requests)
         started, usage = time.monotonic(), RunUsage()
@@ -121,8 +128,8 @@ class Brain:
             self.budget.add(usage)
             self.budget.check()
             failed = ModelFailed(purpose, error)
-            if attempt == 1 and failed.no_answer:
-                return self.ask(purpose, role, question, answer, attempt + 1)
+            if failed.no_answer and not again:
+                return self.ask(purpose, role, question, answer, attempt, again=True)
             raise failed from error
         self.budget.add(usage)
         self.calls.append(

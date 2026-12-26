@@ -77,6 +77,20 @@ def test_a_patch_that_does_not_fit_says_why(patch: str, why: str) -> None:
         change(patch)
 
 
+def test_empty_lines_do_not_have_to_match() -> None:
+    patch = (
+        ' GRAMS = {"g": 1, "kg": 1000}\n \n def parse(text):\n'
+        "-    number, unit = text.split()\n+    number, unit = cut(text)\n     if unit not in GRAMS:"
+    )
+    assert change(patch) == NEW
+    assert (
+        change(" def show(text):\n+\n+    # empty texts stay empty\n     if text:").count("\n\n")
+        == WEIGHT.count("\n\n") + 1
+    )
+    shorter = change('-GRAMS = {"g": 1, "kg": 1000}\n-\n-\n+GRAMS = {}\n def parse(text):')
+    assert "\n\nGRAMS = {}\ndef parse(text):" in shorter
+
+
 def test_lines_that_appear_twice_need_more_context() -> None:
     twice = {"a.py": "x = 1\ny = 2\nx = 1\n"}
     with pytest.raises(BadEdit, match="appear 2 times"):

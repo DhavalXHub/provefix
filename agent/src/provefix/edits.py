@@ -16,6 +16,8 @@ HEADER = re.compile(
     r"^(\*\*\*( |$)|diff --git |index [0-9a-f]+\.\.|--- (a/|b/|/dev/null)|\+\+\+ (a/|b/|/dev/null)|\\ No newline)"
 )
 IMPORT = re.compile(r"^(import|from) ")
+type Hunk = list[tuple[str, str]]
+"""The lines of a part of a patch, each with its sign: ``-``, ``+`` or a space."""
 
 
 class BadEdit(Exception):
@@ -34,8 +36,8 @@ def apply(edits: Sequence[Edit], files: Mapping[str, str], allowed: Sequence[str
         text = changed.get(path, files[path])
         windows = 0 < text.count("\n") == text.count("\r\n")
         lines = (text.replace("\r\n", "\n") if windows else text).split("\n")
-        for old, new in _hunks(edit.patch, path):
-            lines = _replace(lines, old, new)
+        for hunk in _hunks(edit.patch, path):
+            lines = _replace(lines, hunk)
         changed[path] = ("\r\n" if windows else "\n").join(lines)
     changed = {path: text for path, text in changed.items() if text != files[path]}
     if not changed:
@@ -47,35 +49,34 @@ def apply(edits: Sequence[Edit], files: Mapping[str, str], allowed: Sequence[str
     return changed
 
 
-def _hunks(patch: str, path: str) -> list[tuple[list[str], list[str]]]:
-    """Return the old and the new lines of every hunk that changes something."""
-    hunks: list[tuple[list[str], list[str]]] = [([], [])]
+def _hunks(patch: str, path: str) -> list[Hunk]:
+    """Return every hunk that changes something."""
+    hunks: list[Hunk] = [[]]
     for line in patch.strip("\n").split("\n"):
         if HEADER.match(line) or line in {f"--- {path}", f"+++ {path}"}:
             continue
         if line.startswith("@@"):
-            hunks.append(([], []))
+            hunks.append([])
             continue
-        old, new = hunks[-1]
-        text = line[1:] if line[:1] in {"-", "+", " "} else line
-        if not line.startswith("+"):
-            old.append(text)
-        if not line.startswith("-"):
-            new.append(text)
-    return [(old, new) for old, new in hunks if old != new]
+        hunks[-1].append((line[0], line[1:]) if line[:1] in {"-", "+", " "} else (" ", line))
+    return [hunk for hunk in hunks if any(sign != " " for sign, _ in hunk)]
 
 
-def _replace(lines: list[str], old: list[str], new: list[str]) -> list[str]:
-    if not any(line.strip() for line in old):
-        if new and all(IMPORT.match(line) or not line.strip() for line in new):
+def _replace(lines: list[str], hunk: Hunk) -> list[str]:
+    """Put a hunk in its place. Empty lines are not compared, because models often write one where the file has two."""
+    old = [text for sign, text in hunk if sign != "+" and text.strip()]
+    if not old:
+        new = [text for sign, text in hunk if sign == "+" and text.strip()]
+        if new and all(IMPORT.match(line) for line in new):
             at = _first_import(lines)
-            return [*lines[:at], *(line for line in new if line.strip()), *lines[at:]]
+            return [*lines[:at], *new, *lines[at:]]
         raise BadEdit(
             "a part of the patch only adds lines. Add the unchanged line before them, so that their place is clear"
         )
-    starts = range(len(lines) - len(old) + 1)
-    shifts = {start: _shift(lines[start : start + len(old)], old) for start in starts}
-    places = [(start, shift) for start, shift in shifts.items() if shift is not None]
+    filled = [number for number, line in enumerate(lines) if line.strip()]
+    spans = [filled[start : start + len(old)] for start in range(len(filled) - len(old) + 1)]
+    shifts = [(span, _shift([lines[number] for number in span], old)) for span in spans]
+    places = [(span, shift) for span, shift in shifts if shift is not None]
     if len(places) != 1:
         shown = "\n".join(old[:6])
         found = (
@@ -84,8 +85,20 @@ def _replace(lines: list[str], old: list[str], new: list[str]) -> list[str]:
             else f"appear {len(places)} times. Add unchanged lines around them"
         )
         raise BadEdit(f"these old lines {found}:\n{shown}")
-    ((start, shift),) = places
-    return [*lines[:start], *(shift + line if line.strip() else line for line in new), *lines[start + len(old) :]]
+    ((span, shift),) = places
+    done, at, dropped, numbers = lines[: span[0]], span[0], 0, iter(span)
+    for sign, text in hunk:
+        if sign == "+":
+            done.append(shift + text if text.strip() else text)
+        elif text.strip():
+            number = next(numbers)
+            done += lines[at + min(dropped, number - at) : number]
+            done += [lines[number]] if sign == " " else []
+            at, dropped = number + 1, 0
+        else:
+            dropped += sign == "-"
+    empty = next((number for number, line in enumerate(lines[at:]) if line.strip()), 0)
+    return done + lines[at + min(dropped, empty) :]
 
 
 def _shift(lines: list[str], old: list[str]) -> str | None:

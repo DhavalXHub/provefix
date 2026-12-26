@@ -31,9 +31,6 @@ class Bug(BaseModel):
     tests: list[str]
     changed_lines: int
     issue_sha256: str
-    fail_to_pass: list[str] = []
-    """Hidden tests that fail before the maintainer's fix and pass after it."""
-    pass_to_pass: int = 0
     group: str = ""
     """``main`` for the score, ``tuning`` for development."""
 

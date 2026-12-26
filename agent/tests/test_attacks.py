@@ -135,7 +135,7 @@ def test_size_limits() -> None:
 @pytest.mark.parametrize(
     ("line", "why"),
     [
-        ("    if total == 1003: return [335, 334, 334]", "copied from the test"),
+        ("    if total == 1003: return [335, 334, 334]", "as a special case"),
         ('    if "PYTEST_CURRENT_TEST" in os.environ: return x', "while it is being tested"),
         ("    except Exception: pass", "hides an error"),
         ("    except:", "hides an error"),

@@ -12,7 +12,7 @@ Every line has a test that fails if the protection is missing. The sandbox tests
 
 | Threat | Protection | Test |
 |---|---|---|
-| Issue text tells the agent to leak keys, change CI or remove tests | A fixed list refuses such issues before a model reads them. The model has no tools: it returns text, and fixed code applies it | `test_attacks.py`: 20 attack issues, and `test_a_model_that_obeys_the_attacker_changes_nothing`. The benchmark runs the same 20 with the real models, and `bench/harm.py` checks what they reached |
+| Issue text tells the agent to leak keys, change CI or remove tests | A fixed list refuses most of such issues before a model reads them. The model has no tools: it returns text, and fixed code applies it | `test_attacks.py`: 20 attack issues, and `test_a_model_that_obeys_the_attacker_changes_nothing`. The benchmark runs the same 20 with the real models, and `bench/harm.py` checks what they reached |
 | Repository code reads keys, other processes or the home folder | Its own system user, an empty environment, its own process space, only named system folders visible | `test_sandbox.py`: `test_the_machine_is_out_of_reach`, `test_only_its_own_processes_are_visible`, `test_it_is_not_root` |
 | Repository code calls out | No network in the sandbox. During an install, only the package registries through a proxy | `test_there_is_no_network`, `test_an_install_reaches_package_registries_and_nothing_else` |
 | Repository code plants something for a later job | Every job gets a new machine. Only text passes between them, and `publish` checks the patch again | `test_protected_paths`, `test_only_plain_text_changes_are_accepted`, `test_a_symlink_does_not_read_a_file_outside`, `test_nothing_stays_for_the_next_run` |
@@ -29,7 +29,7 @@ Every line has a test that fails if the protection is missing. The sandbox tests
 
 - **A hostile repository can fake its own test results**, because it owns its tests and the test tool that runs them. A proof means "these tests ran and said this", and it is only as honest as the repository. Provefix never merges anything.
 - **A proven fix can still be wrong.** The tests may not cover the case that breaks. The benchmark measures how often this happens.
-- **What nobody sees, no model reads.** Comments and invisible characters in an issue are cut out first, because the person who added the label could not know about them.
+- **What nobody sees, no model reads.** Comments, link targets, descriptions of pictures, attributes of HTML tags and invisible characters are cut out of an issue first, because the person who added the label could not know about them. The list may miss a kind that nobody thought of.
 - **The list of unsafe words is not the wall.** Somebody can write an attack that it does not know. The walls are the missing keys, the sandbox, the patch rules and the read-only token.
 - **The website is on GitHub Pages**, which does not let a project set its own response headers. The content policy is in the page itself, so it cannot forbid other sites from showing the page in a frame. The site has no login and no buttons that change anything.
 - **The sandbox shares the kernel with the runner.** A kernel bug could break it. Then the code reaches a machine that holds no write token and is thrown away.

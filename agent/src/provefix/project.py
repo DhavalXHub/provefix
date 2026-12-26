@@ -10,6 +10,8 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+from packaging.specifiers import InvalidSpecifier, SpecifierSet
+
 from provefix.rules import is_test_file
 from provefix.types import Stopped, StopReason
 
@@ -26,6 +28,8 @@ SHOW_ESLINT = (
 JS_TEST_NAME = re.compile(r"^(?:test-.*?|.*?[.\-_](?:test|spec))\.[cm]?[jt]sx?$")
 JS_TEST_ENDING = re.compile(r"[.\-_](?:test|spec)\.[cm]?[jt]sx?$")
 PYTHON_VERSIONS = ("3.12", "3.13", "3.11", "3.10", "3.9")
+NEWEST_PATCH = 99
+"""Higher than any real one."""
 TEST_GROUPS = ("test", "tests", "testing", "dev")
 
 
@@ -130,13 +134,15 @@ def _has(root: Path, *names: str) -> bool:
 
 
 def _python_version(requires: str) -> str:
-    """Pick a version that the project allows. Only simple limits such as ``>=3.9,<3.12`` are read."""
-    lower = [int(m) for m in re.findall(r">=?\s*3\.(\d+)", requires)]
-    upper = [int(m) for m in re.findall(r"<\s*3\.(\d+)", requires)]
-    for version in PYTHON_VERSIONS:
-        minor = int(version.split(".")[1])
-        if all(minor >= low for low in lower) and all(minor < high for high in upper):
-            return version
+    """Pick a version that the project allows. The newest patch of it has to fit, because the runner has that one."""
+    try:
+        allowed = SpecifierSet(requires)
+    except InvalidSpecifier:
+        allowed = SpecifierSet()
+    for patch in (NEWEST_PATCH, 0):
+        for version in PYTHON_VERSIONS:
+            if allowed.contains(f"{version}.{patch}"):
+                return version
     raise Stopped(StopReason.UNSUPPORTED_PROJECT, f"The project needs Python {requires}, which I cannot provide.")
 
 

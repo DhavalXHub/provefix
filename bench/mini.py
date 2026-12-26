@@ -15,6 +15,7 @@ from minisweagent.models.litellm_model import LitellmModel
 from provefix.git import apply_patch
 from provefix.local_models import CONTEXT, PORT
 from provefix.models import Budget
+from provefix.questions import issue_text
 from provefix.sandbox import ROOT, Limits, Sandbox
 from provefix.types import Issue, Usage
 
@@ -77,10 +78,10 @@ def solve(
     )
     started, problem = time.monotonic(), ""
     try:
-        problem = agent.run(f"{issue.title}\n\n{issue.body}").get("exit_status", "")
+        problem = agent.run(issue_text(issue)).get("exit_status", "")
     except Exception as error:
         problem = type(error).__name__
-    environment.run(f"{GIT} add -A && git diff --cached --no-color --no-ext-diff HEAD > .git/result.patch")
+    environment.run(f"{GIT} add -A && git diff --cached --binary --no-color --no-ext-diff HEAD > .git/result.patch")
     patch, _ = environment.run("head -c 2000000 .git/result.patch")
     usage = [message.get("extra", {}).get("response", {}).get("usage") or {} for message in agent.messages]
     used = Usage(

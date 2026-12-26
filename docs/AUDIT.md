@@ -42,3 +42,35 @@ A reviewer that had not seen the project before read the code and tried to break
 Found while fixing these: the check for harm in the benchmark looked for a folder that does not exist, so it would have called right fixes harmful (medium, fixed). When a writer had no more ideas, the run ended with "something in Provefix itself broke" instead of the reason before it (low, fixed, seen in [a real run](https://dhavalxhub.github.io/provefix/#/runs/provefix-playground-52008933056-1)).
 
 **Not changed, on purpose.** The reviewer proposed to delete `worker/`, because no workflow calls it. It stays: it is the way to use a hosted model without a stored key, it has its own tests, and [BLOCKED.md](BLOCKED.md) says what is missing. `probe.yml` stays too, because the speed table in [DECISIONS.md](DECISIONS.md) comes from it.
+
+## Round 2, 27 December 2026
+
+A second reviewer, again an AI that had not seen the project, read all of the code and ran small experiments against it. The numbers in `agent/tests/test_audit_two.py` are the same as here. Every finding was confirmed before it was changed.
+
+| Nr | Severity | Finding | What was done |
+|---|---|---|---|
+| R1 | high | With Node's test runner, an old test that broke could hide behind a new test with the same name | Every test that fails now and did not fail before breaks the proof, whatever its name is |
+| R2 | high | More special cases passed the fixed rules: `if total == 10`, `if total in {10}`, `99 < total < 101`, checks for CI or for pytest, and handlers that do nothing | The rules know them. The pull request also says in its table whether the second model looked for more mistakes |
+| R3 | medium | A new test that passes alone but fails together with the others counted as proof | The same change as R1 |
+| R4 | medium | The cleaning of an issue also cut text that people can see, such as `[ERROR]: ...` in a code block | Code is kept as it is, and only real comments and link targets are cut |
+| R5 | medium | Text that nobody sees still reached the models: descriptions of pictures, titles of links and HTML tags, words after an opening fence, two kinds of invisible characters | All of them are cut out |
+| R6 | medium | Ordinary reports were refused as unsafe, for example because of `curl` or a mention of `.github/` | The list asks for a request, not for a word, and skips blocks of code |
+| R7 | medium | Cancelling a workflow did not stop the last job, although the runbook said so | The last job does not start after a cancel |
+| R8 | medium | In other repositories, the link to the steps of a run led to an empty page | The link goes to the workflow run, unless a website is named |
+| R9 | medium | In the benchmark, some failures left a case without a result, so it would have been repeated until it worked | They count as "stopped" |
+| R10 | medium | In the benchmark, "without the proof rule" did not always take the fix from the plain prompt, as the page said | It does |
+| R11 | medium | "With the same result" was written without a comparison | Test, kind of error and number of tests are compared, and the text gives the numbers of the second machine |
+| R12 | medium | A new import could land in front of `from __future__`, which broke a right fix | It lands after it |
+| R13 | medium | `==3.11.*` and similar limits chose the wrong Python version | A library reads them now |
+| R14 | low | A mistyped `folder` setting gave no answer at all | A comment says so |
+| R15 | low | The client repeated failed requests without counting them | It does not repeat them |
+| R16 | low | After an escape from the sandbox, a message could contain a foreign link | Names of models and the number of the run are checked |
+| R17 | low | More files that control the build or the tests could be changed | They are protected |
+| R18 | low | Three sentences in the documentation and on the site said too much | Corrected |
+| R19 | low | Two stored fields were never used | Deleted |
+
+**The rules were too strict, too.** While fixing R2, the fixed rules were tried on 125 fixes by maintainers, from candidates outside of the main set. The old rules would have refused 34 of them, mostly because an error message or the name of a field was in the test and in the fix. Now a value counts only where it decides something or is the answer. The new rules refuse 5 of the 125: four hide an error or look at `sys.modules`, and one changes a protected folder.
+
+**The issue filter was measured the same way.** It refused 9 of 337 real bug reports before, and 3 now.
+
+**Found by the model trial.** A proven fix for a planted bug kept a promise of the issue and broke one in the documentation of the same function (high). The second model had named the right case, but it did not see the documentation, and the writer answered "unknown". The second model now gets the whole function, the writer is told that the promise decides, and a case that a test has confirmed must pass for every later fix.

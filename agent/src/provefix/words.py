@@ -2,7 +2,7 @@
 
 import re
 
-from provefix.types import Proof, RunRecord, StopReason
+from provefix.types import SEARCH, Proof, RunRecord, StopReason
 
 COMMENT_WORDS = 120
 HEADLINES = {
@@ -58,7 +58,8 @@ def pull_request(record: RunRecord, second: Proof, page: str, folder: str = "") 
     checks = (
         f"\nThe repository's own checks ({', '.join(second.checks)}) report nothing new.\n" if second.checks else ""
     )
-    models = ", ".join(f"{name} ({role})" for role, name in record.models.items())
+    search = next((step.summary for step in reversed(record.steps) if step.name == SEARCH), "Not done")
+    models = ", ".join(f"{plain(name)} ({plain(role)})" for role, name in record.models.items())
     return f"""Fixes #{record.issue.number}
 
 **What was wrong.** {plain(record.problem, 500)}
@@ -70,7 +71,8 @@ def pull_request(record: RunRecord, second: Proof, page: str, folder: str = "") 
 | New test on the original code | Failed {len(proof.before)} of {len(proof.before)} with {plain(error.error_type or "an error")} |
 | Same test with the fix | Passed {len(proof.after)} of {len(proof.after)} |
 | Tests that passed before | {proof.still_passing} of {proof.passed_before} still pass |
-| Repeated on a second machine | Yes, with the same result: {second.still_passing} of {second.passed_before} still pass |
+| All of this again on a second machine | Yes. There, {second.still_passing} of {second.passed_before} still pass |
+| Search for cases that the fix gets wrong | {plain(search)} |
 {checks}
 The new test failed like this before the fix:
 

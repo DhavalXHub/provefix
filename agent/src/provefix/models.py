@@ -5,6 +5,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from typing import Literal
 
+from openai import AsyncOpenAI
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, NativeOutput, TextOutput, ToolOutput
 from pydantic_ai.exceptions import AgentRunError, ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
@@ -149,7 +150,9 @@ def _reader[T: PlainAnswer](answer: type[T]) -> Callable[[str], T]:
 
 
 def openai_compatible(name: str, base_url: str, api_key: str) -> Model:
-    return OpenAIChatModel(name, provider=OpenAIProvider(base_url=base_url, api_key=api_key))
+    """Return a model of a provider. The client must not repeat a request by itself, because nobody would count it."""
+    client = AsyncOpenAI(base_url=base_url, api_key=api_key, max_retries=0)
+    return OpenAIChatModel(name, provider=OpenAIProvider(openai_client=client))
 
 
 class ReplayMismatch(Exception):

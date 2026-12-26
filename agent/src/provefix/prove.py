@@ -30,8 +30,8 @@ class Baseline:
         return self.runs[0].ids(Outcome.PASSED) & self.runs[1].ids(Outcome.PASSED)
 
     @property
-    def errors(self) -> set[str]:
-        return self.runs[0].ids(Outcome.ERROR) | self.runs[1].ids(Outcome.ERROR)
+    def failing(self) -> set[str]:
+        return _failing(self.runs[0]) | _failing(self.runs[1])
 
     @property
     def unstable(self) -> set[str]:
@@ -114,6 +114,10 @@ def why_not_a_reproduction(runs: list[SuiteRun], issue_errors: set[str]) -> str:
     return ""
 
 
+def _failing(run: SuiteRun) -> set[str]:
+    return run.ids(Outcome.FAILED) | run.ids(Outcome.ERROR)
+
+
 def failures(runs: list[SuiteRun]) -> list[TestCase]:
     return [case for run in runs for case in run.cases if case.outcome is Outcome.FAILED]
 
@@ -134,7 +138,10 @@ def prove(
     checks = run_checks(runner, project, patched)
     passed = base.passed
     still = passed & whole.ids(Outcome.PASSED)
-    broken = (passed - still) | (whole.ids(Outcome.ERROR) - base.errors)
+    # A test that fails now and did not fail before counts too, whatever its name is. It can be the new test, which passes
+    # alone and fails with the others, or an old one that changed its name because the new test has the same one.
+    alone = {test_id for run in after for test_id in _failing(run)}
+    broken = (passed - still) | (_failing(whole) - base.failing - alone)
     return Proof(
         test_ids=[case.id for case in before[0].cases],
         before=before,
@@ -153,7 +160,7 @@ def _broken_output(whole: SuiteRun, broken: set[str]) -> str:
     """Say what the broken tests reported, or why the tests did not run at all."""
     if not broken:
         return ""
-    bad = [case for case in whole.cases if case.outcome is Outcome.ERROR or case.id in broken]
+    bad = [case for case in whole.cases if case.id in broken]
     said = "\n".join(f"{case.id}: {case.message[:500]}" for case in bad)
     return said[:1500] or whole.command.output[-1000:]
 

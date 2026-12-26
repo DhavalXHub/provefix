@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import shutil
 import sys
 from pathlib import Path, PurePosixPath
@@ -21,6 +22,7 @@ from provefix.sandbox import Sandbox
 from provefix.types import Issue, Proof, RunRecord, Stopped, StopReason
 
 LABEL = "provefix"
+RUN_ID = re.compile(r"[\w.-]+-\d+-\d+", re.ASCII)
 
 
 def say(line: str) -> None:
@@ -115,23 +117,24 @@ def publish_run(args: argparse.Namespace) -> None:
     # The machine that ran the models could upload a file with this name too. Only the second machine knows the hash.
     real = args.second.exists() and _fingerprint(args.second) == os.environ.get("SECOND_PROOF", "")
     second = Proof.model_validate_json(args.second.read_text(encoding="utf-8")) if real else None
-    files = source_files(_project_folder(args))
-    if args.record.exists():
+    record = new_record(args.id, issue, {})
+    try:
+        files = source_files(_project_folder(args))
+        if not args.record.exists():
+            raise Stopped(
+                StopReason.RUN_FAILED, "The run ended before it could save a result. The workflow log says why."
+            )
         record = decide(issue, RunRecord.model_validate_json(args.record.read_text(encoding="utf-8")), second, files)
-    else:
-        record = new_record(args.id, issue, {})
-        record.stop_reason, record.stop_detail = (
-            StopReason.RUN_FAILED,
-            "The run ended before it could save a result. The workflow log says why.",
-        )
+    except Stopped as stop:
+        record.stop_reason, record.stop_detail, record.help_wanted = stop.reason, stop.detail, stop.help_wanted
     # When only this job runs again, the number of the attempt at the end of the id is higher than in the record.
     run_id, _, attempt = args.id.rpartition("-")
-    if record.id.rpartition("-")[0] != run_id:
+    if record.id.rpartition("-")[0] != run_id or not RUN_ID.fullmatch(record.id):
         raise SystemExit("The run record has the wrong id.")
     branch = f"provefix/issue-{issue.number}-{run_id.rpartition('-')[2]}-{attempt}"
     github = GitHub(issue.repository, os.environ["GITHUB_TOKEN"])
     sign_in(os.environ["GITHUB_TOKEN"])
-    page = f"{args.site.rstrip('/')}/#/runs/{record.id}"
+    page = f"{args.site.rstrip('/')}/#/runs/{record.id}" if args.site else args.workflow_run
     run = publish(github, args.tree, record, second, page, args.base, args.workflow_run, branch, args.folder)
     save_for_website(git(args.tree, "remote", "get-url", "origin").strip(), args.out, run)
     say(run.pull_request or run.comment)
@@ -144,7 +147,6 @@ def replay(args: argparse.Namespace) -> None:
     old = RunRecord.model_validate_json(args.record.read_text(encoding="utf-8"))
     calls = [call for step in old.steps for call in step.model_calls]
     record = new_record(old.id, old.issue, old.models)
-    record.replay = True
     sandbox = Sandbox()
     sandbox.prepare()
     tree = _project_folder(args)
@@ -165,7 +167,11 @@ def _project_folder(args: argparse.Namespace) -> Path:
     root = args.tree.resolve()
     folder: Path = (args.tree / args.folder).resolve()
     if not folder.is_dir() or folder != Path(f"{root}/{args.folder}") or ".." in Path(args.folder).parts:
-        raise SystemExit(f"There is no folder {args.folder!r} in this repository.")
+        raise Stopped(
+            StopReason.SETUP_FAILED,
+            f"There is no folder {args.folder!r} in this repository.",
+            "The setting `folder` in the workflow file has to name the folder of the project.",
+        )
     return folder
 
 

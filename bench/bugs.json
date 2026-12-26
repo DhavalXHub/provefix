@@ -18,12 +18,6 @@
   ],
   "changed_lines": 23,
   "issue_sha256": "db34edd1ada1ae93f109fa2b2800d84c7bc9619ddd0c41b9c0c159d89989b41c",
-  "fail_to_pass": [
-   "tests.test_transport::test_fail_pending_commands_can_carry_a_reason",
-   "tests.test_transport::test_fail_pending_commands_wakes_the_caller",
-   "tests.test_transport::test_fail_pending_commands_with_nothing_in_flight"
-  ],
-  "pass_to_pass": 722,
   "group": "main"
  },
  {
@@ -45,14 +39,6 @@
   ],
   "changed_lines": 12,
   "issue_sha256": "4d641f9f9d300b87c2942a7661a258700a59063177cb92a85aaeed80a27d7f53",
-  "fail_to_pass": [
-   "tests.test_translation_names::test_diagram_extract_coerces_lazy_names_to_str",
-   "tests.test_translation_names::test_laziness_is_preserved_resolved_at_call_time",
-   "tests.test_translation_names::test_str_returns_real_str_instance",
-   "tests.test_translation_names::test_table_renderer_with_lazy_names",
-   "tests.test_translation_names::test_transition_not_allowed_message_resolves_lazy_name"
-  ],
-  "pass_to_pass": 1791,
   "group": "main"
  },
  {
@@ -72,10 +58,6 @@
   ],
   "changed_lines": 14,
   "issue_sha256": "ad60855cb9195767e2e3b7b1b678ca1a19866e31a3b4750b53b62426e83663b1",
-  "fail_to_pass": [
-   "tests.test_quality::test_identifier_numeric_cast_prevention"
-  ],
-  "pass_to_pass": 355,
   "group": "main"
  },
  {
@@ -95,10 +77,6 @@
   ],
   "changed_lines": 6,
   "issue_sha256": "9979713f39ca147f2294b885745dae62af30bb965f6b45ab4722f31cc1b3bcae",
-  "fail_to_pass": [
-   "tests.test_key_rotation.TestKeyManager::test_create_key_uses_hash_api_key"
-  ],
-  "pass_to_pass": 1375,
   "group": "main"
  },
  {
@@ -118,11 +96,6 @@
   ],
   "changed_lines": 4,
   "issue_sha256": "65c2d8e3c0322210e96daf67731eb7d0aec53e8864952eac8d753d2218793211",
-  "fail_to_pass": [
-   "tests.test_tools.test_header.TestHeader::test_header_anchor_custom_link_with_hash",
-   "tests.test_tools.test_header.TestHeader::test_header_anchor_custom_link_without_hash"
-  ],
-  "pass_to_pass": 157,
   "group": "main"
  },
  {
@@ -142,13 +115,6 @@
   ],
   "changed_lines": 12,
   "issue_sha256": "3a351c33d01837521a82f4b5b65ddcad57c79709713b86646686ce362c52a7a2",
-  "fail_to_pass": [
-   "scripts.hooks.tests.test_yaml_to_markdown.TestFormattingFunctions::test_format_list_strips_leading_and_trailing_whitespace",
-   "scripts.hooks.tests.test_yaml_to_markdown.TestFormattingFunctions::test_format_list_strips_trailing_newlines",
-   "scripts.hooks.tests.test_yaml_to_markdown.TestFormattingFunctions::test_format_list_with_prefix_strips_trailing_newlines",
-   "scripts.hooks.tests.test_yaml_to_markdown.TestPersonaTableGenerators::test_persona_full_table_with_folded_scalar_newlines"
-  ],
-  "pass_to_pass": 1153,
   "group": "main"
  },
  {
@@ -168,10 +134,6 @@
   ],
   "changed_lines": 6,
   "issue_sha256": "2f78f11feab09c2b6ca2c7d777c016a0ef51416f50786fefae1dac47d86d9454",
-  "fail_to_pass": [
-   "tests.test_camera_reconnect::test_mjpeg_device_stops_streaming_when_shut_down_during_a_callback"
-  ],
-  "pass_to_pass": 700,
   "group": "main"
  },
  {
@@ -193,10 +155,6 @@
   ],
   "changed_lines": 10,
   "issue_sha256": "7579210961e11ccf4b5560c4dd63a6c4d1cd1aea5dab68562ef55a96a10f00c4",
-  "fail_to_pass": [
-   "tests.test_safety::test_policy_dsl_parenthesized_short_circuit"
-  ],
-  "pass_to_pass": 205,
   "group": "main"
  },
  {
@@ -216,10 +174,6 @@
   ],
   "changed_lines": 10,
   "issue_sha256": "ea14ccec4fee9e810a78a7d9818cba9be67984dc11cdef834e077d819d9ffef3",
-  "fail_to_pass": [
-   "tests.gchat.test_chat_tools::test_get_messages_resolves_senders_sequentially"
-  ],
-  "pass_to_pass": 870,
   "group": "main"
  },
  {
@@ -239,10 +193,6 @@
   ],
   "changed_lines": 7,
   "issue_sha256": "6765824ef4a4b83733bfa617430276da2f87f26aedea37d9793406fffad361ec",
-  "fail_to_pass": [
-   "tests.test_metakernel::test_path_complete_trailing_slash"
-  ],
-  "pass_to_pass": 417,
   "group": "main"
  },
  {
@@ -262,15 +212,6 @@
   ],
   "changed_lines": 11,
   "issue_sha256": "90773aaa1d0eebf570853afae2f2f0daf8e346ad04e20a1f67f34823a2536b33",
-  "fail_to_pass": [
-   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_in_every_common_spelling[$890,000,000]",
-   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_in_every_common_spelling[890,000,000 dollars]",
-   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_in_every_common_spelling[USD 890,000,000]",
-   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_without_short_markers[890,000,000]",
-   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_without_short_markers[890000000]",
-   "tests.test_final_audit_tc31_50::test_tc33_catches_the_leaked_figure_without_short_markers[USD 890,000,000]"
-  ],
-  "pass_to_pass": 3466,
   "group": "main"
  },
  {
@@ -290,11 +231,6 @@
   ],
   "changed_lines": 35,
   "issue_sha256": "cee9893eb0a6252daf88aa561cfd171dc521a5249f8d7981b629b8ac21a8be6f",
-  "fail_to_pass": [
-   "test.stdlib.components.intrinsic.test_util_unit::test_call_intrinsic_rejects_context_with_no_history",
-   "test.stdlib.components.intrinsic.test_util_unit::test_call_intrinsic_rejects_empty_chat_context"
-  ],
-  "pass_to_pass": 2733,
   "group": "main"
  },
  {
@@ -314,12 +250,6 @@
   ],
   "changed_lines": 6,
   "issue_sha256": "0102c031ae8c0aa5572bc8cce0e6e7c6e19282abf38208919c7a0bf2cbe8de42",
-  "fail_to_pass": [
-   "petl.test.io.test_json::test_tojson_fromcsv_stdin_subprocess",
-   "petl.test.io.test_json::test_tojsonarrays_fromcsv_stdin_subprocess",
-   "petl.test.io.test_json::test_tojsonarrays_header_fromcsv_stdin_subprocess"
-  ],
-  "pass_to_pass": 489,
   "group": "main"
  },
  {
@@ -340,10 +270,6 @@
   ],
   "changed_lines": 26,
   "issue_sha256": "882a87100cc01017955d04c6217f9c4b9f48bb3c745970572eebf20c832e653d",
-  "fail_to_pass": [
-   "tests.main_test.TestCompact::test_compact_names_checks_the_way_the_default_output_does"
-  ],
-  "pass_to_pass": 501,
   "group": "main"
  },
  {
@@ -363,15 +289,6 @@
   ],
   "changed_lines": 4,
   "issue_sha256": "32c5357c61b757dcab0ca5c52ffb0976bad96c698b2a04f18d7ad7926dbe37c3",
-  "fail_to_pass": [
-   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_accept_four_detectors[AverageOfMaximumScoreEnsembler]",
-   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_accept_four_detectors[MaximumOfAverageScoreEnsembler]",
-   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[2-AverageOfMaximumScoreEnsembler]",
-   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[2-MaximumOfAverageScoreEnsembler]",
-   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[3-AverageOfMaximumScoreEnsembler]",
-   "tests.transform.ensemble.test_ensemblers::test_dynamic_bucket_ensemblers_reject_fewer_than_four_detectors[3-MaximumOfAverageScoreEnsembler]"
-  ],
-  "pass_to_pass": 3963,
   "group": "main"
  },
  {
@@ -392,13 +309,6 @@
   ],
   "changed_lines": 27,
   "issue_sha256": "35e144ad531e3705be705a5ae4ef5558d7bb56d8671e3dbc85375ae0778c075d",
-  "fail_to_pass": [
-   "tests.utils.test_converters.TestXCYCSRConversion::test_roundtrip_degenerate_is_lossy",
-   "tests.utils.test_converters.TestXCYCSRConversion::test_xcycsr_to_xyxy_batch_mixed_degenerate",
-   "tests.utils.test_converters.TestXCYCSRConversion::test_xcycsr_to_xyxy_degenerate_collapses_to_point[zero-aspect]",
-   "tests.utils.test_converters.TestXCYCSRConversion::test_xcycsr_to_xyxy_degenerate_collapses_to_point[zero-scale]"
-  ],
-  "pass_to_pass": 609,
   "group": "main"
  },
  {
@@ -418,15 +328,6 @@
   ],
   "changed_lines": 3,
   "issue_sha256": "80946f3d6eb65fc7a9af9cb45a2b9a7a501f3c6c3943a7d7671547ac32056a4a",
-  "fail_to_pass": [
-   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_https",
-   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_https_dot_git_suffix",
-   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_scp_style",
-   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_ssh",
-   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_stored_for_updates",
-   "tests.test_marketplace_model.TestMarketplaceFromGitUrl::test_from_git_url_with_fragment"
-  ],
-  "pass_to_pass": 957,
   "group": "main"
  },
  {
@@ -446,10 +347,6 @@
   ],
   "changed_lines": 20,
   "issue_sha256": "7767b8a2575c5f65dbbe71a4e1e442b306284440f416cf7403a0ad5a21ac3eff",
-  "fail_to_pass": [
-   "test.unit.completion_callbacks_test.CompletionMessageCallbacksTest::test_stream_error_fires_stream_error_callback"
-  ],
-  "pass_to_pass": 151,
   "group": "main"
  },
  {
@@ -469,11 +366,6 @@
   ],
   "changed_lines": 16,
   "issue_sha256": "339cdb8d349e8268e95cc3bdb6b3530f25a8d3b97127ea68d823a0849d30a0ec",
-  "fail_to_pass": [
-   "tests.test_optimal.TestRegularizedInv::test_indefinite_matrix_is_regularized",
-   "tests.test_optimal.TestRegularizedInv::test_negative_definite_raises"
-  ],
-  "pass_to_pass": 508,
   "group": "main"
  },
  {
@@ -493,18 +385,6 @@
   ],
   "changed_lines": 36,
   "issue_sha256": "765359297ba820ebd8681e10c8945ba0f16be50eeba9b2556841de9d1142414f",
-  "fail_to_pass": [
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[18:00 UTC on friday-5]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[18:00 UTC, please-4]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[2022-03-03T18:00 UTC-4]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[2022-03-03T18:00:00 GMT-4]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[6:00 PM GMT-4]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[6pm GMT tomorrow-5]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[6pm UTC-4]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[March 3 2022 6:00 pm Z-4]",
-   "tests.TestParseDTTimezone::test_utc_clock_in_context[meet at 18:00 UTC tomorrow-5]"
-  ],
-  "pass_to_pass": 830,
   "group": "main"
  },
  {
@@ -525,19 +405,6 @@
   ],
   "changed_lines": 21,
   "issue_sha256": "c0c180f30cfb3720ce72bfe13bf79c13e9bbbdfa0b34f3da2b788d7f4c2a5b53",
-  "fail_to_pass": [
-   "tests.test_init::test_process_docstring_trailing_underscore_param[starred-line-kept]",
-   "tests.test_init::test_process_docstring_trailing_underscore_param[unescaped-line-rewritten]",
-   "tests.test_integration::test_integration[bothlog_conf-function_with_trailing_underscore_google]",
-   "tests.test_integration::test_integration[bothlog_conf-function_with_trailing_underscore_numpy]",
-   "tests.test_integration::test_integration[default_conf-function_with_trailing_underscore_google]",
-   "tests.test_integration::test_integration[default_conf-function_with_trailing_underscore_numpy]",
-   "tests.test_integration::test_integration[epilog_conf-function_with_trailing_underscore_google]",
-   "tests.test_integration::test_integration[epilog_conf-function_with_trailing_underscore_numpy]",
-   "tests.test_integration::test_integration[prolog_conf-function_with_trailing_underscore_google]",
-   "tests.test_integration::test_integration[prolog_conf-function_with_trailing_underscore_numpy]"
-  ],
-  "pass_to_pass": 602,
   "group": "main"
  },
  {
@@ -558,10 +425,6 @@
   ],
   "changed_lines": 9,
   "issue_sha256": "9d6e8038f2e29ed7bb2be87a582160a78cfcfc63062d8ff1a6de98abb29d6466",
-  "fail_to_pass": [
-   "tests.test_manifest_node::test_rewrite_identifiers_true_positives[[]]"
-  ],
-  "pass_to_pass": 18,
   "group": "main"
  },
  {
@@ -583,13 +446,6 @@
   ],
   "changed_lines": 36,
   "issue_sha256": "ddc7829ce152cc2fbb7e8c7a8cbb4598fbc065df063769d7a7c13f115b49811d",
-  "fail_to_pass": [
-   "tests.discrete_space.test_discrete_space::test_cell_collection_select_fraction_without_floating_point_loss[0.29-29]",
-   "tests.test_agentset::test_fractions_round_down_without_floating_point_loss[0.29-29]",
-   "tests.test_agentset::test_fractions_round_down_without_floating_point_loss[0.57-57]",
-   "tests.test_agentset::test_fractions_round_down_without_floating_point_loss[0.58-58]"
-  ],
-  "pass_to_pass": 2419,
   "group": "main"
  },
  {
@@ -609,10 +465,6 @@
   ],
   "changed_lines": 19,
   "issue_sha256": "bf600f1c4b6978192377e4af97941047525e6b10141c570468dbc43b64080286",
-  "fail_to_pass": [
-   "tests.transpiler.test_pauli_evolve_logical_id::test_pauli_evolve_preserves_logical_id_and_shape"
-  ],
-  "pass_to_pass": 6237,
   "group": "main"
  },
  {
@@ -632,11 +484,6 @@
   ],
   "changed_lines": 2,
   "issue_sha256": "e3b044eacdbfe1483fe066a5cbd192771485b01a5c2fb04a2cc1a87402d2da5e",
-  "fail_to_pass": [
-   "tests.test_mailbox.LoginQuotingTest::test_login_quotes_plain_username",
-   "tests.test_mailbox.LoginQuotingTest::test_login_quotes_username_with_special_chars"
-  ],
-  "pass_to_pass": 21,
   "group": "main"
  },
  {
@@ -657,10 +504,6 @@
   ],
   "changed_lines": 6,
   "issue_sha256": "1b541354b9216f4b5a5997c385c099943e3f5bb090d482e0ec5bac3ed079e8ed",
-  "fail_to_pass": [
-   "tests.test_model_v2::test_traits"
-  ],
-  "pass_to_pass": 295,
   "group": "main"
  },
  {
@@ -680,10 +523,6 @@
   ],
   "changed_lines": 27,
   "issue_sha256": "86b622fcef0b85d2238965528e4ff255a3326d833aa6ceb2b4fec7cf12c99ad9",
-  "fail_to_pass": [
-   "tests.test_observable.test_retry.TestRetry::test_retry_with_count_combined_with_repeat"
-  ],
-  "pass_to_pass": 1480,
   "group": "main"
  },
  {
@@ -703,10 +542,6 @@
   ],
   "changed_lines": 33,
   "issue_sha256": "05c9cad96255a7149e9a3aeac73b83889a918f09fc3c0e2a553eb11bb9eeb1e6",
-  "fail_to_pass": [
-   "tests.test_cli.test_cli_util::test_try_import_module_attribute_falls_through_when_attr_missing"
-  ],
-  "pass_to_pass": 1724,
   "group": "main"
  },
  {
@@ -726,11 +561,6 @@
   ],
   "changed_lines": 14,
   "issue_sha256": "2ade7a659a33f6e0895bc62f6a350047a08f6e3390f301ebdd2bd90843f0e8b4",
-  "fail_to_pass": [
-   "tests.test_ai_error_surfacing::test_get_all_active_project_contexts_logs_warning_on_db_error",
-   "tests.test_ai_error_surfacing::test_get_project_context_logs_warning_on_db_error"
-  ],
-  "pass_to_pass": 414,
   "group": "main"
  },
  {
@@ -752,11 +582,6 @@
   ],
   "changed_lines": 12,
   "issue_sha256": "00835de95bb946f026cdba9f426b51c74d2d14e84f2cc0c71f7358906821b124",
-  "fail_to_pass": [
-   "skbase.base._pretty_printing.tests.test_object_html_repr::test_html_repr_with_baseobject_class_param",
-   "skbase.tests.test_base::test_get_params_deep_with_baseobject_class_param"
-  ],
-  "pass_to_pass": 1603,
   "group": "main"
  },
  {
@@ -778,11 +603,6 @@
   ],
   "changed_lines": 5,
   "issue_sha256": "4ea7a18bcbe9a6503c7cdd9529e86c4f26572dd33d507f8efc2926b5516fe936",
-  "fail_to_pass": [
-   "tests.constraints.test_common::test_param_value_is_set[count_opt-0-False]",
-   "tests.test_commands::test_command_with_mutually_exclusive_options_including_a_count_one"
-  ],
-  "pass_to_pass": 398,
   "group": "tuning"
  },
  {
@@ -802,11 +622,6 @@
   ],
   "changed_lines": 20,
   "issue_sha256": "c409245e06f38f72f00224f3e0ac90060e50ee62adef43dbb8b5f17232c5b4bc",
-  "fail_to_pass": [
-   "tests.test_validate_manifest.TestResolveOpClass::test_ambiguous_fallback_returns_none_with_warning",
-   "tests.test_validate_manifest.TestResolveOpClass::test_ambiguous_warning_plumbed_through_check_l1"
-  ],
-  "pass_to_pass": 112,
   "group": "tuning"
  },
  {
@@ -826,10 +641,6 @@
   ],
   "changed_lines": 11,
   "issue_sha256": "f047d9ec3e59dcfbbe0c687f3182ab71f90c71f729ca81d33edb467b4080901a",
-  "fail_to_pass": [
-   "asdf._tests._block.test_reader::test_missing_checksum[True]"
-  ],
-  "pass_to_pass": 1924,
   "group": "tuning"
  },
  {
@@ -849,10 +660,6 @@
   ],
   "changed_lines": 12,
   "issue_sha256": "f76e8636c5d04da279567b05de92312a7ab54ff3f292ece25395ead436813ecb",
-  "fail_to_pass": [
-   "tests.test_cli_completion.TestSlashCommandCompleter::test_exact_command_hides_even_when_prefix_of_another"
-  ],
-  "pass_to_pass": 2436,
   "group": "tuning"
  },
  {
@@ -872,18 +679,6 @@
   ],
   "changed_lines": 28,
   "issue_sha256": "b5ad438c2d4a05c8ed3390eb260aa5ea105644bed7e9ada6e57a4f7d4336e3fe",
-  "fail_to_pass": [
-   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-1e-3--0.001-float]",
-   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-3.14--3.14-float]",
-   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-42--42-int]",
-   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[-5--5-int]",
-   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[1e3-1000.0-float]",
-   "tests.test_dynamic_decorators::test_parse_decorator_numeric_parameter_values[2.5e2-250.0-float]",
-   "tests.test_dynamic_decorators::test_parse_decorator_widened_numeric_grammar[+5-5-int]",
-   "tests.test_dynamic_decorators::test_parse_decorator_widened_numeric_grammar[1_000-1000-int]",
-   "tests.test_dynamic_decorators::test_parse_decorator_widened_numeric_grammar[1_000.5-1000.5-float]"
-  ],
-  "pass_to_pass": 21,
   "group": "tuning"
  }
 ]

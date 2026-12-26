@@ -14,10 +14,12 @@ from pydantic import BaseModel, ConfigDict
 from provefix import patch, rules, words
 from provefix.git import apply_checked, git
 from provefix.github import GitHub
-from provefix.types import CommandResult, Issue, Proof, RunRecord, Stopped, StopReason, SuiteRun
+from provefix.types import CommandResult, Issue, Outcome, Proof, RunRecord, Stopped, StopReason, SuiteRun
 
 RUNS_BRANCH = "provefix-runs"
 PUBLIC_OUTPUT = 3000
+ENOUGH_TESTS = 0.9
+"""The two machines have different processors, so a few tests may run on only one of them."""
 
 
 class PublicRun(BaseModel):
@@ -60,6 +62,10 @@ def _missing_proof(record: RunRecord, second: Proof | None, files: Mapping[str, 
         return "The second machine did not get the same result, so the fix is not proven."
     if second.test_ids != record.proof.test_ids:
         return "The second machine ran a different test."
+    if _errors(second) != _errors(record.proof):
+        return "The new test failed in a different way on the second machine."
+    if second.passed_before < record.proof.passed_before * ENOUGH_TESTS:
+        return f"Only {second.passed_before} of {record.proof.passed_before} tests passed on the second machine before the change."
     try:
         changes = patch.check(record.patch)
     except Stopped as stop:
@@ -69,6 +75,10 @@ def _missing_proof(record: RunRecord, second: Proof | None, files: Mapping[str, 
         return "The patch does not add the test that was proven."
     problems = rules.broken_rules(changes, record.test_path, "\n".join(test[0].added), files)
     return problems[0] if problems else ""
+
+
+def _errors(proof: Proof) -> set[str]:
+    return {case.error_type for run in proof.before for case in run.cases if case.outcome is Outcome.FAILED}
 
 
 def publish(

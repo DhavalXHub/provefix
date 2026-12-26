@@ -8,6 +8,7 @@ import pytest
 
 from provefix.cli import _project_folder
 from provefix.git import apply_patch, git, recent_files
+from provefix.types import Stopped
 
 PATCH = "diff --git a/src/a.js b/src/a.js\n--- a/src/a.js\n+++ b/src/a.js\n@@ -1 +1 @@\n-old\n+new\n"
 
@@ -37,7 +38,7 @@ def test_recent_files_are_named_from_the_folder(repository: Path) -> None:
 
 @pytest.mark.parametrize("folder", ["packages/none", "..", "packages/../..", "/", "src/a.js"])
 def test_a_folder_outside_the_repository_is_refused(repository: Path, folder: str) -> None:
-    with pytest.raises(SystemExit, match="no folder"):
+    with pytest.raises(Stopped, match="no folder"):
         _project_folder(argparse.Namespace(tree=repository, folder=folder))
 
 

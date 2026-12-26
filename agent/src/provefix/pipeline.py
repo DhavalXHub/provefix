@@ -32,7 +32,7 @@ from provefix.prove import (
 from provefix.questions import Attempt
 from provefix.safety import unsafe_requests, visible
 from provefix.sandbox import Limits, Runner
-from provefix.types import CommandResult, Issue, Outcome, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
+from provefix.types import SEARCH, CommandResult, Issue, Outcome, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
 
 ATTEMPTS = 3
 INSTALL = Limits(seconds=180, memory_mb=3072)
@@ -152,7 +152,7 @@ class Run:
 
     def _look_for_mistakes(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[bool, Attempt | None]:
         """Return whether the second model finished, and a mistake that it proved. The fix itself is already proven."""
-        with self._step("Look for mistakes in the fix") as note:
+        with self._step(SEARCH) as note:
             try:
                 summary, mistake = self._challenge(case, test, fix)
             except (ModelFailed, Stopped) as error:

@@ -1,8 +1,8 @@
 """Fixed rules for a patch. They run before any model gives an opinion."""
 
-import ast
 import re
 from collections.abc import Mapping
+from itertools import pairwise
 
 from provefix.patch import FileChange
 
@@ -11,17 +11,36 @@ SKIPS = re.compile(
     r"|\bx(it|describe|test)\(",
 )
 SWALLOWED = re.compile(
-    r"except(\s+(Base)?Exception(\s+as\s+\w+)?)?\s*:\s*(pass|\.\.\.)?\s*$|catch\s*(\(\w*\))?\s*\{\s*\}"
+    r"^\s*except\s*:|^\s*except\b[^:\n]*\b(Base)?Exception\b|\bsuppress\([^)\n]*\b(Base)?Exception\b"
+    r"|^\s*except\b[^:\n]*:\s*(pass|\.\.\.)\s*(#.*)?$"
+    r"|\bcatch\s*(\([^)\n]*\))?\s*\{(\s|//.*$|/\*.*?\*/|return\s*(undefined|null|false)?\s*;?)*\}"
+    r"|\.catch\(\s*\(\w*\)\s*=>\s*(\{\s*\}|undefined|null)\s*\)",
+    re.MULTILINE,
 )
-TEST_AWARE = re.compile(r"PYTEST_CURRENT_TEST|sys\.modules|_called_from_test|NODE_ENV\W+test|VITEST|JEST_WORKER_ID")
-MIN_COPIED_TEXT = 4
-MIN_LONG_TEXT = 12
+"""Handlers for every error, and handlers that do nothing."""
+TEST_AWARE = re.compile(
+    r"PYTEST_CURRENT_TEST|sys\.modules|_called_from_test|NODE_ENV\W+test|JEST_WORKER_ID|\b(environ|getenv|process\.env)\b.*\bCI\b"
+    r"|\b(typeof|globalThis\.)\s*(describe|it|test|expect|jest|vi)\b|\b(pytest|unittest|jest|vitest|mocha)\b",
+    re.IGNORECASE,
+)
 CONSTANT = r"""(?:-?\d+(?:\.\d+)?|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`\n]*`)"""
-QUOTED = re.compile(r"""(["'`])((?:\\.|(?!\1)[^\\\n])*)\1""")
+WHOLE = rf"(?<![\w.#]){CONSTANT}(?![\w.])"
 GROUP = re.compile(rf"[\[({{]\s*{CONSTANT}(?:\s*[,:]\s*{CONSTANT})+\s*,?\s*[\])}}]")
-CHOICE = re.compile(rf"(?:===?|\bcase\b|\breturn\b|\?)\s*({CONSTANT})|({CONSTANT})\s*===?")
-ORDINARY = {"0", "1", "-1", ""}
-"""Values that say nothing about where they come from."""
+EQUAL = re.compile(
+    rf"(?P<left>[\w.\])]*)\s*[!=]==?\s*(?P<right>{WHOLE})|(?P<first>{WHOLE})\s*[!=]==?|\bcase\s+(?P<case>{WHOLE})"
+)
+MEMBER = re.compile(r"\bin\s*[\[({]([^\])}\n]*)[\])}]|\[([^\]\n]*)\]\)?\.(?:includes|has)\(")
+ANSWER = re.compile(rf"(?:\breturn\b|\?)\s*({WHOLE})|:\s*({WHOLE})\s*[,;}})]")
+LIMIT = re.compile(r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)?)(?![\w.])")
+COMMENT = re.compile(r"(^|\s)(#|//)\s.*$", re.MULTILINE)
+SIZE = re.compile(r"(\)|\.(length|size|ndim))$")
+NUMBER = re.compile(r"-?\d+(\.\d+)?")
+KEYWORD = re.compile(r"[-\w]*[A-Za-z_][-\w]*|")
+"""Names of fields, options and states. An issue often names one that the fix needs."""
+NARROW = 2
+"""Two limits that are as close as this leave room for only one whole number."""
+ORDINARY = {"0", "1", "-1", "", "string", "number", "boolean", "object", "function", "undefined"}
+"""Values that say nothing about where they come from, and the names of types."""
 
 
 def is_test_file(path: str) -> bool:
@@ -40,19 +59,17 @@ def broken_rules(changes: list[FileChange], test_path: str, test_code: str, file
     for change in changes:
         if change.path == test_path:
             continue
-        added = "\n".join(change.added)
+        old = {line.strip() for line in change.removed}
+        added = "\n".join(line for line in change.added if line.strip() not in old)
         if is_test_file(change.path):
             problems.append(f"{change.path}: the fix changes an existing test")
         if SKIPS.search(added):
             problems.append(f"{change.path}: the fix skips a test")
-        if any(SWALLOWED.search(line) for line in change.added):
+        if SWALLOWED.search(added):
             problems.append(f"{change.path}: the fix hides an error")
-        if TEST_AWARE.search(added):
+        if any(found.group() not in files.get(change.path, "") for found in TEST_AWARE.finditer(added)):
             problems.append(f"{change.path}: the fix behaves differently while it is being tested")
-        copied = copied_values(change, test_code, files.get(change.path, ""))
-        if copied:
-            problems.append(f"{change.path}: the fix contains a value copied from the test: {copied[0]}")
-        cases = known_cases(change, test_code)
+        cases = known_cases(change, test_code, files.get(change.path, ""))
         if cases:
             problems.append(f"{change.path}: the fix handles the values of the test as a special case: {cases[0]}")
         if not "".join(change.added).strip() and not "".join(change.removed).strip():
@@ -60,83 +77,46 @@ def broken_rules(changes: list[FileChange], test_path: str, test_code: str, file
     return problems
 
 
-def copied_values(change: FileChange, test_code: str, old: str) -> list[str]:
-    """Return texts and unusual numbers that the fix shares with the test and that were not in the old file."""
-    added = "\n".join(change.added)
-    texts = [text for _, text in QUOTED.findall(added)]
-    found = []
-    for value in literals(test_code):
-        shown = repr(value)
-        if isinstance(value, str):
-            present = any(value == text or (len(value) >= MIN_LONG_TEXT and value in text) for text in texts)
-            present = present and value not in old
-        else:
-            number = re.compile(rf"(?<![\w.]){re.escape(shown)}(?![\w.])")
-            present = bool(number.search(added)) and not number.search(old)
-        if present:
-            found.append(shown)
+def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
+    """Return signs that the fix knows the example of the test.
+
+    A value counts only where it decides something or is the answer. The same word in a message or a comment is normal.
+    """
+    added, removed = (COMMENT.sub("", "\n".join(lines)) for lines in (change.added, change.removed))
+    known = set(_constants(test_code)) - set(_constants(removed)) - ORDINARY
+    data = {value for value in known if NUMBER.fullmatch(value) or not (KEYWORD.fullmatch(value) or value in old)}
+
+    lists = {group for group in map(_constants, GROUP.findall(test_code)) if len(set(group) & data) > 1}
+    found = [", ".join(group) for group in map(_constants, GROUP.findall(added)) if group in lists]
+    asked = _asked_for(added, data)
+    if asked & data:
+        found += sorted(asked & data)
+    answered = {_bare(one or other) for one, other in ANSWER.findall(added)} & known
+    if len(answered & data) > 1 or (asked & known and answered - asked):
+        found.append(", ".join(sorted((asked & known) | answered)))
     return found
 
 
-def known_cases(change: FileChange, test_code: str) -> list[str]:
-    """Return signs that the fix knows the example of the test: its whole list, or two of its values in conditions."""
-    added, removed = "\n".join(change.added), "\n".join(change.removed)
-    old = {_constants(group) for group in GROUP.findall(removed)}
-    lists = {group for group in map(_constants, GROUP.findall(test_code)) if len(set(group) - ORDINARY) > 1}
-    found = [", ".join(group) for group in map(_constants, GROUP.findall(added)) if group in lists - old]
-    chosen = {_bare(one or other) for one, other in CHOICE.findall(added)}
-    chosen &= set(_constants(test_code)) - set(_constants(removed)) - ORDINARY
-    return found or ([", ".join(sorted(chosen))] if len(chosen) > 1 else [])
+def _asked_for(code: str, data: set[str]) -> set[str]:
+    """Return the constants that a condition singles out. The size of something is an ordinary condition."""
+    found = {
+        _bare(match["right"] or match["first"] or match["case"])
+        for match in EQUAL.finditer(code)
+        if not SIZE.search(match["left"] or "")
+    }
+    for one, other in MEMBER.findall(code):
+        found |= set(_constants(one or other))
+    for line in code.splitlines():
+        limits = sorted(float(one or other) for one, other in LIMIT.findall(line))
+        for low, high in pairwise(limits):
+            if high - low <= NARROW:
+                found |= {value for value in data if NUMBER.fullmatch(value) and low <= float(value) <= high}
+    return found
 
 
 def _constants(code: str) -> tuple[str, ...]:
-    return tuple(_bare(constant) for constant in re.findall(rf"(?<![\w.]){CONSTANT}(?![\w.])", code))
+    return tuple(_bare(constant) for constant in re.findall(WHOLE, code))
 
 
 def _bare(constant: str) -> str:
     return constant.strip("\"'`")
-
-
-def literals(code: str) -> list[str | int | float]:
-    """Return texts of 4 or more characters, and numbers that nobody writes by accident."""
-    try:
-        tree = ast.parse(code)
-    except SyntaxError:
-        quoted = re.findall(r"""["'`]([^"'`\n]{4,})["'`]""", code)
-        numbers = [int(number) for number in re.findall(r"(?<![\w.])\d{3,9}(?![\w.])", code)]
-        return [*dict.fromkeys(quoted), *(number for number in dict.fromkeys(numbers) if _unusual(number))]
-    imported = {
-        name
-        for node in ast.walk(tree)
-        if isinstance(node, ast.Import | ast.ImportFrom)
-        for alias in node.names
-        for name in (alias.name, getattr(node, "module", None) or "")
-    }
-    values: list[str | int | float] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Constant) or isinstance(node.value, bool):
-            continue
-        value = node.value
-        long_text = isinstance(value, str) and len(value.strip()) >= MIN_COPIED_TEXT and value not in imported
-        if long_text or (isinstance(value, int | float) and _unusual(value)):
-            values.append(value)  # type: ignore[arg-type]
-    return list(dict.fromkeys(values))
-
-
-def _unusual(number: float) -> bool:
-    return abs(number) > 100 and number not in {
-        128,
-        200,
-        255,
-        256,
-        365,
-        400,
-        404,
-        500,
-        512,
-        1000,
-        1024,
-        3600,
-        10000,
-        65535,
-    }

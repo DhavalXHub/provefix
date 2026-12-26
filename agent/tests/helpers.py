@@ -17,6 +17,7 @@ from pydantic_ai.models.function import AgentInfo, FunctionModel
 
 from provefix.models import Brain, Budget, Role
 from provefix.pipeline import Run, new_record
+from provefix.project import Project
 from provefix.sandbox import Limits
 from provefix.types import CommandResult, Issue
 
@@ -150,3 +151,32 @@ def a_run(
     issue = issue or an_issue()
     brain = Brain(model_for=script, budget=budget or Budget())
     return Run(issue, tree, OwnCodeRunner(folder), brain, [], new_record("test-1", issue, {}))
+
+
+class Reports:
+    """Answers each command with the next report."""
+
+    def __init__(self, *reports: str) -> None:
+        self.reports = list(reports)
+
+    def install(self, tree: Path, script: str, limits: Limits) -> CommandResult:
+        raise NotImplementedError
+
+    def run(self, files: Mapping[str, str], script: str, limits: Limits, report: str = "") -> tuple[CommandResult, str]:
+        said = self.reports.pop(0)
+        stopped = "" if said else "time"
+        return CommandResult(command=script, exit_code=0, seconds=1, output="", stopped_by=stopped), said  # type: ignore[arg-type]
+
+
+NODE_PROJECT = Project("javascript", "", "test {files}", "test/issue-{number}.test.js")
+
+
+def node(*tests: str) -> str:
+    """A report of Node's test runner. A name with ``!`` failed, and one that ends in ``.js`` is a file."""
+    lines = [
+        f'<testcase name="{name.strip("!")}" classname="test">'
+        + ('<failure type="testCodeFailure" message="test failed">test failed</failure>' if "!" in name else "")
+        + "</testcase>"
+        for name in tests
+    ]
+    return f"<testsuites>{''.join(lines)}</testsuites>"

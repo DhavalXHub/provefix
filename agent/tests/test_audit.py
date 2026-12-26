@@ -1,10 +1,23 @@
 """One test for each problem that a review found in the code. The numbers are those of docs/AUDIT.md."""
 
-from collections.abc import Mapping
 from pathlib import Path
 
 import pytest
-from helpers import AGREES, BUG, NO_CONCERNS, SHOP, SILENT, Script, a_fix, a_run, a_test, a_wrong_fix
+from helpers import (
+    AGREES,
+    BUG,
+    NO_CONCERNS,
+    NODE_PROJECT,
+    SHOP,
+    SILENT,
+    Reports,
+    Script,
+    a_fix,
+    a_run,
+    a_test,
+    a_wrong_fix,
+    node,
+)
 
 from provefix import patch
 from provefix.code import source_files, symbols
@@ -12,12 +25,11 @@ from provefix.edits import apply, diff
 from provefix.git import apply_checked, git
 from provefix.locate import changed_code
 from provefix.models import Brain, Budget
-from provefix.project import Project, detect
+from provefix.project import detect
 from provefix.prove import baseline, prove, why_not_a_reproduction
 from provefix.questions import Edit, IssueReading
 from provefix.reports import parse
 from provefix.rules import broken_rules
-from provefix.sandbox import Limits
 from provefix.types import CommandResult, Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase
 
 CONCERN: dict[str, object] = {"reason": "11 is not checked.", "concerns": ["11 cents for 3 people"]}
@@ -36,38 +48,9 @@ def test_h1_a_confirmed_mistake_counts_when_nobody_can_judge_it(tmp_path: Path, 
         assert record.status == "proven" and "divmod" in record.patch and "* rest" in record.patch
 
 
-class Reports:
-    """Answers each command with the next report."""
-
-    def __init__(self, *reports: str) -> None:
-        self.reports = list(reports)
-
-    def install(self, tree: Path, script: str, limits: Limits) -> CommandResult:
-        raise NotImplementedError
-
-    def run(self, files: Mapping[str, str], script: str, limits: Limits, report: str = "") -> tuple[CommandResult, str]:
-        said = self.reports.pop(0)
-        stopped = "" if said else "time"
-        return CommandResult(command=script, exit_code=0, seconds=1, output="", stopped_by=stopped), said  # type: ignore[arg-type]
-
-
-PROJECT = Project("javascript", "", "test {files}", "test/issue-{number}.test.js")
-
-
-def node(*tests: str) -> str:
-    """A report of Node's test runner. A name with ``!`` failed, and one that ends in ``.js`` is a file."""
-    lines = [
-        f'<testcase name="{name.strip("!")}" classname="test">'
-        + ('<failure type="testCodeFailure" message="test failed">test failed</failure>' if "!" in name else "")
-        + "</testcase>"
-        for name in tests
-    ]
-    return f"<testsuites>{''.join(lines)}</testsuites>"
-
-
 def test_h2_the_second_run_of_the_old_tests_has_to_finish_too() -> None:
     with pytest.raises(Stopped, match="longer than 5 minutes"):
-        baseline(Reports(node("a", "b"), ""), PROJECT)
+        baseline(Reports(node("a", "b"), ""), NODE_PROJECT)
 
 
 def test_h2_no_old_test_is_no_proof() -> None:
@@ -93,9 +76,9 @@ def test_h3_a_file_that_no_longer_loads_breaks_the_proof() -> None:
     runner = Reports(
         node("works", "works"), node("works", "works"), *[node("new")] * 3, node("works", "!/work/b.test.js")
     )
-    base = baseline(runner, PROJECT)
+    base = baseline(runner, NODE_PROJECT)
     assert len(base.passed) == 2
-    proof = prove(runner, PROJECT, base, [base.runs[0]] * 3, {"a.js": ""}, {"test/issue-7.test.js": ""})
+    proof = prove(runner, NODE_PROJECT, base, [base.runs[0]] * 3, {"a.js": ""}, {"test/issue-7.test.js": ""})
     assert not proof.complete and len(proof.broken) == 2
 
 

@@ -21,9 +21,9 @@ on:
         type: string
         default: ""
       site:
-        description: The website that shows the run
+        description: A website that reads the run records. Without one, messages link to the workflow run.
         type: string
-        default: https://dhavalxhub.github.io/provefix
+        default: ""
     secrets:
       model_api_key:
         description: The key for model_base_url
@@ -131,7 +131,7 @@ jobs:
   publish:
     name: Open a pull request or explain
     needs: [intake, work, verify]
-    if: always() && needs.intake.outputs.accepted == 'true'
+    if: ${{ !cancelled() && needs.intake.outputs.accepted == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:

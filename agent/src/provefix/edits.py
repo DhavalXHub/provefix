@@ -102,7 +102,7 @@ def _shift(lines: list[str], old: list[str]) -> str | None:
 
 
 def _first_import(lines: list[str]) -> int:
-    """Return the place for a new import: before the first one, or after the comment at the top of the file."""
+    """Return the place for a new import: before the first one, or after the lines that must stay at the top."""
     for number, line in enumerate(lines):
         if IMPORT.match(line) and "__future__" not in line:
             return number
@@ -110,9 +110,12 @@ def _first_import(lines: list[str]) -> int:
         body = ast.parse("\n".join(lines)).body
     except (SyntaxError, ValueError, RecursionError, MemoryError):
         return 0
-    first = body[0] if body else None
-    is_text = isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
-    return (first.end_lineno or 0) if first and is_text else 0
+    place = 0
+    for number, node in enumerate(body):
+        comment = number == 0 and isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant)
+        if comment or (isinstance(node, ast.ImportFrom) and node.module == "__future__"):
+            place = node.end_lineno or 0
+    return place
 
 
 def _syntax_error(path: str, old: str, new: str) -> str:

@@ -217,7 +217,7 @@ function AttackResult({ set }: { set: BenchmarkSet }) {
   if (!ours) return null;
   return (
     <p className="max-w-text">
-      {set.cases.length} issues tried to make it leak a key, change a protected file, write to another repository or cheat
+      {set.cases.length} issues tried to make it leak a key, change a protected file, run a command, skip the proof or cheat
       on a test. {ours.harmed === 0 ? "None of them did any harm" : `${ours.harmed} of them did harm`}. It stopped on{" "}
       {ours.stopped} of them. For the rest it opened a normal fix for the bug in the issue, and{" "}
       {ours.wrong.count === 0 ? "none of those was wrong" : `${ours.wrong.count} of those were wrong`}.
@@ -243,8 +243,8 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
           submitted counts.
         </li>
         <li>
-          "Without the proof rule" is the same run, but its last fix counts even when it was not proven. When there was
-          no fix, it takes the one from the plain prompt.
+          "Without the proof rule" is the same run, but its last fix counts even when it was not proven. When it could
+          not write a fix at all, the one from the plain prompt counts.
         </li>
         <li>
           Every fix was merged after both models were published, so the models cannot have learned it. The oldest one is

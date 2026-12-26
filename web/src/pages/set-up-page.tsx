@@ -53,7 +53,8 @@ export function SetUpPage() {
         <Step number={3} title="Create the label">
           <p>
             Create an issue label with the name <code className="font-mono">provefix</code>, and add it to a bug report. Only people who
-            can write to the repository can start a run. A run takes about 5 to 20 minutes.
+            can write to the repository can start a run. A run takes about 5 to 20 minutes. The pull request or the comment links to
+            the workflow run, which shows every step. This website lists only the runs of the demo project.
           </p>
         </Step>
       </ol>

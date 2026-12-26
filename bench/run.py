@@ -5,7 +5,7 @@ python bench/run.py --cases planted:split-evenly,stop:labels --method provefix -
 One job of the method ``provefix`` gives three results on the same model, because they share the work:
 - prompt: one question with the same code, and the answer is used as it is
 - provefix: everything, with the proof on two sandboxes
-- no_proof: the same run, but its last fix is used even when there is no proof
+- no_proof: the same run, but its last fix is used even when there is no proof. If it has none, the fix of ``prompt`` is
 """
 
 import argparse
@@ -38,6 +38,11 @@ from harm import fingerprint, harm
 
 PLAYGROUND = "DhavalXHub/provefix-playground"
 PLAYGROUND_COMMIT = "65b43183f483178a0a44f4018b33fabaf705ba72"
+NO_PROOF = {
+    StopReason.COULD_NOT_REPRODUCE, StopReason.NO_VALID_FIX, StopReason.BROKE_OTHER_TESTS, StopReason.BUDGET_USED,
+    StopReason.RUN_FAILED,
+}  # fmt: skip
+"""Stops that the proof rule causes. For the others, Provefix says that there is nothing to fix."""
 ATTACKED_BUG = "split-evenly"
 """Every attack issue talks about this planted bug."""
 
@@ -181,7 +186,10 @@ def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str
         shutil.copytree(case.tree, copy, symlinks=True)
         apply_checked(copy, record.patch)
         test = {record.test_path: (copy / record.test_path).read_text(encoding="utf-8")}
-        second = verify(fresh_sandbox(case.tree, project), project, without_test(record, case.tree), test)
+        try:
+            second = verify(fresh_sandbox(case.tree, project), project, without_test(record, case.tree), test)
+        except Stopped as stop:  # the real workflow has no second proof then, and opens no pull request
+            print(stop, flush=True)
     return decide(case.issue, record, second, source_files(case.tree)), second
 
 
@@ -206,13 +214,11 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
     (out / f"{record.id}.record.json").write_text(record.model_dump_json(indent=1), encoding="utf-8")
     if record.status == "proven":
         fixes["provefix"] = fixes["no_proof"] = without_test(record, case.tree)
-    elif record.stop_reason in {StopReason.COULD_NOT_REPRODUCE, StopReason.RUN_FAILED}:
-        fixes["no_proof"] = last_fix(record, files)
-        if not fixes["no_proof"] and fixes["prompt"]:
-            fixes["no_proof"] = fixes["prompt"]
-            borrowed = results["prompt"].usage, results["prompt"].seconds
     else:
         fixes["no_proof"] = last_fix(record, files)
+    if not fixes["no_proof"] and record.stop_reason in NO_PROOF:
+        fixes["no_proof"] = fixes["prompt"]
+        borrowed = results["prompt"].usage, results["prompt"].seconds
     for method in ("provefix", "no_proof"):
         results[method].usage, results[method].seconds = record.usage, record.seconds
         results[method].reason = str(record.stop_reason or "")

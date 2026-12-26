@@ -87,7 +87,9 @@ export function verdict({ record, second }: PublicRun): string {
     return `${stopWords(record.stop_reason)}, so no pull request was opened.`;
   }
   const { before, after, still_passing, passed_before } = record.proof;
-  const machines = second ? " A second machine repeated all of it with the same result." : "";
+  const machines = second
+    ? ` A second machine repeated all of it: ${second.still_passing} of ${second.passed_before} older tests pass there too.`
+    : "";
   return (
     `The new test failed ${before.length} of ${before.length} times on the original code and passed ` +
     `${after.length} of ${after.length} times with the change. ` +

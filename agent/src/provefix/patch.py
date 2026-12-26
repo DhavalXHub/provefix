@@ -16,7 +16,8 @@ PROTECTED_NAMES = {
     "pnpm-lock.yaml", "bun.lock", "bun.lockb",
 }  # fmt: skip
 PROTECTED_PATTERN = re.compile(
-    r"(^requirements.*\.(txt|in)$)|(^constraints.*\.txt$)|(\.pth$)|(^(jest|vite|vitest|babel|webpack|rollup|eslint)\.(config|setup|workspace)\.)",
+    r"(^requirements.*\.(txt|in)$)|(^constraints.*\.txt$)|(\.pth$)|(^environment\.ya?ml$)|(^action\.ya?ml$)|(^tsconfig\..*json$)"
+    r"|(^(jest|vite|vitest|babel|webpack|rollup|eslint|karma|playwright)[.-](config|conf|setup|workspace)\.)|(^(setuptests|gulpfile|gruntfile)\.)",
     re.IGNORECASE,
 )
 HEADER = re.compile(r"^diff --git a/(?P<old>.+) b/(?P<new>.+)$")
@@ -42,6 +43,8 @@ def protected(path: str) -> str | None:
         return "is hidden, or in a hidden folder"
     name = pure.name.lower()
     if name in PROTECTED_NAMES or PROTECTED_PATTERN.search(name):
+        return "controls dependencies, the build or the tests"
+    if "requirements" in pure.parts[:-1] and name.endswith((".txt", ".in")):
         return "controls dependencies, the build or the tests"
     if "node_modules" in pure.parts:
         return "is a dependency"

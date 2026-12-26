@@ -5,6 +5,9 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+SEARCH = "Look for mistakes in the fix"
+"""The name of the step in which a second model attacks a proven fix."""
+
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -151,7 +154,6 @@ class RunRecord(Strict):
     started_at: str
     seconds: float = 0
     models: dict[str, str]
-    replay: bool = False
     status: Literal["proven", "stopped"] = "stopped"
     stop_reason: StopReason | None = None
     stop_detail: str = ""

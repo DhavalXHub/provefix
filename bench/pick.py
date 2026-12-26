@@ -22,11 +22,7 @@ def main() -> None:
     }
     chosen: list[Bug] = []
     for file, sets in SETS.items():
-        usable = [
-            bug.model_copy(update={"fail_to_pass": found["fail_to_pass"], "pass_to_pass": found["pass_to_pass"]})
-            for bug in load(file)
-            if (found := checks.get(bug.id, {})).get("usable")
-        ]
+        usable = [bug for bug in load(file) if checks.get(bug.id, {}).get("usable")]
         print(f"{file}: {len(usable)} usable")
         for name, size in sets.items():
             chosen += [bug.model_copy(update={"group": name}) for bug in usable[:size]]

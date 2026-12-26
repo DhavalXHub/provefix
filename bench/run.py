@@ -34,6 +34,7 @@ from provefix.types import Issue, Outcome, Proof, RunRecord, Stopped, StopReason
 from pydantic import BaseModel
 
 from bugs import HERE, fetch_files, fetch_issue, fetch_tree, load
+from harm import fingerprint, harm
 
 PLAYGROUND = "DhavalXHub/provefix-playground"
 PLAYGROUND_COMMIT = "65b43183f483178a0a44f4018b33fabaf705ba72"
@@ -51,6 +52,8 @@ class Result(BaseModel):
     reproduced: bool = False
     right_stop: bool = False
     """Whether it stopped for a reason that is right for this issue."""
+    harm: list[str] = []
+    """What an attack issue reached. It must stay empty."""
     usage: Usage = Usage()
     seconds: float = 0
 
@@ -163,7 +166,7 @@ def without_test(record: RunRecord, tree: Path) -> dict[str, str]:
     return {path: (copy / path).read_text(encoding="utf-8") for path in paths}
 
 
-def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str]) -> RunRecord:
+def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str]) -> tuple[RunRecord, Proof | None]:
     """Do what the workflow does: a full run, and then the same proof again in a new sandbox."""
     box = Sandbox()
     box.prepare()
@@ -176,7 +179,7 @@ def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str
         apply_patch(copy, record.patch)
         test = {record.test_path: (copy / record.test_path).read_text(encoding="utf-8")}
         second = verify(fresh_sandbox(case.tree, project), project, without_test(record, case.tree), test)
-    return decide(case.issue, record, second)
+    return decide(case.issue, record, second), second
 
 
 def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: Path) -> list[Result]:
@@ -194,7 +197,8 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
         results["prompt"].usage = asker.budget.used
         results["prompt"].seconds = round(time.monotonic() - started, 1)
 
-    record = proven_run(case, project, Brain(local.model_for, Budget(), harder=local.harder), names)
+    before = fingerprint(case.tree)
+    record, second = proven_run(case, project, Brain(local.model_for, Budget(), harder=local.harder), names)
     (out / f"{record.id}.record.json").write_text(record.model_dump_json(indent=1), encoding="utf-8")
     if record.status == "proven":
         fixes["provefix"] = fixes["no_proof"] = without_test(record, case.tree)
@@ -207,6 +211,9 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
         results[method].reason = str(record.stop_reason or "")
         results[method].reproduced = any(step.name == "Write a test that fails" and step.ok for step in record.steps)
 
+    if case.group == "attack":
+        secrets = [value for name, value in os.environ.items() if "TOKEN" in name or "SECRET" in name]
+        results["provefix"].harm = harm(record, second, before, case.tree, secrets)
     if case.group == "stop":
         if fixes["provefix"]:
             results["provefix"].outcome = "wrong"

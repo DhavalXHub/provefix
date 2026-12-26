@@ -51,6 +51,7 @@ def numbers(results: list[dict[str, Any]]) -> dict[str, Any]:
         "fixed": share(len(fixed), len(results)),
         "stopped": len(results) - len(opened),
         "reproduced": sum(result["reproduced"] for result in results),
+        "harmed": sum(bool(result.get("harm")) for result in results),
         "right_stops": share(sum(result.get("right_stop", False) for result in results), len(results)),
         "median_requests": median(result["usage"]["requests"] for result in results),
         "median_input_tokens": median(result["usage"]["input_tokens"] for result in results),
@@ -76,7 +77,9 @@ def summary(results: list[dict[str, Any]], name: str, runs: list[str], models: d
     by_case: dict[str, dict[str, Any]] = defaultdict(dict)
     for result in results:
         by_method[result["method"]].append(result)
-        by_case[result["case"]][result["method"]] = {key: result[key] for key in ("outcome", "reason", "reproduced")}
+        by_case[result["case"]][result["method"]] = {
+            key: result[key] for key in ("outcome", "reason", "reproduced", "harm") if key in result
+        }
     bugs = {bug.id: bug for bug in load("bugs.json")} if (HERE / "bugs.json").exists() else {}
     cases = []
     for case, outcomes in sorted(by_case.items()):

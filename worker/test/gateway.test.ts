@@ -3,6 +3,7 @@ import { env } from "cloudflare:workers";
 import { beforeAll, beforeEach, describe, expect, test } from "vitest";
 
 import { type DayBudget, NEURONS_PER_DAY, RUN_LIMITS, type RunBudget } from "../src/budgets";
+import app from "../src/index";
 import { bearer, claims, fakeAi, githubKeys, identityToken, migrate, send, startRun } from "./helpers";
 
 const MODEL = "@cf/zai-org/glm-4.7-flash";
@@ -72,6 +73,20 @@ describe("AI calls", () => {
     const AI = fakeAi();
     for (const wrong of ["", "x", `${run}:`, `${run}:${"0".repeat(64)}`, `${run}:${other.token.split(":")[1]}`, `nobody:${token.split(":")[1]}`]) {
       expect((await ask(wrong, {}, { AI })).status).toBe(401);
+    }
+    expect(AI.run).not.toHaveBeenCalled();
+  });
+
+  test("no address starts an AI call for a visitor without a token", async () => {
+    const AI = fakeAi();
+    const addresses = new Set(app.routes.map((route) => route.path).filter((path) => path !== "/*"));
+    expect(addresses.size).toBe(7);
+    for (const address of addresses) {
+      const path = address.replace(":file{.+\\.json}", "x.json").replace(":id", "x").replace(":part", "0");
+      for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]) {
+        const answer = await send(path, { method, ...(method !== "GET" && { body: question() }) }, { AI });
+        expect(answer.status, `${method} ${path}`).toBeOneOf(["/health", "/index.json"].includes(path) && method === "GET" ? [200] : [401, 404]);
+      }
     }
     expect(AI.run).not.toHaveBeenCalled();
   });

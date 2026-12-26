@@ -70,4 +70,4 @@ jobs:
       - run: uvx zizmor==1.33.1 --persona=auditor --min-severity=low .github
         env:
           GH_TOKEN: ${{ github.token }}
-      - run: uvx --from actionlint-py==1.7.12.24 actionlint
+      - run: uvx --from actionlint-py==1.7.12.25 actionlint

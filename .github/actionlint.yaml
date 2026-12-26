@@ -3,3 +3,8 @@ self-hosted-runner:
   labels:
     - ubuntu-26.04
     - ubuntu-26.04-arm
+paths:
+  .github/workflows/*.yml:
+    ignore:
+      # GitHub added this form in July 2026, and actionlint does not know it yet. zizmor checks these lines.
+      - 'specifying action "\$/\.github/actions/agent" in invalid format'

@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
-      issues: read
+      issues: read # to read the event's issue
     outputs:
       accepted: ${{ steps.intake.outputs.accepted }}
       base: ${{ github.sha }}
@@ -130,9 +130,9 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 10
     permissions:
-      contents: write
-      issues: write
-      pull-requests: write
+      contents: write # to push the branch with the fix, and the run record
+      issues: write # to leave the comment when a run stops
+      pull-requests: write # to open the draft pull request
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

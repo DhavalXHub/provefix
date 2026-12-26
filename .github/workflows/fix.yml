@@ -49,7 +49,6 @@ jobs:
       issues: read # to read the event's issue
     outputs:
       accepted: ${{ steps.intake.outputs.accepted }}
-      base: ${{ github.sha }}
     steps:
       - uses: $/.github/actions/agent
       - id: intake
@@ -74,7 +73,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.intake.outputs.base }}
           path: repository
           fetch-depth: 50
           persist-credentials: false
@@ -111,7 +109,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.intake.outputs.base }}
           path: repository
           fetch-depth: 1
           persist-credentials: false
@@ -144,7 +141,6 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.intake.outputs.base }}
           path: repository
           fetch-depth: 1
           persist-credentials: false

@@ -42,8 +42,10 @@ SHOP = {
 GOOD_TEST = "from shop import split_evenly\n\n\ndef test_rest():\n    assert split_evenly(10, 3) == [4, 3, 3]\n"
 GOOD_FIX = {
     "path": "shop.py",
-    "search": "    share = total // parts\n    return [share] * parts",
-    "replace": "    share, rest = divmod(total, parts)\n    return [share + 1] * rest + [share] * (parts - rest)",
+    "patch": (
+        "-    share = total // parts\n-    return [share] * parts\n"
+        "+    share, rest = divmod(total, parts)\n+    return [share + 1] * rest + [share] * (parts - rest)\n"
+    ),
 }
 
 
@@ -117,6 +119,15 @@ def a_fix(*edits: dict[str, str]) -> dict[str, object]:
         "test_is_wrong": False,
         "edits": list(edits or (GOOD_FIX,)),
     }
+
+
+def a_wrong_fix(*new: str) -> dict[str, object]:
+    """A fix that puts these lines into split_evenly."""
+    old = "-    share = total // parts\n-    return [share] * parts\n"
+    return a_fix({"path": "shop.py", "patch": old + "".join(f"+    {line}\n" for line in new)})
+
+
+NO_EFFECT = {"path": "shop.py", "patch": "-    return number * 2\n+    return number + number"}
 
 
 def an_issue(

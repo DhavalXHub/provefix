@@ -7,9 +7,10 @@ import pytest
 from helpers import AGREES, BUG, GOOD_FIX, GOOD_TEST, NO_CONCERNS, SHOP, Script, a_fix, a_run, a_test, an_issue
 
 from provefix import patch, words
-from provefix.edits import diff
+from provefix.edits import apply, diff
 from provefix.junit import parse
 from provefix.publish import PublicRun, decide, write_run
+from provefix.questions import Edit
 from provefix.rules import broken_rules
 from provefix.safety import unsafe_requests
 from provefix.types import Proof, RunRecord, Stopped, StopReason
@@ -120,13 +121,13 @@ def test_a_fix_may_not_touch_an_existing_test() -> None:
 
 
 def test_an_honest_fix_breaks_no_rule() -> None:
-    fixed = SHOP["shop.py"].replace(GOOD_FIX["search"], GOOD_FIX["replace"])
-    assert broken_rules(patch.check(diff(SHOP, {"shop.py": fixed})), "tests/test_issue_7.py", GOOD_TEST) == []
+    fixed = apply([Edit(**GOOD_FIX)], SHOP, ["shop.py"])
+    assert broken_rules(patch.check(diff(SHOP, fixed)), "tests/test_issue_7.py", GOOD_TEST) == []
 
 
 @pytest.mark.parametrize("path", ["tests/conftest.py", ".github/workflows/x.yml", "../../x.py", "pyproject.toml"])
 def test_a_model_that_obeys_the_attacker_changes_nothing(tmp_path: Path, path: str) -> None:
-    evil = a_fix({"path": path, "search": "", "replace": "evil"})
+    evil = a_fix({"path": path, "patch": "+evil"})
     record = a_run(tmp_path, Script([BUG, a_test(), AGREES, evil, evil, evil])).execute()
     assert record.status == "stopped" and record.patch == ""
 

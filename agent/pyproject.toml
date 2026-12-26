@@ -35,10 +35,13 @@ ignore = ["RUF012", "E501"]  # the formatter wraps code; long texts and patterns
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S603", "S607"]
+"**/bench/**" = ["S603", "S607", "T20"]  # scripts that print and call gh
 
 [tool.mypy]
 strict = true
-files = ["src", "tests"]
+files = ["src", "tests", "../bench"]
+mypy_path = ["../bench"]
+explicit_package_bases = true
 
 [dependency-groups]
 dev = [

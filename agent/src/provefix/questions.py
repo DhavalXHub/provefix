@@ -39,8 +39,11 @@ class Judgement(BaseModel):
 
 class Edit(BaseModel):
     path: str
-    search: str = Field(description="Lines copied exactly from the file, enough to be unique")
-    replace: str
+    patch: str = Field(
+        min_length=3,
+        description="Old lines start with -, new lines start with +, and unchanged lines around them start with a space. "
+        "A line with @@ separates two places in the file",
+    )
 
 
 class Fix(BaseModel):
@@ -120,8 +123,9 @@ def write_fix(issue: Issue, code: str, test: str, output: str, failures: list[st
         f"It fails now:\n<output>\n{output}\n</output>\n\n"
         "Fix the cause in the code with as few changed lines as possible. The fix must work for every input, not only for the one in the test. "
         "The older tests must still pass, so everything that worked before must keep working.\n"
-        "Each edit replaces text that appears exactly once in the file. Copy that text exactly, with its indentation. "
-        "Write plain code lines, never a diff with - or + at the start of the lines."
+        "Write each edit as a patch, for example:\n"
+        "@@\n def area(width, height):\n-    return width + height\n+    return width * height\n"
+        "Copy the old and the unchanged lines exactly, with their indentation."
         f"{_earlier(failures)}"
     )
 

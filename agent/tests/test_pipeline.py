@@ -9,12 +9,14 @@ from helpers import (
     GOOD_FIX,
     GOOD_TEST,
     NO_CONCERNS,
+    NO_EFFECT,
     REFUSES,
     SHOP,
     Script,
     a_fix,
     a_run,
     a_test,
+    a_wrong_fix,
     an_extra_test,
     an_issue,
 )
@@ -53,9 +55,9 @@ def test_the_checker_is_a_different_model_and_never_sees_the_writers_reasoning(t
         ([BUG, *[a_test("from shop import nothing\n\n\ndef test_x():\n    assert nothing\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test(GOOD_TEST.replace("():", "(:"))] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test(), REFUSES] * 3], StopReason.COULD_NOT_REPRODUCE),
-        ([BUG, a_test(), AGREES, *[a_fix({**GOOD_FIX, "replace": "    return [total] * parts"})] * 3], StopReason.BROKE_OTHER_TESTS),
-        ([BUG, a_test(), AGREES, *[a_fix({**GOOD_FIX, "replace": "    share = total // parts\n    return [share] * parts + [0]"})] * 3], StopReason.BROKE_OTHER_TESTS),
-        ([BUG, a_test(), AGREES, *[a_fix({"path": "shop.py", "search": "number * 2", "replace": "number + number"})] * 3], StopReason.NO_VALID_FIX),
+        ([BUG, a_test(), AGREES, *[a_wrong_fix("return [total] * parts")] * 3], StopReason.BROKE_OTHER_TESTS),
+        ([BUG, a_test(), AGREES, *[a_wrong_fix("share = total // parts", "return [share] * parts + [0]")] * 3], StopReason.BROKE_OTHER_TESTS),
+        ([BUG, a_test(), AGREES, *[a_fix(NO_EFFECT)] * 3], StopReason.NO_VALID_FIX),
         ([BUG, a_test(), AGREES, *[a_fix({**GOOD_FIX, "path": "pyproject.toml"})] * 3], StopReason.NO_VALID_FIX),
     ],
 )  # fmt: skip
@@ -73,7 +75,7 @@ def test_one_model_alone_cannot_say_that_it_is_no_bug(tmp_path: Path) -> None:
 
 
 def test_a_second_attempt_sees_why_the_first_one_failed(tmp_path: Path) -> None:
-    wrong = a_fix({"path": "shop.py", "search": "number * 2", "replace": "number + number"})
+    wrong = a_fix(NO_EFFECT)
     script = Script([BUG, a_test(), AGREES, wrong, a_fix(), NO_CONCERNS])
     assert a_run(tmp_path, script).execute().status == "proven"
     assert "the new test still fails: assert [3, 3, 3] == [4, 3, 3]" in script.asked[4][1]
@@ -81,26 +83,13 @@ def test_a_second_attempt_sees_why_the_first_one_failed(tmp_path: Path) -> None:
 
 
 def test_a_broken_older_test_tells_the_next_attempt_what_went_wrong(tmp_path: Path) -> None:
-    breaks = a_fix({**GOOD_FIX, "replace": "    return [4, 3, 3]"})
+    breaks = a_wrong_fix("return [4, 3, 3]")
     script = Script([BUG, a_test(), AGREES, breaks, a_fix(), NO_CONCERNS])
     assert a_run(tmp_path, script).execute().status == "proven"
     assert (
         "it broke tests that passed before: tests.test_shop::test_even: assert [4, 3, 3] == [3, 3, 3]"
         in script.asked[4][1]
     )
-
-
-def test_a_fix_that_is_written_as_a_diff_gets_a_clear_answer(tmp_path: Path) -> None:
-    as_diff = a_fix(
-        {
-            "path": "shop.py",
-            "search": "-    share = total // parts\n-    return [share] * parts",
-            "replace": "+    return []",
-        }
-    )
-    script = Script([BUG, a_test(), AGREES, as_diff, a_fix(), NO_CONCERNS])
-    assert a_run(tmp_path, script).execute().status == "proven"
-    assert "written as a diff" in script.asked[4][1]
 
 
 def test_a_wrong_test_is_written_again_once(tmp_path: Path) -> None:
@@ -120,7 +109,7 @@ LINTED = {**SHOP, "pyproject.toml": SHOP["pyproject.toml"] + '[tool.ruff.lint]\n
 
 def test_the_repositorys_own_linter_is_part_of_the_proof(tmp_path: Path) -> None:
     messy_test = a_test("import os\n" + GOOD_TEST.replace("    assert", "    unused = 1\n    assert"))
-    messy_fix = a_fix({**GOOD_FIX, "replace": GOOD_FIX["replace"].replace("    share", "    unused = 1\n    share", 1)})
+    messy_fix = a_fix({**GOOD_FIX, "patch": GOOD_FIX["patch"].replace("+    share", "+    unused = 1\n+    share")})
     script = Script([BUG, messy_test, a_test(), AGREES, messy_fix, a_fix(), NO_CONCERNS])
     record = a_run(tmp_path, script, files=LINTED).execute()
     assert record.status == "proven" and record.proof is not None
@@ -142,12 +131,7 @@ def test_old_linter_findings_do_not_count(tmp_path: Path) -> None:
 
 
 def test_a_concern_that_a_test_confirms_sends_the_fix_back(tmp_path: Path) -> None:
-    lazy = a_fix(
-        {
-            **GOOD_FIX,
-            "replace": "    share = total // parts\n    return [share + total % parts] + [share] * (parts - 1)",
-        }
-    )
+    lazy = a_wrong_fix("share = total // parts", "return [share + total % parts] + [share] * (parts - 1)")
     extra = "from shop import split_evenly\n\n\ndef test_two():\n    assert split_evenly(11, 3) == [4, 4, 3]\n"
     concern = {**NO_CONCERNS, "concerns": ["split_evenly(11, 3) must give [4, 4, 3]"]}
     attack = [lazy, concern, an_extra_test(extra), AGREES]

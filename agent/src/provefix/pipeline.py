@@ -224,7 +224,7 @@ class Run:
             question = questions.write_fix(self.issue, case.code, test.code, test.output, refused)
             answer = self.brain.ask("write the fix", "writer", question, questions.Fix)
             doubt = answer.cause if answer.test_is_wrong else ""
-            tried = "\n".join(f"<replace>\n{edit.replace[:1200]}\n</replace>" for edit in answer.edits)
+            tried = "\n".join(edit.patch[:1500] for edit in answer.edits)
             try:
                 fix = apply(answer.edits, case.files, case.paths)
             except BadEdit as error:

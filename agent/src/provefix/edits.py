@@ -1,11 +1,21 @@
-"""Applies exact search-and-replace edits and turns the result into a diff that git can apply."""
+"""Applies the patches that a model writes, and turns the result into a diff that git can apply.
 
+Models write good ``-`` and ``+`` lines and bad line numbers. So the numbers are ignored: the old lines of each hunk
+must appear exactly once in the file, and the new lines take their place.
+"""
+
+import ast
 import difflib
 import re
 from collections.abc import Mapping, Sequence
 
 from provefix.code import parses
 from provefix.questions import Edit
+
+HEADER = re.compile(
+    r"^(\*\*\*( |$)|diff --git |index [0-9a-f]+\.\.|--- (a/|b/|/dev/null)|\+\+\+ (a/|b/|/dev/null)|\\ No newline)"
+)
+IMPORT = re.compile(r"^(import|from) ")
 
 
 class BadEdit(Exception):
@@ -21,20 +31,104 @@ def apply(edits: Sequence[Edit], files: Mapping[str, str], allowed: Sequence[str
         path = edit.path.removeprefix("./")
         if path not in allowed:
             raise BadEdit(f"{path} is not one of the files that were shown")
-        text = changed.get(path, files[path])
-        count = text.count(edit.search) if edit.search else 0
-        if not count and re.search(r"^[-+]\s", edit.search, re.MULTILINE):
-            raise BadEdit("the edit was written as a diff. Write the code lines alone, without - or + in front of them")
-        if count != 1:
-            raise BadEdit(f"the search text for {path} appears {count} times, and it must appear exactly once")
-        changed[path] = text.replace(edit.search, edit.replace)
+        lines = changed.get(path, files[path]).split("\n")
+        for old, new in _hunks(edit.patch, path):
+            lines = _replace(lines, old, new)
+        changed[path] = "\n".join(lines)
     changed = {path: text for path, text in changed.items() if text != files[path]}
     if not changed:
-        raise BadEdit("the edits change nothing")
+        raise BadEdit("the patch changes nothing")
     for path, text in changed.items():
-        if parses(path, files[path]) and not parses(path, text):
-            raise BadEdit(f"{path} has a syntax error after the edit. Check the indentation, and write no diff marks")
+        problem = _syntax_error(path, files[path], text)
+        if problem:
+            raise BadEdit(f"{path} has a syntax error after the edit: {problem}")
     return changed
+
+
+def _hunks(patch: str, path: str) -> list[tuple[list[str], list[str]]]:
+    """Return the old and the new lines of every hunk that changes something."""
+    hunks: list[tuple[list[str], list[str]]] = [([], [])]
+    for line in patch.strip("\n").split("\n"):
+        if HEADER.match(line) or line in {f"--- {path}", f"+++ {path}"}:
+            continue
+        if line.startswith("@@"):
+            hunks.append(([], []))
+            continue
+        old, new = hunks[-1]
+        text = line[1:] if line[:1] in {"-", "+", " "} else line
+        if not line.startswith("+"):
+            old.append(text)
+        if not line.startswith("-"):
+            new.append(text)
+    return [(old, new) for old, new in hunks if old != new]
+
+
+def _replace(lines: list[str], old: list[str], new: list[str]) -> list[str]:
+    if not any(line.strip() for line in old):
+        if new and all(IMPORT.match(line) or not line.strip() for line in new):
+            at = _first_import(lines)
+            return [*lines[:at], *(line for line in new if line.strip()), *lines[at:]]
+        raise BadEdit(
+            "a part of the patch only adds lines. Add the unchanged line before them, so that their place is clear"
+        )
+    starts = range(len(lines) - len(old) + 1)
+    shifts = {start: _shift(lines[start : start + len(old)], old) for start in starts}
+    places = [(start, shift) for start, shift in shifts.items() if shift is not None]
+    if len(places) != 1:
+        shown = "\n".join(old[:6])
+        found = (
+            "do not appear in the file"
+            if not places
+            else f"appear {len(places)} times. Add unchanged lines around them"
+        )
+        raise BadEdit(f"these old lines {found}:\n{shown}")
+    ((start, shift),) = places
+    return [*lines[:start], *(shift + line if line.strip() else line for line in new), *lines[start + len(old) :]]
+
+
+def _shift(lines: list[str], old: list[str]) -> str | None:
+    """Return the indentation that is missing in front of every old line, or None when the lines are different."""
+    missing: set[str] = set()
+    for line, wanted in zip(lines, old, strict=True):
+        if line.strip() != wanted.strip():
+            return None
+        if line.strip():
+            if not line.rstrip().endswith(wanted.rstrip()):
+                return None
+            missing.add(line.rstrip().removesuffix(wanted.rstrip()))
+    return missing.pop() if len(missing) == 1 else None
+
+
+def _first_import(lines: list[str]) -> int:
+    """Return the place for a new import: before the first one, or after the comment at the top of the file."""
+    for number, line in enumerate(lines):
+        if IMPORT.match(line) and "__future__" not in line:
+            return number
+    try:
+        body = ast.parse("\n".join(lines)).body
+    except (SyntaxError, ValueError, RecursionError, MemoryError):
+        return 0
+    first = body[0] if body else None
+    is_text = isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+    return (first.end_lineno or 0) if first and is_text else 0
+
+
+def _syntax_error(path: str, old: str, new: str) -> str:
+    """Return the syntax error that the edit brought in, or an empty text."""
+    if parses(path, old) and not parses(path, new):
+        return _python_error(new) or "the code cannot be read"
+    return _python_error(new) if path.endswith(".py") and not _python_error(old) else ""
+
+
+def _python_error(text: str) -> str:
+    try:
+        ast.parse(text)
+    except SyntaxError as error:
+        line = text.split("\n")[(error.lineno or 1) - 1] if error.lineno else ""
+        return f"line {error.lineno}: {error.msg}: {line.strip()[:120]}"
+    except (ValueError, RecursionError, MemoryError):
+        return "the code cannot be read"
+    return ""
 
 
 def diff(old: Mapping[str, str], new: Mapping[str, str]) -> str:

@@ -133,13 +133,20 @@ def prove(
         passed_before=len(passed),
         still_passing=len(still),
         broken=sorted(passed - still)[:50],
-        broken_output="\n".join(
-            f"{case.id}: {case.message[:500]}" for case in failures([whole]) if case.id in passed - still
-        )[:1500],
+        broken_output=_broken_output(whole, passed - still),
         checks=sorted(base.findings.keys() & checks),
         findings=new_findings(base, checks),
         unstable=sorted(base.unstable)[:50],
     )
+
+
+def _broken_output(whole: SuiteRun, broken: set[str]) -> str:
+    """Say what the broken tests reported, or why the tests did not run at all."""
+    if not broken:
+        return ""
+    bad = [case for case in whole.cases if case.outcome is Outcome.ERROR or case.id in broken]
+    said = "\n".join(f"{case.id}: {case.message[:500]}" for case in bad)
+    return said[:1500] or whole.command.output[-1000:]
 
 
 def verify(runner: Runner, project: Project, fix: Mapping[str, str], test: Mapping[str, str]) -> Proof:

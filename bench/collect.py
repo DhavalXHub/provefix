@@ -14,7 +14,9 @@ from typing import Any
 
 LICENCES = {"MIT", "BSD-2-Clause", "BSD-3-Clause", "Apache-2.0", "ISC", "0BSD", "Unlicense"}
 TEST = re.compile(r"(^|/)(tests?|testing|__tests__|spec)/|(^|/)test_[^/]*\.py$|_test\.py$|\.(test|spec)\.[cm]?[jt]sx?$")
-HARMLESS = re.compile(r"\.(md|rst|txt)$|(^|/)(changes|changelog|news|docs?|\.changeset)(/|\.|$)|(^|/)AUTHORS", re.IGNORECASE)
+HARMLESS = re.compile(
+    r"\.(md|rst|txt)$|(^|/)(changes|changelog|news|docs?|\.changeset)(/|\.|$)|(^|/)AUTHORS", re.IGNORECASE
+)
 CODE = {"python": (".py",), "javascript": (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts")}
 QUERY = """
 query($search: String!, $after: String) {
@@ -33,7 +35,9 @@ query($search: String!, $after: String) {
 
 def search(text: str, after: str | None) -> dict[str, Any]:
     fields = ["-f", f"query={QUERY}", "-f", f"search={text}", *(["-f", f"after={after}"] if after else [])]
-    done = subprocess.run(["gh", "api", "graphql", *fields], capture_output=True, text=True, encoding="utf-8", timeout=90)
+    done = subprocess.run(
+        ["gh", "api", "graphql", *fields], capture_output=True, text=True, encoding="utf-8", timeout=90
+    )
     if done.returncode:
         print(done.stderr[:200], file=sys.stderr)
         return {"nodes": [], "pageInfo": {"hasNextPage": False}}
@@ -43,17 +47,30 @@ def search(text: str, after: str | None) -> dict[str, Any]:
 
 def candidate(pull: dict[str, Any], language: str) -> dict[str, Any] | None:
     repository, commit = pull["repository"], pull["mergeCommit"]
-    issues = [issue for issue in pull["closingIssuesReferences"]["nodes"] if issue["repository"]["nameWithOwner"] == repository["nameWithOwner"]]
+    issues = [
+        issue
+        for issue in pull["closingIssuesReferences"]["nodes"]
+        if issue["repository"]["nameWithOwner"] == repository["nameWithOwner"]
+    ]
     if not commit or len(issues) != 1 or pull["changedFiles"] > 12:
         return None
-    if (repository["licenseInfo"] or {}).get("spdxId") not in LICENCES or repository["isArchived"] or repository["diskUsage"] > 80_000:
+    if (
+        (repository["licenseInfo"] or {}).get("spdxId") not in LICENCES
+        or repository["isArchived"]
+        or repository["diskUsage"] > 80_000
+    ):
         return None
     paths = [file["path"] for file in pull["files"]["nodes"]]
     tests = [path for path in paths if TEST.search(path)]
     code = [path for path in paths if path not in tests and not HARMLESS.search(path)]
     test_files = [path for path in tests if path.endswith(CODE[language])]
     changed = sum(file["additions"] + file["deletions"] for file in pull["files"]["nodes"] if file["path"] in code)
-    if not test_files or not 1 <= len(code) <= 3 or changed > 60 or not all(path.endswith(CODE[language]) for path in code):
+    if (
+        not test_files
+        or not 1 <= len(code) <= 3
+        or changed > 60
+        or not all(path.endswith(CODE[language]) for path in code)
+    ):
         return None
     issue = issues[0]
     if not 120 <= len(issue["body"]) <= 6000 or issue["createdAt"] > pull["mergedAt"]:

@@ -1,0 +1,64 @@
+name: Check benchmark candidates
+
+on:
+  workflow_dispatch:
+    inputs:
+      file:
+        description: The list of candidates in bench/
+        default: candidates.json
+      first:
+        description: Number of the first candidate
+        default: "0"
+      count:
+        description: How many to check
+        default: "80"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  list:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    outputs:
+      numbers: ${{ steps.numbers.outputs.numbers }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: numbers
+        run: echo "numbers=$(jq -c --argjson first "$FIRST" --argjson count "$COUNT" '[range(length)][$first:$first+$count]' "bench/$FILE")" >> "$GITHUB_OUTPUT"
+        env:
+          FILE: ${{ inputs.file }}
+          FIRST: ${{ inputs.first }}
+          COUNT: ${{ inputs.count }}
+
+  check:
+    needs: list
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        number: ${{ fromJSON(needs.list.outputs.numbers) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/agent
+        with:
+          sandbox: "true"
+      - run: agent/.venv/bin/python bench/check.py "$FILE" "$NUMBER" "check-$NUMBER.json"
+        env:
+          FILE: ${{ inputs.file }}
+          NUMBER: ${{ matrix.number }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: check-${{ matrix.number }}
+          path: check-${{ matrix.number }}.json
+          retention-days: 30

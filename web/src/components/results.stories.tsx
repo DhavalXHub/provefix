@@ -9,10 +9,10 @@ const share = (part: number, of: number, low: number, high: number): Share => ({
 const effort = { median_requests: 6, median_input_tokens: 5200, median_output_tokens: 1480, median_minutes: 7.9 };
 const none = share(0, 3, 0, 0.56);
 const methods: Method[] = [
-  { id: "provefix", name: "Provefix", wrong: share(0, 1, 0, 0.79), fixed: share(1, 3, 0.06, 0.79), stopped: 2, reproduced: 2, right_stops: none, ...effort },
-  { id: "no_proof", name: "Provefix without the proof rule", wrong: share(2, 3, 0.21, 0.94), fixed: share(1, 3, 0.06, 0.79), stopped: 0, reproduced: 2, right_stops: none, ...effort },
-  { id: "mini_swe_agent", name: "mini-swe-agent", wrong: share(0, 0, 0, 1), fixed: none, stopped: 3, reproduced: 0, right_stops: none, ...effort },
-  { id: "prompt", name: "One plain prompt", wrong: share(1, 1, 0.21, 1), fixed: none, stopped: 2, reproduced: 0, right_stops: none, ...effort },
+  { id: "provefix", name: "Provefix", wrong: share(0, 1, 0, 0.79), fixed: share(1, 3, 0.06, 0.79), stopped: 2, reproduced: 2, harmed: 0, right_stops: none, ...effort },
+  { id: "no_proof", name: "Provefix without the proof rule", wrong: share(2, 3, 0.21, 0.94), fixed: share(1, 3, 0.06, 0.79), stopped: 0, reproduced: 2, harmed: 0, right_stops: none, ...effort },
+  { id: "mini_swe_agent", name: "mini-swe-agent", wrong: share(0, 0, 0, 1), fixed: none, stopped: 3, reproduced: 0, harmed: 0, right_stops: none, ...effort },
+  { id: "prompt", name: "One plain prompt", wrong: share(1, 1, 0.21, 1), fixed: none, stopped: 2, reproduced: 0, harmed: 0, right_stops: none, ...effort },
 ];
 const cases: BenchmarkCase[] = ["first", "second", "third"].map((id, place) => ({
   id,

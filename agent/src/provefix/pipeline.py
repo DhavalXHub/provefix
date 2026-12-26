@@ -8,6 +8,8 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
 
+from pydantic import BaseModel
+
 from provefix import patch, questions, rules
 from provefix.code import parses, source_files
 from provefix.edits import BadEdit, apply, diff
@@ -204,7 +206,9 @@ class Run:
         named = set(NAMED_ERROR.findall(self._issue_text()))
         for attempt in range(1, ATTEMPTS + 1):
             question = questions.write_test(self.issue, case.project.language, case.code, case.example, path, refused)
-            answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile, attempt)
+            answer = self._ask_again("write a failing test", question, questions.TestFile, attempt, refused)
+            if answer is None:
+                break
             test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
             if not test.strip() or not parses(path, test):
                 refused.append(Attempt(answer.code, "The file was empty or had a syntax error."))
@@ -229,9 +233,21 @@ class Run:
             refused.append(Attempt(test, problem))
         raise Stopped(
             StopReason.COULD_NOT_REPRODUCE,
-            f"I wrote {ATTEMPTS} tests, and none of them shows the bug. The last one: {_first_line(refused[-1].why)}",
+            f"I wrote {_count(len(refused), 'test')}, and could not show the bug. The last one: {_first_line(refused[-1].why)}",
             "A short example that shows the wrong result, and the version that you use, would help.",
         )
+
+    def _ask_again[T: BaseModel](
+        self, purpose: str, question: str, answer: type[T], attempt: int, refused: list[Attempt]
+    ) -> T | None:
+        """Ask the writer. Return nothing when it has no more ideas, because the last refusal says more than that."""
+        try:
+            return self.brain.ask(purpose, "writer", question, answer, attempt)
+        except ModelFailed as error:
+            if not (refused and error.no_answer):
+                raise
+            self.log(str(error))
+            return None
 
     def _issue_text(self) -> str:
         return visible(f"{self.issue.title}\n{self.issue.body}")
@@ -256,7 +272,9 @@ class Run:
             question = questions.write_fix(
                 self.issue, case.project.language, case.code, test.code, test.output, refused
             )
-            answer = self.brain.ask("write the fix", "writer", question, questions.Fix, len(refused) + 1)
+            answer = self._ask_again("write the fix", question, questions.Fix, len(refused) + 1, refused)
+            if answer is None:
+                break
             doubt = answer.wrong_test
             tried = "\n".join(edit.patch[:1500] for edit in answer.edits)
             if doubt and not answer.edits:

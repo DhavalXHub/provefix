@@ -54,7 +54,8 @@ export type Station = {
 
 /** The four checks of a run, as far as it got. */
 export function stations({ record, second }: PublicRun): Station[] {
-  const done = (name: string) => record.steps.some((step) => step.name === name && step.ok);
+  // A step can happen twice, for example when the second model found a mistake. The last time counts.
+  const done = (name: string) => record.steps.findLast((step) => step.name === name)?.ok ?? false;
   const reproduced = done("Write a test that fails");
   const labels = ["The new test fails", "The change", "The same test passes", "Everything else still passes"];
   if (record.status === "proven" && record.proof) {

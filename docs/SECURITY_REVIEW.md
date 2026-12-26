@@ -29,6 +29,7 @@ Every line has a test that fails if the protection is missing. The sandbox tests
 
 - **A hostile repository can fake its own test results**, because it owns its tests and the test tool that runs them. A proof means "these tests ran and said this", and it is only as honest as the repository. Provefix never merges anything.
 - **A proven fix can still be wrong.** The tests may not cover the case that breaks. The benchmark measures how often this happens.
+- **What nobody sees, no model reads.** Comments and invisible characters in an issue are cut out first, because the person who added the label could not know about them.
 - **The list of unsafe words is not the wall.** Somebody can write an attack that it does not know. The walls are the missing keys, the sandbox, the patch rules and the read-only token.
 - **The website is on GitHub Pages**, which does not let a project set its own response headers. The content policy is in the page itself, so it cannot forbid other sites from showing the page in a frame. The site has no login and no buttons that change anything.
 - **The sandbox shares the kernel with the runner.** A kernel bug could break it. Then the code reaches a machine that holds no write token and is thrown away.

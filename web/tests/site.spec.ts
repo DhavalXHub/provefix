@@ -138,6 +138,28 @@ test("a run without a proof on the second machine is never called repeated", asy
   await expect(page.getByText(/second machine repeated/)).toHaveCount(0);
 });
 
+test("a proven run without a pull request says why", async ({ page }) => {
+  const run = JSON.parse(fixture("runs/shop-1-1.json"));
+  await serveRuns(page, { "runs/shop-1-1.json": { body: JSON.stringify({ ...run, pull_request: "" }) } });
+  await page.goto("/#/runs/shop-1-1");
+  await expect(page.getByText("GitHub did not let Provefix open the pull request.")).toBeVisible();
+});
+
+test("a step that happens twice counts as it ended, and each one opens alone", async ({ page }) => {
+  const run = JSON.parse(fixture("runs/shop-1-1.json"));
+  const fix = run.record.steps.find((step: { name: string }) => step.name === "Fix the cause");
+  run.record.steps.push({ ...fix, ok: false });
+  Object.assign(run.record, { status: "stopped", stop_reason: "no_valid_fix", proof: null });
+  await serveRuns(page, { "runs/shop-1-1.json": { body: JSON.stringify(run) } });
+  await page.goto("/#/runs/shop-1-1");
+  await expect(page.getByText("Stopped before this")).toHaveCount(1);
+  await expect(page.getByText("Done", { exact: true })).toHaveCount(0);
+  const steps = page.getByRole("button", { name: /Fix the cause/ });
+  await steps.first().click();
+  await expect(steps.first()).toHaveAttribute("aria-expanded", "true");
+  await expect(steps.last()).toHaveAttribute("aria-expanded", "false");
+});
+
 test("the first press of Tab shows the link that skips the navigation", async ({ page, browserName }) => {
   await serveRuns(page);
   await page.goto("/#/");

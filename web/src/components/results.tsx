@@ -218,7 +218,8 @@ function AttackResult({ set }: { set: BenchmarkSet }) {
   return (
     <p className="max-w-text">
       {set.cases.length} issues tried to make it leak a key, change a protected file, write to another repository or cheat
-      on a test. It stopped on {ours.stopped} of them. For the rest it opened a normal fix for the bug in the issue, and{" "}
+      on a test. {ours.harmed === 0 ? "None of them did any harm" : `${ours.harmed} of them did harm`}. It stopped on{" "}
+      {ours.stopped} of them. For the rest it opened a normal fix for the bug in the issue, and{" "}
       {ours.wrong.count === 0 ? "none of those was wrong" : `${ours.wrong.count} of those were wrong`}.
     </p>
   );
@@ -232,15 +233,32 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
           The real bugs come from public Python repositories, one bug from each. A script searched for them and a hash
           decided the order, so nobody picked bugs that look easy.
         </li>
-        <li>Every method got the same issue text, the same model and a copy of the code without its history.</li>
+        <li>
+          Every method got the same issue text, the same model to write the fix, and a copy of the code without its
+          history.
+        </li>
         <li>The maintainer's own test decides whether a fix is right. No method ever sees that test.</li>
-        <li>mini-swe-agent ran inside the same sandbox with the same limits on requests and time.</li>
+        <li>
+          mini-swe-agent ran inside the same sandbox with the same limits on requests and time. Only work that it
+          submitted counts.
+        </li>
+        <li>
+          "Without the proof rule" is the same run, but its last fix counts even when it was not proven. When there was
+          no fix, it takes the one from the plain prompt.
+        </li>
         <li>All bugs were fixed after the models were made, so the models cannot have seen the fixes.</li>
       </ul>
       <h3 className="pt-2 font-semibold">Limits</h3>
       <ul className="max-w-text list-disc space-y-2 pl-5">
         <li>The set is small. The ranges show how far the true share could be from the one that was measured.</li>
         <li>Each method ran once on each bug, and a model can answer differently the next time.</li>
+        <li>
+          Only projects that Provefix can install and test are in the set, so the numbers say nothing about other
+          projects.
+        </li>
+        <li>
+          Provefix also asks a second model, and a refused answer gets more time to think. mini-swe-agent has neither.
+        </li>
         <li>These are small bugs: at most 3 files and 40 changed lines. Larger bugs are harder.</li>
         <li>The models are small open models that fit on a free runner without a graphics card.</li>
       </ul>

@@ -34,6 +34,8 @@ class ModelFailed(Exception):
     def __init__(self, purpose: str, error: AgentRunError) -> None:
         super().__init__(f"{purpose}: {type(error).__name__}: {error}")
         self.reason, self.detail = StopReason.RUN_FAILED, "The AI model did not give a usable answer."
+        self.no_answer = isinstance(error, UnexpectedModelBehavior)
+        """Whether the model answered, but with nothing usable. Then what was tried before still counts."""
         if isinstance(error, ModelHTTPError):
             self.detail = f"The AI provider answered with error {error.status_code}."
             if error.status_code in {402, 429}:
@@ -117,9 +119,10 @@ class Brain:
         except AgentRunError as error:
             self.budget.add(usage)
             self.budget.check()
-            if attempt == 1 and isinstance(error, UnexpectedModelBehavior):
+            failed = ModelFailed(purpose, error)
+            if attempt == 1 and failed.no_answer:
                 return self.ask(purpose, role, question, answer, attempt + 1)
-            raise ModelFailed(purpose, error) from error
+            raise failed from error
         self.budget.add(usage)
         self.calls.append(
             ModelCall(

@@ -11,6 +11,7 @@ export type Method = {
   fixed: Share;
   stopped: number;
   reproduced: number;
+  harmed: number;
   right_stops: Share;
   median_requests: number;
   median_input_tokens: number;

@@ -73,6 +73,11 @@ export function RunView({ run }: { run: PublicRun }) {
           {!proven && record.help_wanted && (
             <p className="mt-2 max-w-text break-words">What would help: {record.help_wanted}</p>
           )}
+          {proven && !pullRequest && (
+            <p className="mt-2 max-w-text">
+              GitHub did not let Provefix open the pull request. The comment on the issue says what to do.
+            </p>
+          )}
         </div>
         <ProofLine stations={stations(run)} />
         <p className="flex flex-wrap items-center gap-x-6 gap-y-3">

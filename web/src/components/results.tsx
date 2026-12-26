@@ -246,7 +246,10 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
           "Without the proof rule" is the same run, but its last fix counts even when it was not proven. When there was
           no fix, it takes the one from the plain prompt.
         </li>
-        <li>All bugs were fixed after the models were made, so the models cannot have seen the fixes.</li>
+        <li>
+          Every fix was merged after both models were published, so the models cannot have learned it. The oldest one is
+          from 3 April 2026.
+        </li>
       </ul>
       <h3 className="pt-2 font-semibold">Limits</h3>
       <ul className="max-w-text list-disc space-y-2 pl-5">

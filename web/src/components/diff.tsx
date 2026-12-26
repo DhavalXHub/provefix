@@ -2,7 +2,7 @@ import type { FileDiff } from "@/lib/diff";
 import { cn } from "@/lib/utils";
 
 const SIGN = { added: "+", removed: "-", same: " ", gap: "" };
-const SPOKEN = { added: "Added: ", removed: "Removed: ", same: "", gap: "" };
+const SPOKEN = { added: "Added", removed: "Removed", same: "", gap: "" };
 
 /** A diff that also works on a phone and with a screen reader: long lines wrap, and each change has a sign and a word. */
 export function Diff({ file }: { file: FileDiff }) {
@@ -22,7 +22,7 @@ export function Diff({ file }: { file: FileDiff }) {
         <thead className="sr-only">
           <tr>
             <th scope="col">Line</th>
-            <th scope="col" aria-hidden />
+            <th scope="col">Change</th>
             <th scope="col">Code</th>
           </tr>
         </thead>
@@ -35,11 +35,11 @@ export function Diff({ file }: { file: FileDiff }) {
               <td className="pr-2 text-right align-top text-muted-foreground select-none">
                 {line.kind === "gap" ? "…" : (line.new ?? line.old)}
               </td>
-              <td aria-hidden className="text-center align-top font-bold select-none">
-                {SIGN[line.kind]}
+              <td className="text-center align-top font-bold select-none">
+                <span aria-hidden>{SIGN[line.kind]}</span>
+                <span className="sr-only">{SPOKEN[line.kind]}</span>
               </td>
               <td className="pr-3 align-top break-words whitespace-pre-wrap">
-                <span className="sr-only">{SPOKEN[line.kind]}</span>
                 {line.text || " "}
               </td>
             </tr>

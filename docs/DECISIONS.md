@@ -28,6 +28,12 @@ Newest last. Each line says what was decided and why.
 - **impeccable runs only in CI.** The npm package downloads a program and starts it. The download is checked against a checksum, but it still runs somebody else's binary, so it runs on GitHub and not on the laptop. Version 4.13.21 was read first.
 - **Slow projects are left out of the benchmark.** A candidate is ruled out when its tests take four minutes or more, because Provefix runs them at least five times.
 
+- **Fixed rules, measured on real fixes.** A rule that refuses special cases also refuses right fixes, so it was tried on 125 fixes by maintainers, from candidates outside of the main set. The first version refused 34 of them, the present one 5. Those five do what the rules forbid on purpose: hide an error, look at `sys.modules`, or change a protected folder. The issue filter was tried on 337 real reports from the same candidates: 9 refused before, 3 now.
+- **The second model sees the whole function.** In the first trial, a proven fix for a planted bug kept the promise of the issue and broke one in the docstring. The second model had asked the right question, but nobody could answer it without the docstring. A case that a test has confirmed now binds every later fix.
+- **Empty lines do not count when a patch is placed.** Models often write one empty line where the file has two. Three right fixes were refused for that in one run.
+- **The linter sorts the imports of a fix**, in a file that it had no complaints about before. The repository's own rule stays, and an attempt is not lost over the order of two lines.
+- **Endless answers.** When a later attempt thinks without an end, it is asked again with less thinking. When a first attempt gives no usable answer, it is asked again with more.
+
 ### Speed of open models on a free runner
 
 One question with about 2,400 tokens of code, answered with one edit. Measured on 26 December 2026 (UTC) with llama.cpp b13723. All of them made a correct edit, except Qwen2.5-Coder-7B, whose tool call was not valid.

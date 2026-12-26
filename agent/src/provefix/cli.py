@@ -69,7 +69,7 @@ def work(args: argparse.Namespace) -> None:
         brain = Brain(lambda role: openai_compatible(names[role], base_url, key), Budget(), native_schema=False)
     else:
         local.download()
-        brain = Brain(local.model_for, Budget())
+        brain = Brain(local.model_for, Budget(), harder=local.harder)
     record = new_record(args.id, issue, {str(role): name for role, name in names.items()})
     sandbox = Sandbox()
     sandbox.prepare()

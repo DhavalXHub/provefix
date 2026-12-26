@@ -26,6 +26,7 @@ from provefix.prove import (
     tidy,
     why_not_a_reproduction,
 )
+from provefix.questions import Attempt
 from provefix.safety import unsafe_requests
 from provefix.sandbox import Limits, Runner
 from provefix.types import CommandResult, Issue, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
@@ -69,7 +70,13 @@ class Case:
 
 
 class TestIsWrong(Exception):
-    """The writer says that the test contradicts the issue, after it failed to make the test pass."""
+    """The writer says that the test contradicts the issue."""
+
+    __test__ = False
+
+    def __init__(self, attempt: Attempt) -> None:
+        super().__init__(attempt.why)
+        self.attempt = attempt
 
 
 @dataclass
@@ -118,13 +125,13 @@ class Run:
         try:
             self._solve(case, [])
         except TestIsWrong as wrong:
-            self._solve(case, [f"this test was wrong: {wrong}"], last_test=True)
+            self._solve(case, [wrong.attempt], last_test=True)
 
-    def _solve(self, case: Case, refused_tests: list[str], last_test: bool = False) -> None:
+    def _solve(self, case: Case, refused_tests: list[Attempt], last_test: bool = False) -> None:
         with self._step("Write a test that fails") as note:
             test = self._reproduce(case, refused_tests)
             note(f"{test.path} fails {REPEATS} times out of {REPEATS}: {_first_line(test.output)}")
-        refused: list[str] = []
+        refused: list[Attempt] = []
         while True:
             with self._step("Fix the cause") as note:
                 fix, proof = self._fix(case, test, refused, last_test)
@@ -178,7 +185,7 @@ class Run:
         close = [candidate for candidate in found if candidate.score >= found[0].score / 2]
         return context(close, files)
 
-    def _reproduce(self, case: Case, refused: list[str]) -> Reproduction:
+    def _reproduce(self, case: Case, refused: list[Attempt]) -> Reproduction:
         path = case.project.new_test.format(number=self.issue.number)
         named = NAMED_ERROR.search(f"{self.issue.title}\n{self.issue.body}")
         for attempt in range(1, ATTEMPTS + 1):
@@ -186,7 +193,7 @@ class Run:
             answer = self.brain.ask("write a failing test", "writer", question, questions.TestFile, attempt)
             test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
             if path in case.files or not test.strip() or not parses(path, test):
-                refused.append("the test file was empty or had a syntax error")
+                refused.append(Attempt(answer.code, "The file was empty or had a syntax error."))
                 continue
             runs = [run_tests(self.runner, case.project, {path: test}, path) for _ in range(REPEATS)]
             self.commands += [run.command for run in runs]
@@ -205,10 +212,10 @@ class Run:
                     self._stop_if_documented(case.code)
                     return Reproduction(path, test, runs)
                 problem = f"a second model says that it does not check what the issue describes: {judged.reason}"
-            refused.append(problem)
+            refused.append(Attempt(test, problem))
         raise Stopped(
             StopReason.COULD_NOT_REPRODUCE,
-            f"I wrote {ATTEMPTS} tests, and none of them shows the bug. The last one: {_first_line(refused[-1])}",
+            f"I wrote {ATTEMPTS} tests, and none of them shows the bug. The last one: {_first_line(refused[-1].why)}",
             "A short example that shows the wrong result, and the version that you use, would help.",
         )
 
@@ -223,7 +230,9 @@ class Run:
             StopReason.NOT_A_BUG, f'The code does what its documentation says: "{" ".join(found.sentence.split())}"'
         )
 
-    def _fix(self, case: Case, test: Reproduction, refused: list[str], last_test: bool) -> tuple[dict[str, str], Proof]:
+    def _fix(
+        self, case: Case, test: Reproduction, refused: list[Attempt], last_test: bool
+    ) -> tuple[dict[str, str], Proof]:
         reason = StopReason.NO_VALID_FIX
         doubt = ""
         while len(refused) < ATTEMPTS:
@@ -235,15 +244,18 @@ class Run:
             tried = "\n".join(edit.patch[:1500] for edit in answer.edits)
             if doubt and not answer.edits:
                 break
+            if any(tried == attempt.answer for attempt in refused):
+                refused.append(Attempt(tried, f"This is the same patch as before. {refused[-1].why}"))
+                continue
             try:
                 fix = apply(answer.edits, case.files, case.paths)
             except BadEdit as error:
-                refused.append(f"{error}. You wrote:\n{tried}")
+                refused.append(Attempt(tried, f"{error}."))
                 continue
             change = patch.check(diff(case.files, {**fix, **test.files}))
             problems = rules.broken_rules(change, test.path, test.code)
             if problems:
-                refused.append(f"{problems[0]}. You wrote:\n{tried}")
+                refused.append(Attempt(tried, f"{problems[0]}."))
                 continue
             proof = prove(self.runner, case.project, case.base, test.runs, fix, test.files)
             self.commands += [run.command for run in proof.after]
@@ -251,16 +263,16 @@ class Run:
                 self.record.change = f"{answer.cause.rstrip('.')}. {answer.change.rstrip('.')}."
                 return fix, proof
             reason = StopReason.BROKE_OTHER_TESTS if proof.broken else StopReason.NO_VALID_FIX
-            refused.append(f"{_why_refused(proof)}. You wrote:\n{tried}")
+            refused.append(Attempt(tried, _why_refused(proof)))
         if doubt and not last_test:
-            raise TestIsWrong(doubt)
-        last = refused[-1] if refused else f"the test may contradict the issue: {doubt}"
+            raise TestIsWrong(Attempt(test.code, f"The test is wrong: {doubt}"))
+        last = refused[-1].why if refused else f"The test may contradict the issue: {doubt}"
         raise Stopped(
             reason,
             f"I tried {_count(len(refused), 'fix', 'fixes')}, and none held. The last problem: {_first_line(last)}",
         )
 
-    def _challenge(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[str, str]:
+    def _challenge(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[str, Attempt | None]:
         """Let a different model attack the patch. Return a summary, and a mistake that a test has confirmed."""
         patch_text = diff(case.files, fix)
         found = self.brain.ask(
@@ -290,12 +302,15 @@ class Run:
                 if judged.agrees:
                     return (
                         f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
-                        f"it is still wrong in another case: {_first_line(real[0].message)}. This must pass too:\n{answer.code}",
+                        Attempt(
+                            patch_text,
+                            f"It is still wrong in another case: {_first_line(real[0].message)}. This must pass too:\n{answer.code}",
+                        ),
                     )
         return (
             f"A second model raised {_count(len(found.concerns), 'concern')}. "
             f"{checked} could be tested, and none showed a mistake.",
-            "",
+            None,
         )
 
     def _keep(self, test: Reproduction, fix: Mapping[str, str], proof: Proof, files: Mapping[str, str]) -> None:
@@ -358,13 +373,13 @@ def _quoted(sentence: str, code: str) -> bool:
 
 def _why_refused(proof: Proof) -> str:
     if proof.broken:
-        return f"it broke tests that passed before: {proof.broken_output or ', '.join(proof.broken[:3])}"
+        return f"It broke tests that passed before: {proof.broken_output or ', '.join(proof.broken[:3])}"
     failed = failures(proof.after)
     if failed:
-        return f"the new test still fails: {_first_line(failed[0].message)}"
+        return f"The new test still fails: {_first_line(failed[0].message)}"
     if proof.findings:
-        return f"the repository's own checks complain: {'; '.join(proof.findings[:3])}"
-    return "the new test gave no result"
+        return f"The repository's own checks complain: {'; '.join(proof.findings[:3])}"
+    return "The new test gave no result."
 
 
 def _count(number: int, one: str, many: str = "") -> str:

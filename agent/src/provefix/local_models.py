@@ -30,13 +30,15 @@ class LocalModel:
     name: str
     file: Download
     template: dict[str, object]
+    harder: dict[str, object]
+    """The template settings for later attempts."""
 
 
 def catalogue() -> tuple[Download, dict[str, LocalModel]]:
     """Return the pinned llama.cpp build and the pinned models."""
     content = json.loads(files("provefix").joinpath("local-models.json").read_text(encoding="utf-8"))
     models = {
-        name: LocalModel(name, Download(item["url"], item["sha256"]), item["template"])
+        name: LocalModel(name, Download(item["url"], item["sha256"]), item["template"], item.get("harder", {}))
         for name, item in content["models"].items()
     }
     return Download(**content["server"]), models
@@ -72,6 +74,10 @@ class LocalModels:
             self.stop()
             self._start(name)
         return openai_compatible(name, f"http://127.0.0.1:{PORT}/v1", "local")
+
+    def harder(self, role: Role) -> dict[str, object]:
+        template = catalogue()[1][self.names[role]].harder
+        return {"chat_template_kwargs": template} if template else {}
 
     def stop(self) -> None:
         if self._process:

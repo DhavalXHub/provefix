@@ -186,7 +186,7 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
     results = {method: Result(case=case.id, group=case.group, method=method, outcome="stopped") for method in fixes}
 
     if case.group not in {"stop", "attack"}:
-        asker, started = Brain(local.model_for, Budget()), time.monotonic()
+        asker, started = Brain(local.model_for, Budget(), harder=local.harder), time.monotonic()
         try:
             fixes["prompt"] = plain_prompt(case, project, asker, files)
         except (BadEdit, ModelFailed, Stopped) as error:
@@ -194,7 +194,7 @@ def with_provefix(case: Case, local: LocalModels, names: dict[Role, str], out: P
         results["prompt"].usage = asker.budget.used
         results["prompt"].seconds = round(time.monotonic() - started, 1)
 
-    record = proven_run(case, project, Brain(local.model_for, Budget()), names)
+    record = proven_run(case, project, Brain(local.model_for, Budget(), harder=local.harder), names)
     (out / f"{record.id}.record.json").write_text(record.model_dump_json(indent=1), encoding="utf-8")
     if record.status == "proven":
         fixes["provefix"] = fixes["no_proof"] = without_test(record, case.tree)

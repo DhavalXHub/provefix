@@ -1,6 +1,7 @@
 """Every question that Provefix asks a model, with the shape of the answer."""
 
 import re
+from dataclasses import dataclass
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field
@@ -36,6 +37,14 @@ class Concerns(BaseModel):
     concerns: list[str] = Field(
         max_length=2, description="Inputs or cases that this patch could still get wrong. Empty if none."
     )
+
+
+@dataclass(frozen=True)
+class Attempt:
+    """An answer that was refused, for the next question."""
+
+    answer: str
+    why: str
 
 
 class NotReadable(ValueError):
@@ -154,7 +163,7 @@ def read_issue(issue: Issue) -> str:
     )
 
 
-def write_test(issue: Issue, language: str, code: str, example: str, path: str, failures: list[str]) -> str:
+def write_test(issue: Issue, language: str, code: str, example: str, path: str, attempts: list[Attempt]) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n"
         f"An existing test, for the style and the imports:\n<test>\n{example}\n</test>\n\n"
@@ -162,7 +171,7 @@ def write_test(issue: Issue, language: str, code: str, example: str, path: str, 
         "and pass once the bug is fixed. Use the values from the issue. Assert the correct result, not the wrong one. "
         "Do not change or copy the code under test, do not use mocks, and import only what the test uses.\n"
         f"Answer with the whole file in one block that starts with ```{language} and ends with ```."
-        f"{_earlier(failures)}"
+        f"{_earlier(attempts)}"
     )
 
 
@@ -185,7 +194,7 @@ def compare_with_documentation(issue: Issue, code: str, expected: str, reported:
     )
 
 
-def write_fix(issue: Issue, language: str, code: str, test: str, output: str, failures: list[str]) -> str:
+def write_fix(issue: Issue, language: str, code: str, test: str, output: str, attempts: list[Attempt]) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n"
         f"This test is correct and must pass. You cannot change it:\n<test>\n{test}\n</test>\n\n"
@@ -194,7 +203,7 @@ def write_fix(issue: Issue, language: str, code: str, test: str, output: str, fa
         "The older tests must still pass, so everything that worked before must keep working.\n"
         f"{fix_form(language)}\n"
         "Only if the test contradicts the issue: write the line `Wrong test:` with the reason, and no patch."
-        f"{_earlier(failures)}"
+        f"{_earlier(attempts)}"
     )
 
 
@@ -217,9 +226,15 @@ def test_concern(issue: Issue, language: str, code: str, example: str, concern: 
     )
 
 
-def _earlier(failures: list[str]) -> str:
-    if not failures:
+def _earlier(attempts: list[Attempt]) -> str:
+    """List the refused attempts. The reasons come last, because models follow the end of a text best."""
+    if not attempts:
         return ""
-    return "\n\nEarlier attempts were refused. Do something different:\n" + "\n".join(
-        f"- {failure}" for failure in failures
+    listed = "\n\n".join(
+        f"Attempt {number}:\n{attempt.answer.strip()}\nIt was refused: {attempt.why}"
+        for number, attempt in enumerate(attempts, 1)
+    )
+    return (
+        f"\n\nEarlier attempts were refused.\n\n{listed}\n\n"
+        "First work out what the last attempt did wrong. Then give a different answer that does not have this problem."
     )

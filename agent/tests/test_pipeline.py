@@ -96,8 +96,16 @@ def test_a_second_attempt_sees_why_the_first_one_failed(tmp_path: Path) -> None:
     wrong = a_fix(NO_EFFECT)
     script = Script([BUG, a_test(), AGREES, SILENT, wrong, a_fix(), NO_CONCERNS])
     assert a_run(tmp_path, script).execute().status == "proven"
-    assert "the new test still fails: assert [3, 3, 3] == [4, 3, 3]" in script.asked[5][1]
+    assert "The new test still fails: assert [3, 3, 3] == [4, 3, 3]" in script.asked[5][1]
     assert "number + number" in script.asked[5][1]
+
+
+def test_the_same_patch_again_is_refused_without_running_it(tmp_path: Path) -> None:
+    wrong = a_fix(NO_EFFECT)
+    script = Script([BUG, a_test(), AGREES, SILENT, wrong, wrong, a_fix(), NO_CONCERNS])
+    record = a_run(tmp_path, script).execute()
+    assert record.status == "proven"
+    assert "This is the same patch as before. The new test still fails" in script.asked[6][1]
 
 
 def test_a_broken_older_test_tells_the_next_attempt_what_went_wrong(tmp_path: Path) -> None:
@@ -105,7 +113,7 @@ def test_a_broken_older_test_tells_the_next_attempt_what_went_wrong(tmp_path: Pa
     script = Script([BUG, a_test(), AGREES, SILENT, breaks, a_fix(), NO_CONCERNS])
     assert a_run(tmp_path, script).execute().status == "proven"
     assert (
-        "it broke tests that passed before: tests.test_shop::test_even: assert [4, 3, 3] == [3, 3, 3]"
+        "It broke tests that passed before: tests.test_shop::test_even: assert [4, 3, 3] == [3, 3, 3]"
         in script.asked[5][1]
     )
 
@@ -116,7 +124,7 @@ def test_a_wrong_test_is_written_again_once(tmp_path: Path) -> None:
     script = Script([BUG, impossible, AGREES, SILENT, gives_up, a_test(), AGREES, SILENT, a_fix(), NO_CONCERNS])
     record = a_run(tmp_path / "a", script).execute()
     assert record.status == "proven" and "[4, 3, 3]" in record.patch
-    assert "this test was wrong: Nine, nine and nine" in script.asked[5][1]
+    assert "The test is wrong: Nine, nine and nine" in script.asked[5][1]
 
     script = Script([BUG, impossible, AGREES, SILENT, gives_up, impossible, AGREES, SILENT, gives_up])
     assert a_run(tmp_path / "b", script).execute().stop_reason is StopReason.NO_VALID_FIX
@@ -157,7 +165,7 @@ def test_a_concern_that_a_test_confirms_sends_the_fix_back(tmp_path: Path) -> No
     script = Script([BUG, a_test(), AGREES, SILENT, *attack, a_fix(), NO_CONCERNS])
     record = a_run(tmp_path / "a", script).execute()
     assert record.status == "proven" and "divmod" in record.patch
-    assert "it is still wrong in another case: assert [5, 3, 3] == [4, 4, 3]" in script.asked[8][1]
+    assert "It is still wrong in another case: assert [5, 3, 3] == [4, 4, 3]" in script.asked[8][1]
 
     record = a_run(tmp_path / "b", Script([BUG, a_test(), AGREES, SILENT, *attack * 3])).execute()
     assert record.stop_reason is StopReason.NO_VALID_FIX

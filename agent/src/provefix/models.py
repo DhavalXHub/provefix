@@ -68,6 +68,8 @@ class Brain:
     budget: Budget
     calls: list[ModelCall] = field(default_factory=list)
     native_schema: bool = True
+    harder: Callable[[Role], dict[str, object]] = lambda _role: {}
+    """Extra request settings for later attempts, such as more thinking."""
     max_answer_tokens: int = 2500
 
     def _shape[T: BaseModel](self, answer: type[T]) -> OutputSpec[T]:
@@ -88,6 +90,9 @@ class Brain:
         settings = ModelSettings(
             temperature=0.2 + 0.3 * (attempt - 1), max_tokens=self.max_answer_tokens, timeout=max(self.budget.left(), 1)
         )
+        if attempt > 1:
+            settings["max_tokens"] = 2 * self.max_answer_tokens
+            settings["extra_body"] = self.harder(role)
         started = time.monotonic()
         try:
             result = agent.run_sync(question, model_settings=settings)

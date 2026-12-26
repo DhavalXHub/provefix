@@ -1,0 +1,86 @@
+# Runbook
+
+What to do when something is wrong, or when something must change. Each step says when it was last tried.
+
+## Where things are
+
+| Part | Where | Look here first |
+|---|---|---|
+| Website | GitHub Pages, from the workflow "Website" | `gh run list --workflow pages.yml` |
+| Run records | Branch `provefix-runs` of the repository that was fixed | `index.json` on that branch |
+| Agent | Workflow "Provefix" in the repository with the issue | The log of the job "Write a test and a fix" |
+| Gateway | Not deployed, see [BLOCKED.md](BLOCKED.md) | |
+
+## Stop Provefix at once
+
+- **One run:** open the run under Actions and choose "Cancel workflow". Nothing is published, because the job that publishes is the last one.
+- **All new runs in a repository:** `gh workflow disable provefix.yml -R <owner>/<repository>`. `gh workflow enable` brings it back.
+- **Everywhere:** every repository uses `fix.yml@main`, so a commit that removes that file stops all of them.
+
+## The website is broken
+
+Put the version before back. This took 48 seconds on 27 December 2026, and the way forward took the same.
+
+```powershell
+gh run list -R DhavalXHub/provefix --workflow pages.yml --limit 5
+```
+
+```powershell
+gh run rerun <id of the last good run> -R DhavalXHub/provefix
+```
+
+Then revert the bad commit, so that the next push does not bring it back:
+
+```powershell
+git revert <commit>
+```
+
+## The run records are damaged
+
+Each run is one commit on `provefix-runs`, so a damaged file comes back with a revert. Tried on a copy on 27 December 2026: a deleted index and a deleted record came back without a difference.
+
+```powershell
+git clone --branch provefix-runs https://github.com/DhavalXHub/provefix-playground restore
+```
+
+```powershell
+git -C restore revert --no-edit <the commit that did the damage>
+```
+
+```powershell
+git -C restore push
+```
+
+If only `index.json` is gone, the next run writes a new one, but that one starts with a single entry. Revert instead.
+
+## A run ends with "Something in Provefix itself broke"
+
+1. Open the workflow run from the run's page.
+2. Read the end of the log of "Write a test and a fix".
+3. Repeat the run from its record. The models are not asked again, and the tests really run. It takes about two minutes:
+
+```powershell
+gh workflow run replay.yml -R DhavalXHub/provefix -f run=<number of the workflow run>
+```
+
+A replay needs the version of the agent that made the record. After a change to a question it stops with "the question is not the recorded one", which is right.
+
+## A model must change
+
+`agent/src/provefix/local-models.json` holds the address and the checksum of each model file. Change both together: a file with another checksum is refused. The defaults for the two roles are in `.github/workflows/fix.yml`. Run the tuning set again before the change reaches `main`:
+
+```powershell
+gh workflow run bench.yml -f cases="planted:split-evenly planted:weekend-start" -f writer=<name>
+```
+
+## A dependency has a security problem
+
+Dependabot opens a pull request, and the workflow "Security" turns red. Merge the update when CI is green. If there is no fixed version, note it in [SECURITY_REVIEW.md](SECURITY_REVIEW.md) with the reason why it can wait, or remove the package.
+
+## A secret was committed
+
+There is no secret in this project today. If one is ever added and leaks: revoke it at the provider first, then remove it from the code. Removing it from the git history does not help, because copies exist.
+
+## Deploy the gateway
+
+This has never been done, because no Cloudflare account is connected. The commands and their order are in [BLOCKED.md](BLOCKED.md). It must stay on the free Workers plan. To switch off all AI calls, set `AI_ENABLED` to `"false"` in `worker/wrangler.jsonc` and deploy again.

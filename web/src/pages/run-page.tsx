@@ -62,7 +62,7 @@ export function RunView({ run }: { run: PublicRun }) {
             </a>
             {", "}
             {day(record.started_at)}
-            {run.planted && ". This bug was planted on purpose to test Provefix."}
+            {run.planted && ". This issue was written to test Provefix."}
           </p>
           <h1 className="text-2xl break-words sm:text-3xl">{record.issue.title}</h1>
         </div>

@@ -1,0 +1,48 @@
+name: Replay a run
+
+# Repeats a finished run of the playground from its record. The models are not asked again, and the tests really run.
+# It needs the version of the agent that made the record, because every question must be the recorded one.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: The number of the workflow run in provefix-playground
+        required: true
+      folder:
+        description: The folder of the project, when it is not the whole repository
+
+permissions: {}
+
+jobs:
+  replay:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    env:
+      PLAYGROUND: DhavalXHub/provefix-playground
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/agent
+        with:
+          sandbox: "true"
+      - id: record
+        run: |
+          gh run download "$RUN" --repo "$PLAYGROUND" --name record --dir "$RUNNER_TEMP/record"
+          echo "base=$(jq -r .issue.base_sha "$RUNNER_TEMP/record/record.json")" >> "$GITHUB_OUTPUT"
+        env:
+          RUN: ${{ inputs.run }}
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ env.PLAYGROUND }}
+          ref: ${{ steps.record.outputs.base }}
+          path: repository
+          fetch-depth: 50
+          persist-credentials: false
+      - run: provefix replay --record "$RUNNER_TEMP/record/record.json" --tree repository --folder "$FOLDER"
+        env:
+          FOLDER: ${{ inputs.folder }}

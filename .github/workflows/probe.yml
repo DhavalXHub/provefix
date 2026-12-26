@@ -6,6 +6,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: probe
+  cancel-in-progress: false
+
 jobs:
   sandbox:
     runs-on: ubuntu-26.04

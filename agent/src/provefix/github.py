@@ -15,9 +15,15 @@ class GitHub:
     _http: httpx.Client = field(init=False)
 
     def __post_init__(self) -> None:
-        headers = {"Authorization": f"Bearer {self.token}", "Accept": "application/vnd.github+json", "User-Agent": USER_AGENT}
+        headers = {
+            "Authorization": f"Bearer {self.token}",
+            "Accept": "application/vnd.github+json",
+            "User-Agent": USER_AGENT,
+        }
         headers["X-GitHub-Api-Version"] = "2022-11-28"
-        self._http = httpx.Client(base_url=f"https://api.github.com/repos/{self.repository}", headers=headers, timeout=30)
+        self._http = httpx.Client(
+            base_url=f"https://api.github.com/repos/{self.repository}", headers=headers, timeout=30
+        )
 
     def may_write(self, login: str) -> bool:
         """Return whether a person can push to the repository."""
@@ -38,5 +44,7 @@ class GitHub:
 
     def _read(self, answer: httpx.Response) -> Any:
         if answer.is_error:
-            raise RuntimeError(f"GitHub refused {answer.request.method} {answer.request.url.path}: {answer.status_code} {answer.text[:300]}")
+            raise RuntimeError(
+                f"GitHub refused {answer.request.method} {answer.request.url.path}: {answer.status_code} {answer.text[:300]}"
+            )
         return answer.json()

@@ -1,0 +1,28 @@
+name: Install the Provefix agent
+description: Installs the agent, and the tools that the sandbox may use when it is needed.
+inputs:
+  sandbox:
+    description: Also prepare the read-only tools for the sandbox
+    default: "false"
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      with:
+        version: 0.14.0
+        enable-cache: false
+    - name: Install the agent
+      shell: bash
+      run: |
+        agent=$(realpath "$GITHUB_ACTION_PATH/../../../agent")
+        uv sync --quiet --frozen --no-dev --python 3.12 --project "$agent"
+        sudo ln -sf "$agent/.venv/bin/provefix" /usr/local/bin/provefix
+    - name: Install the tools for the sandbox
+      if: inputs.sandbox == 'true'
+      shell: bash
+      run: |
+        sudo install -d -o "$USER" /opt/provefix /opt/provefix/bin
+        uv python install --quiet --no-bin --install-dir /opt/provefix/python 3.9 3.10 3.11 3.12 3.13
+        cp "$(command -v uv)" /opt/provefix/bin/uv
+        sudo chown -R root:root /opt/provefix
+        sudo chmod -R go-w /opt/provefix

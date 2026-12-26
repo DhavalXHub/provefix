@@ -136,7 +136,7 @@ def _with_limits(limits: Limits) -> list[str]:
 
 def _bubblewrap(work: Path, install: bool) -> list[str]:
     environment = {
-        "PATH": f"/env/bin:{TOOLS}/bin:/usr/bin:/bin",
+        "PATH": f"/env/bin:{TOOLS}/bin:/usr/local/bin:/usr/bin:/bin",
         "HOME": "/tmp",  # noqa: S108
         "LANG": "C.UTF-8",
         "TZ": "UTC",

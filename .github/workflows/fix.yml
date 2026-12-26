@@ -1,0 +1,159 @@
+name: Provefix
+
+# Call this workflow from your own repository when an issue is labelled. See the Set up page.
+on:
+  workflow_call:
+    inputs:
+      writer:
+        description: The model that writes the test and the fix
+        type: string
+        default: gpt-oss-20b
+      checker:
+        description: A different model that checks them
+        type: string
+        default: qwen3.5-9b
+      model_base_url:
+        description: The address of an OpenAI-compatible provider. Leave empty to run open models on the runner.
+        type: string
+        default: ""
+      site:
+        description: The website that shows the run
+        type: string
+        default: https://dhavalxhub.github.io/provefix
+    secrets:
+      model_api_key:
+        description: The key for model_base_url
+        required: false
+
+permissions: {}
+
+concurrency:
+  group: provefix-${{ github.event.issue.number }}-${{ github.event.label.name }}
+  cancel-in-progress: false
+
+env:
+  RUN_ID: ${{ github.event.repository.name }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+jobs:
+  intake:
+    name: Check who asked
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: read
+    outputs:
+      accepted: ${{ steps.intake.outputs.accepted }}
+      base: ${{ github.sha }}
+    steps:
+      - uses: $/.github/actions/agent
+      - id: intake
+        run: provefix intake --out out
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.intake.outputs.accepted == 'true'
+        with:
+          name: issue
+          path: out/issue.json
+          retention-days: 90
+
+  work:
+    name: Write a test and a fix
+    needs: intake
+    if: needs.intake.outputs.accepted == 'true'
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.intake.outputs.base }}
+          path: repository
+          fetch-depth: 50
+          persist-credentials: false
+      - uses: $/.github/actions/agent
+        with:
+          sandbox: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: issue
+          path: in/issue
+      - run: >-
+          provefix work --id "$RUN_ID" --issue in/issue/issue.json --tree repository --out out
+          --models "$RUNNER_TEMP/models" --writer "$WRITER" --checker "$CHECKER"
+        env:
+          WRITER: ${{ inputs.writer }}
+          CHECKER: ${{ inputs.checker }}
+          PROVEFIX_MODEL_BASE_URL: ${{ inputs.model_base_url }}
+          PROVEFIX_MODEL_API_KEY: ${{ secrets.model_api_key }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: record
+          path: out/record.json
+          retention-days: 90
+
+  verify:
+    name: Repeat the proof on a fresh machine
+    needs: [intake, work]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.intake.outputs.base }}
+          path: repository
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: $/.github/actions/agent
+        with:
+          sandbox: "true"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: record
+          path: in/record
+      - run: provefix verify --record in/record/record.json --tree repository --out out
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: second
+          path: out/second.json
+          retention-days: 90
+          if-no-files-found: ignore
+
+  publish:
+    name: Open a pull request or explain
+    needs: [intake, work, verify]
+    if: always() && needs.intake.outputs.accepted == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      issues: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.intake.outputs.base }}
+          path: repository
+          fetch-depth: 1
+          persist-credentials: false
+      - uses: $/.github/actions/agent
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: issue
+          path: in/issue
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: "{record,second}"
+          path: in
+      - run: >-
+          provefix publish --id "$RUN_ID" --issue in/issue/issue.json --record in/record/record.json
+          --second in/second/second.json --tree repository --out out --site "$SITE" --base "$BASE" --workflow-run "$WORKFLOW_RUN"
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SITE: ${{ inputs.site }}
+          BASE: ${{ github.event.repository.default_branch }}
+          WORKFLOW_RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}

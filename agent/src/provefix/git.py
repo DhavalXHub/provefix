@@ -1,0 +1,40 @@
+"""Git commands on a checkout that Provefix made itself. Hooks are switched off everywhere."""
+
+import base64
+import os
+import subprocess
+from pathlib import Path
+
+SAFE = ["-c", "core.hooksPath=/dev/null", "-c", "core.fsmonitor=false", "-c", "protocol.ext.allow=never"]
+BOT = ["-c", "user.name=provefix[bot]", "-c", "user.email=provefix@users.noreply.github.com"]
+
+
+def git(tree: Path, *args: str, stdin: str | None = None) -> str:
+    done = subprocess.run(  # noqa: S603
+        ["git", *SAFE, *BOT, *args],  # noqa: S607
+        cwd=tree,
+        input=stdin.encode() if stdin is not None else None,
+        capture_output=True,
+        check=False,
+    )
+    if done.returncode != 0:
+        raise RuntimeError(f"git {args[0]} failed: {done.stderr.decode('utf-8', 'replace')[:500]}")
+    return done.stdout.decode("utf-8", "replace")
+
+
+def recent_files(tree: Path, commits: int = 20) -> list[str]:
+    """Return the files that the last commits changed."""
+    names = git(tree, "log", f"-{commits}", "--name-only", "--format=").splitlines()
+    return list(dict.fromkeys(name for name in names if name))
+
+
+def apply_patch(tree: Path, patch: str) -> None:
+    git(tree, "apply", "--whitespace=nowarn", "-", stdin=patch)
+
+
+def sign_in(token: str) -> None:
+    """Let the git commands of this process push to GitHub. The token is never written to a file."""
+    basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+    os.environ["GIT_CONFIG_COUNT"] = "1"
+    os.environ["GIT_CONFIG_KEY_0"] = "http.https://github.com/.extraheader"
+    os.environ["GIT_CONFIG_VALUE_0"] = f"AUTHORIZATION: basic {basic}"

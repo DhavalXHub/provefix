@@ -1,0 +1,173 @@
+"""The commands that the workflow runs. There is one for each job, and one to replay a run."""
+
+import argparse
+import json
+import os
+import shutil
+import sys
+from pathlib import Path
+
+from provefix.code import source_files
+from provefix.git import apply_patch, git, recent_files, sign_in
+from provefix.github import GitHub
+from provefix.local_models import LocalModels
+from provefix.models import Brain, Budget, Role, openai_compatible, recorded
+from provefix.patch import check
+from provefix.pipeline import INSTALL, Run, new_record
+from provefix.project import detect
+from provefix.prove import verify
+from provefix.publish import decide, publish, save_for_website
+from provefix.sandbox import Sandbox
+from provefix.types import Issue, Proof, RunRecord, Stopped, StopReason
+
+LABEL = "provefix"
+
+
+def say(line: str) -> None:
+    sys.stdout.write(f"{line}\n")
+    sys.stdout.flush()
+
+
+def intake(args: argparse.Namespace) -> None:
+    """Accept a run only when a person with write access added the label. Uses the issue text from the event itself."""
+    event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_text(encoding="utf-8"))
+    repository = event["repository"]["full_name"]
+    person = event["sender"]["login"]
+    refusal = ""
+    if event.get("action") != "labeled" or event["label"]["name"] != LABEL:
+        refusal = "This is not a new provefix label."
+    elif "pull_request" in event["issue"]:
+        refusal = "The label is on a pull request, not on an issue."
+    elif not GitHub(repository, os.environ["GITHUB_TOKEN"]).may_write(person):
+        refusal = f"{person} cannot write to this repository, so the label does not start a run."
+    with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
+        output.write(f"accepted={'false' if refusal else 'true'}\n")
+    if refusal:
+        say(refusal)
+        return
+    issue = Issue(
+        repository=repository,
+        number=event["issue"]["number"],
+        title=event["issue"]["title"],
+        body=event["issue"]["body"] or "",
+        labels=[label["name"] for label in event["issue"]["labels"]],
+        base_sha=os.environ["GITHUB_SHA"],
+        labelled_by=person,
+    )
+    _write(args.out / "issue.json", issue.model_dump_json(indent=1))
+    say(f"Accepted issue {issue.number} from {person}.")
+
+
+def work(args: argparse.Namespace) -> None:
+    issue = Issue.model_validate_json(args.issue.read_text(encoding="utf-8"))
+    names: dict[Role, str] = {"writer": args.writer, "checker": args.checker}
+    if names["writer"] == names["checker"]:
+        raise SystemExit("The model that checks a fix must be different from the one that wrote it.")
+    local = LocalModels(args.models, names)
+    base_url, key = os.environ.get("PROVEFIX_MODEL_BASE_URL", ""), os.environ.pop("PROVEFIX_MODEL_API_KEY", "")
+    if key and base_url:
+        brain = Brain(lambda role: openai_compatible(names[role], base_url, key), Budget(), native_schema=False)
+    else:
+        local.download()
+        brain = Brain(local.model_for, Budget())
+    record = new_record(args.id, issue, {str(role): name for role, name in names.items()})
+    sandbox = Sandbox()
+    sandbox.prepare()
+    try:
+        Run(issue, args.tree, sandbox, brain, recent_files(args.tree), record, say).execute()
+    finally:
+        local.stop()
+    _write(args.out / "record.json", record.model_dump_json(indent=1))
+    say(f"Result: {record.status} {record.stop_reason or ''}")
+
+
+def check_again(args: argparse.Namespace) -> None:
+    """Repeat the proof on a fresh machine, with no model and no key."""
+    record = RunRecord.model_validate_json(args.record.read_text(encoding="utf-8"))
+    if record.status != "proven":
+        say("The run stopped, so there is nothing to verify.")
+        return
+    check(record.patch)
+    files = source_files(args.tree)
+    patched = args.out / "patched"
+    shutil.copytree(args.tree, patched, symlinks=True)
+    apply_patch(patched, record.patch)
+    changed = {change.path: (patched / change.path).read_text(encoding="utf-8") for change in check(record.patch)}
+    test = {record.test_path: changed.pop(record.test_path)}
+    project = detect(args.tree, files)
+    sandbox = Sandbox()
+    sandbox.prepare()
+    installed = sandbox.install(args.tree, project.install, INSTALL)
+    if installed.exit_code != 0:
+        raise SystemExit(f"The project could not be installed: {installed.output[-1000:]}")
+    proof = verify(sandbox, project, changed, test)
+    _write(args.out / "second.json", proof.model_dump_json(indent=1))
+    say(
+        f"The second proof is {'complete' if proof.complete else 'NOT complete'}: {proof.still_passing} of {proof.passed_before} tests still pass."
+    )
+
+
+def publish_run(args: argparse.Namespace) -> None:
+    issue = Issue.model_validate_json(args.issue.read_text(encoding="utf-8"))
+    second = Proof.model_validate_json(args.second.read_text(encoding="utf-8")) if args.second.exists() else None
+    if args.record.exists():
+        record = decide(issue, RunRecord.model_validate_json(args.record.read_text(encoding="utf-8")), second)
+    else:
+        record = new_record(args.id, issue, {})
+        record.stop_reason, record.stop_detail = StopReason.BUDGET_USED, "The run ended before it could save a result."
+    if record.id != args.id:
+        raise SystemExit("The run record has the wrong id.")
+    github = GitHub(issue.repository, os.environ["GITHUB_TOKEN"])
+    sign_in(os.environ["GITHUB_TOKEN"])
+    page = f"{args.site.rstrip('/')}/#/runs/{record.id}"
+    run = publish(github, args.tree, record, second, page, args.base, args.workflow_run)
+    save_for_website(git(args.tree, "remote", "get-url", "origin").strip(), args.out, run)
+    say(run.pull_request or run.comment)
+
+
+def replay(args: argparse.Namespace) -> None:
+    """Repeat a run from its record. No model is called. The tests run again in the sandbox."""
+    old = RunRecord.model_validate_json(args.record.read_text(encoding="utf-8"))
+    calls = [call for step in old.steps for call in step.model_calls]
+    record = new_record(old.id, old.issue, old.models)
+    record.replay = True
+    sandbox = Sandbox()
+    sandbox.prepare()
+    Run(old.issue, args.tree, sandbox, Brain(recorded(calls), Budget()), recent_files(args.tree), record, say).execute()
+    if (record.status, record.stop_reason, record.patch) != (old.status, old.stop_reason, old.patch):
+        raise SystemExit("The replay ended differently.")
+    say("The replay ended the same way.")
+
+
+def _write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(prog="provefix", description=__doc__)
+    commands = parser.add_subparsers(required=True)
+    for name, action, options in (
+        ("intake", intake, ("out",)),
+        ("work", work, ("issue", "tree", "out", "models")),
+        ("verify", check_again, ("record", "tree", "out")),
+        ("publish", publish_run, ("issue", "record", "second", "tree", "out")),
+        ("replay", replay, ("record", "tree")),
+    ):
+        command = commands.add_parser(name, help=action.__doc__)
+        command.set_defaults(action=action)
+        for option in options:
+            command.add_argument(f"--{option}", type=Path, required=True)
+        if name in {"work", "publish"}:
+            command.add_argument("--id", required=True)
+        if name == "work":
+            command.add_argument("--writer", default="gpt-oss-20b")
+            command.add_argument("--checker", default="qwen3.5-9b")
+        if name == "publish":
+            for option in ("site", "base", "workflow-run"):
+                command.add_argument(f"--{option}", required=True)
+    args = parser.parse_args()
+    try:
+        args.action(args)
+    except Stopped as stop:
+        raise SystemExit(str(stop)) from stop

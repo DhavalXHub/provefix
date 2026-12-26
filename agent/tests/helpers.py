@@ -8,10 +8,9 @@ import os
 import shutil
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from pydantic import BaseModel
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -69,23 +68,23 @@ class OwnCodeRunner:
         done = subprocess.run(
             [*argv, f"--junitxml={report}", *only], cwd=work, capture_output=True, text=True, timeout=60, env=FAST_START
         )
-        path = work / report
-        text = path.read_text(encoding="utf-8") if path.exists() else ""
-        return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), text
+        written = work / report
+        content = written.read_text(encoding="utf-8") if written.exists() else ""
+        return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), content
 
 
 class Script:
     """Gives hand-written answers in order."""
 
-    def __init__(self, replies: list[dict[str, object] | BaseModel]) -> None:
-        self.replies = replies
+    def __init__(self, replies: Sequence[Mapping[str, object]]) -> None:
+        self.replies = list(replies)
         self.asked: list[tuple[Role, str]] = []
 
     def __call__(self, role: Role) -> Model:
         def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
             self.asked.append((role, str(messages[-1].parts[-1].content)))  # type: ignore[union-attr]
             reply = self.replies.pop(0)
-            text = reply.model_dump_json() if isinstance(reply, BaseModel) else json.dumps(reply)
+            text = json.dumps(reply)
             return ModelResponse(parts=[TextPart(text)])
 
         return FunctionModel(answer, model_name=f"hand-written-{role}")

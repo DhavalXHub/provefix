@@ -81,6 +81,46 @@ Dependabot opens a pull request, and the workflow "Security" turns red. Merge th
 
 There is no secret in this project today. If one is ever added and leaks: revoke it at the provider first, then remove it from the code. Removing it from the git history does not help, because copies exist.
 
-## Deploy the gateway
+## Use another model provider, or replace its key
 
-This has never been done, because no Cloudflare account is connected. The commands and their order are in [BLOCKED.md](BLOCKED.md). It must stay on the free Workers plan. To switch off all AI calls, set `AI_ENABLED` to `"false"` in `worker/wrangler.jsonc` and deploy again.
+The key is a secret of the repository that uses Provefix, never a file. A new value replaces the old one:
+
+```powershell
+gh secret set MODEL_API_KEY -R <owner>/<repository>
+```
+
+`gh` asks for the value, so it does not end up in the history of the shell. The workflow passes it on as `model_api_key`, together with `model_base_url`. Delete the old key at the provider. If the provider refuses a key, the run stops with "The AI provider refused the key."
+
+## Gateway: deploy, back up, restore, switch off
+
+The gateway has never been deployed, because no Cloudflare account is connected. What stands in the way is in [BLOCKED.md](BLOCKED.md). It must stay on the free Workers plan. All commands run in `worker/`.
+
+**Deploy.** Sign in, create the database, put the printed id into `wrangler.jsonc`, then deploy:
+
+```powershell
+npx wrangler login
+```
+
+```powershell
+npx wrangler d1 create provefix
+```
+
+```powershell
+npm run deploy
+```
+
+**Roll back.** `npx wrangler rollback` puts the version before back. Not tried yet.
+
+**Back up and restore.** Tried on 27 December 2026 with two local databases: every row came back. With `--remote` instead of `--local` the same commands work on the real one.
+
+```powershell
+npx wrangler d1 export provefix --remote --output backup.sql
+```
+
+```powershell
+npx wrangler d1 execute provefix --remote --file backup.sql
+```
+
+The backup creates the tables too, so it needs an empty database.
+
+**Switch off all AI calls.** Set `AI_ENABLED` to `"false"` in `worker/wrangler.jsonc` and deploy again. A test checks that no call gets through after that.

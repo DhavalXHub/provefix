@@ -227,7 +227,17 @@ def test_a_run_replays_from_its_record(tmp_path: Path) -> None:
 
 
 def test_a_run_whose_model_failed_replays_too(tmp_path: Path) -> None:
-    replies = [BUG, a_test(), AGREES, SILENT, a_fix(), "no JSON", "no JSON", "no JSON", "no JSON"]
+    replies: list[dict[str, object] | str] = [
+        BUG,
+        a_test(),
+        AGREES,
+        SILENT,
+        a_fix(),
+        "no JSON",
+        "no JSON",
+        "no JSON",
+        "no JSON",
+    ]
     first = a_run(tmp_path / "1", Script(replies)).execute()
     again = a_run(tmp_path / "2", Script([]))
     again.brain.model_for = recorded([call for step in first.steps for call in step.model_calls])

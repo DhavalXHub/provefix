@@ -24,6 +24,8 @@ METHODS = {
     "mini_swe_agent": "mini-swe-agent",
     "prompt": "One plain prompt",
 }
+PARTS = {"tuning": ["planted", "tuning"]}
+"""The tuning set has ten planted bugs and five real ones."""
 RUN_URL = "https://github.com/DhavalXHub/provefix/actions/runs/"
 
 
@@ -149,7 +151,7 @@ def main() -> None:
     parser.add_argument("--checker", default="qwen3.5-9b")
     args = parser.parse_args()
     results = list(read(args.folder))
-    lacking = missing(results, [case for name in args.name.split("+") for case in all_cases(name)])
+    lacking = missing(results, [case for part in PARTS.get(args.name, [args.name]) for case in all_cases(part)])
     if lacking:
         raise SystemExit("These cases have no result. Run them again first:\n" + "\n".join(lacking))
     result = summary(results, args.name, args.run, {"writer": args.writer, "checker": args.checker})

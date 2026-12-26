@@ -10,14 +10,14 @@ import tempfile
 import time
 from pathlib import Path
 
-from bugs import Bug, fetch_files, fetch_tree, load
-
 from provefix.code import source_files
 from provefix.pipeline import INSTALL
 from provefix.project import detect
 from provefix.prove import run_tests
 from provefix.sandbox import Sandbox
 from provefix.types import Outcome, Stopped
+
+from bugs import Bug, fetch_files, fetch_tree, load
 
 
 def check(bug: Bug) -> dict[str, object]:

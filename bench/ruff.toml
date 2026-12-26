@@ -1,0 +1,5 @@
+extend = "../agent/pyproject.toml"
+
+[lint]
+# These are scripts. They print, and they call gh.
+extend-ignore = ["S603", "S607", "T20"]

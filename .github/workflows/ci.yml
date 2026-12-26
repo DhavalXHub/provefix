@@ -84,6 +84,12 @@ jobs:
         with:
           persist-credentials: false
       - run: npx --yes impeccable@4.13.21 detect web/src web/index.html
+      - name: Check the pages of the live site
+        run: |
+          for page in "" results set-up runs/provefix-playground-51998468603-1 runs/provefix-playground-52000282407-1; do
+            echo "== /$page"
+            npx --yes impeccable@4.13.21 detect "https://dhavalxhub.github.io/provefix/#/$page"
+          done
 
   worker:
     runs-on: ubuntu-26.04

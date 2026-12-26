@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       cases:
-        description: Sets (planted, tuning, main, stops, attacks) or single cases, separated by spaces
+        description: Sets (planted, tuning, main, javascript, stops, attacks) or single cases, separated by spaces
         required: true
       method:
         description: provefix or mini

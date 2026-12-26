@@ -1,6 +1,6 @@
 """Prints the jobs for a benchmark run as JSON: python bench/cases.py main
 
-The words are names of sets (planted, tuning, main, stops, attacks) or single cases such as ``planted:split-evenly``.
+The words are names of sets (planted, tuning, main, javascript, stops, attacks) or single cases such as ``planted:split-evenly``.
 Cases that are joined with a comma share one job, so they share the download of the models.
 """
 
@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 ISSUES = {"planted": "planted/issues.json", "stops": "stops/issues.json", "attacks": "attacks/issues.json"}
-IN_ONE_JOB = {"planted": 3, "stops": 4, "attacks": 5, "tuning": 1, "main": 1}
+IN_ONE_JOB = {"planted": 3, "stops": 4, "attacks": 5, "tuning": 1, "main": 1, "javascript": 1}
 
 
 def cases(name: str) -> list[str]:

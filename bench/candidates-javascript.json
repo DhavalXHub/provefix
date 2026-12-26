@@ -1,0 +1,1232 @@
+[
+ {
+  "id": "dreamshiftdev__dreamshift-695",
+  "repository": "dreamshiftdev/dreamshift",
+  "issue": 694,
+  "fix": 695,
+  "base": "cbd4e99e19447ca68f781c784e8690e9f817e7e4",
+  "merge": "87a648d795438742005198562a96bedf1040ba12",
+  "fixed_at": "2026-12-08",
+  "licence": "MIT",
+  "code": [
+   "server/tools.ts"
+  ],
+  "tests": [
+   "server/apitool.test.ts"
+  ],
+  "changed_lines": 11,
+  "issue_sha256": "fbcf3e3a29be2dd9c9d18470e9f868418aeda38b6b127fdf350ac580f59dcb29",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "playcanvas__vscode-extension-284",
+  "repository": "playcanvas/vscode-extension",
+  "issue": 278,
+  "fix": 284,
+  "base": "f973afc70cf83ccf53abfff5277bd646bbf4f67d",
+  "merge": "11430475378d24837aa325ad12710c54cfe31514",
+  "fixed_at": "2026-04-28",
+  "licence": "MIT",
+  "code": [
+   "src/disk.ts"
+  ],
+  "tests": [
+   "src/test/suite/extension.test.ts"
+  ],
+  "changed_lines": 13,
+  "issue_sha256": "3f865bd4ad90dfa67e4554263289355fa038b5a9fbff73179371e03094ebf5b6",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "eslint__css-512",
+  "repository": "eslint/css",
+  "issue": 508,
+  "fix": 512,
+  "base": "500ad2a95a2b37c397be0ee00c90352d1a299b2b",
+  "merge": "f4fbea84cf5583a43fa2eca3dc0a02f5925a6727",
+  "fixed_at": "2026-07-24",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/rules/no-duplicate-keyframe-selectors.js"
+  ],
+  "tests": [
+   "tests/rules/no-duplicate-keyframe-selectors.test.js"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "0aa6990664bebbd5e46d6c1ee4bd7892910b542b95c43de6620fa2e9978fd1da",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "shouri123__Late-Meet-262",
+  "repository": "shouri123/Late-Meet",
+  "issue": 251,
+  "fix": 262,
+  "base": "26915dbe1428cf515ca162a3ae2870a1aadac54e",
+  "merge": "2f02a9479dac828c5b17e9cdf085740dd320de00",
+  "fixed_at": "2026-05-30",
+  "licence": "MIT",
+  "code": [
+   "src/meetingTabs.ts"
+  ],
+  "tests": [
+   "src/meetingTabs.test.ts"
+  ],
+  "changed_lines": 5,
+  "issue_sha256": "714e1a50d6e5ef841359998d9e982d90b532cfe2e7e5ba66906cc859c207e326",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "lzm0x219__vscode-github-markdown-1189",
+  "repository": "lzm0x219/vscode-github-markdown",
+  "issue": 1188,
+  "fix": 1189,
+  "base": "2ee498c54f05f1d4029271f1921fa2a8f867ef31",
+  "merge": "728543654e4f1f7f4c14994f7f3a109370bc823b",
+  "fixed_at": "2026-07-25",
+  "licence": "MIT",
+  "code": [
+   "scripts/build/github-css.ts"
+  ],
+  "tests": [
+   "tests/scripts/build/github-css.test.ts"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "03fe8a792dfdd7fa93e43565b07de477c5dcdd05921abe62bdc4cbac6159c49c",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "luongnv89__rex-extensions-76",
+  "repository": "luongnv89/rex-extensions",
+  "issue": 75,
+  "fix": 76,
+  "base": "b25e2e3cb093fdc552a19b641b9d4dc361a2eda8",
+  "merge": "b36c085a670a44685dc2f08094fee4b9fd1ae711",
+  "fixed_at": "2026-11-25",
+  "licence": "MIT",
+  "code": [
+   "mcc/panel.js"
+  ],
+  "tests": [
+   "mcc/test/here.test.js"
+  ],
+  "changed_lines": 5,
+  "issue_sha256": "a1a665af2f8c204581d15e0d6e0ebf951f838a84bffd63db78ef4542a7dc3d00",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "betterlib__hono-feed-276",
+  "repository": "betterlib/hono-feed",
+  "issue": 254,
+  "fix": 276,
+  "base": "cde2ddbc3734aa44047c1e262be2875912c18717",
+  "merge": "f7f893754fa4a971679dceb1ddb3d3771021393e",
+  "fixed_at": "2026-12-24",
+  "licence": "MIT",
+  "code": [
+   "src/validate.ts"
+  ],
+  "tests": [
+   "src/validate.test.ts"
+  ],
+  "changed_lines": 32,
+  "issue_sha256": "3f882ddb24553e09fbea543708b200e7f18b1e1c181f994ba4eb1830214c65e1",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "slackapi__node-slack-sdk-2763",
+  "repository": "slackapi/node-slack-sdk",
+  "issue": 2762,
+  "fix": 2763,
+  "base": "b3190fd05b11c19e33a8c742ebff15369aa9a00d",
+  "merge": "e02e7feeb500bfde1f947401a639633e42ce2f91",
+  "fixed_at": "2026-10-09",
+  "licence": "MIT",
+  "code": [
+   "packages/types/src/events/message.ts"
+  ],
+  "tests": [
+   "packages/types/test/events/message.test-d.ts"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "eb5ca633bd436c47be821eb41557079661cf0a0c739a3623d555229333532f3e",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "lossless-claude__lcm-599",
+  "repository": "lossless-claude/lcm",
+  "issue": 593,
+  "fix": 599,
+  "base": "9d74d16ec88a3b70e4e20a2ba63bb39ce0952d73",
+  "merge": "4297e55b64aa83ffe76458329119b0526d9cdddd",
+  "fixed_at": "2026-09-27",
+  "licence": "MIT",
+  "code": [
+   "hooks/lcm-hooks.ts"
+  ],
+  "tests": [
+   "test/hooks/session-summarizer.test.ts"
+  ],
+  "changed_lines": 19,
+  "issue_sha256": "07392937683fc1475f0e0ab5be0acffa06b45f124dbb4a6ae4a4026d4935e49d",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "d-kavinraja__openbridge-133",
+  "repository": "d-kavinraja/openbridge",
+  "issue": 76,
+  "fix": 133,
+  "base": "ef9368b6e592d391f9e770f718f0b3d95ae67b21",
+  "merge": "657bea6fb3ca4f5e5808f99dd41001685ea5c6f6",
+  "fixed_at": "2026-12-20",
+  "licence": "MIT",
+  "code": [
+   "src/opencode.js"
+  ],
+  "tests": [
+   "test/proxy.test.js"
+  ],
+  "changed_lines": 7,
+  "issue_sha256": "2e684a262c77c604ae939e6deb7b7cc4da279a12ab9795b3faf08e59d43dec93",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "testcontainers__testcontainers-node-1302",
+  "repository": "testcontainers/testcontainers-node",
+  "issue": 1301,
+  "fix": 1302,
+  "base": "38fb3973602ebe3620f536d59e18572727d9fe3e",
+  "merge": "303430f4eee18a654d7aee4d0896b0114ed4b741",
+  "fixed_at": "2026-04-20",
+  "licence": "MIT",
+  "code": [
+   "packages/modules/kafka/src/kafka-container.ts"
+  ],
+  "tests": [
+   "packages/modules/kafka/src/kafka-container-7.test.ts"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "b59b26e14dcdecf51dac1a035a6d9b939ec5224d256cc0976e2125ac893a306f",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "orval-labs__orval-3191",
+  "repository": "orval-labs/orval",
+  "issue": 883,
+  "fix": 3191,
+  "base": "5f4608fea4eed694353efb7d9fd1924f2cf7214f",
+  "merge": "b52e2cb8dd3ca3de2413ff4ecb25800b44602319",
+  "fixed_at": "2026-04-03",
+  "licence": "MIT",
+  "code": [
+   "packages/core/src/getters/route.ts"
+  ],
+  "tests": [
+   "packages/core/src/getters/route-extended.test.ts"
+  ],
+  "changed_lines": 24,
+  "issue_sha256": "739857d23aab7a54f3d97261c31c11a778836df88280f23bae4de1f7e5eead06",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "krapie__mycelium-155",
+  "repository": "krapie/mycelium",
+  "issue": 140,
+  "fix": 155,
+  "base": "9a669075584b3cf5306f022ab38cc1ab39ba1b45",
+  "merge": "78aaf9c01780bb33c4ea245547ff08f3947dda37",
+  "fixed_at": "2026-10-05",
+  "licence": "MIT",
+  "code": [
+   "src/cli/help.js",
+   "src/cli/reuse.js"
+  ],
+  "tests": [
+   "test/cli.test.js"
+  ],
+  "changed_lines": 18,
+  "issue_sha256": "b7548497f3bc9db63401db1617da00861cc12b9b7edfc458f1fcd49d5cbbdd90",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "remotestorage__remotestorage.js-1452",
+  "repository": "remotestorage/remotestorage.js",
+  "issue": 1447,
+  "fix": 1452,
+  "base": "dd7c89db4cf41e0b3ed605e7072e72c5e6d46222",
+  "merge": "3869d68f8423fbff571cf60e9d7a4c1265c2625d",
+  "fixed_at": "2026-12-03",
+  "licence": "MIT",
+  "code": [
+   "src/cachinglayer.ts",
+   "src/sync.ts"
+  ],
+  "tests": [
+   "test/unit/cachinglayer.test.mjs",
+   "test/unit/sync.test.mjs"
+  ],
+  "changed_lines": 7,
+  "issue_sha256": "39cfd0be23f12e4db2693eede404c8f37c6399bb5e07f169c561c329d4fde2c5",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "AakashRathore136__FinSight-AI-867",
+  "repository": "AakashRathore136/FinSight-AI",
+  "issue": 703,
+  "fix": 867,
+  "base": "690c1635baf3676268b7f31fec2ab94597db4667",
+  "merge": "af458c2fd537b1e89d9c51a156d89da8de391890",
+  "fixed_at": "2026-08-10",
+  "licence": "MIT",
+  "code": [
+   "api/process.ts"
+  ],
+  "tests": [
+   "tests/firestore-database-consistency.test.mjs"
+  ],
+  "changed_lines": 15,
+  "issue_sha256": "3d4995515f601441fa2becbe533baa5cb71d645392adb3560532701bf019c3d9",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "harrisiirak__cron-parser-443",
+  "repository": "harrisiirak/cron-parser",
+  "issue": 442,
+  "fix": 443,
+  "base": "85f3644083078d990f9448bdc64346771034483c",
+  "merge": "0bf36c85053ea6becf86d7a019d86456fb24a4ea",
+  "fixed_at": "2026-08-14",
+  "licence": "MIT",
+  "code": [
+   "src/CronExpressionParser.ts"
+  ],
+  "tests": [
+   "tests/CronExpressionParser.test.ts"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "deae066eed8e6b51c2f4bb94dc714842a9bce3d42346b136aec8df0095f9760c",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "Parachord__parachord-1736",
+  "repository": "Parachord/parachord",
+  "issue": 1729,
+  "fix": 1736,
+  "base": "1576acc1316b8481c829169bf739e24eead873df",
+  "merge": "8a9a231916350908d7bfc952431e8e2539e0d720",
+  "fixed_at": "2026-11-30",
+  "licence": "MIT",
+  "code": [
+   "main.js",
+   "sync-engine/nway-reconcile-driver.js"
+  ],
+  "tests": [
+   "tests/sync/nway-reconcile-driver.test.js"
+  ],
+  "changed_lines": 30,
+  "issue_sha256": "c370318ceec6e474aa1af9844a327d699f7c3b884662590f00b99ac678d1aa35",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "aws__aws-cdk-cli-1843",
+  "repository": "aws/aws-cdk-cli",
+  "issue": 453,
+  "fix": 1843,
+  "base": "88f6ad1324b344480a50e324a762ad469f7594b2",
+  "merge": "da37001ee4a90449a2fada9b5517cab946e3cb0c",
+  "fixed_at": "2026-08-18",
+  "licence": "Apache-2.0",
+  "code": [
+   "packages/aws-cdk/lib/cli/proxy-agent.ts"
+  ],
+  "tests": [
+   "packages/aws-cdk/test/cli/proxy-agent.test.ts"
+  ],
+  "changed_lines": 38,
+  "issue_sha256": "0acda37c54dd2d160b03966638f454f0c4b85eda303f539558ad3a8e4543e4cd",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "Astro-Han__pawwork-846",
+  "repository": "Astro-Han/pawwork",
+  "issue": 843,
+  "fix": 846,
+  "base": "e7e3a237fde98281816dda72842710f186877a88",
+  "merge": "14d04076c50d9db39fce58afa64ae7c5495b4f49",
+  "fixed_at": "2026-05-22",
+  "licence": "Apache-2.0",
+  "code": [
+   "packages/app/e2e/session/turn-change-diff-fixture.ts"
+  ],
+  "tests": [
+   "packages/app/e2e/session/session-turn-change-diff.spec.ts"
+  ],
+  "changed_lines": 6,
+  "issue_sha256": "79d86b7caca10202fb4d10b61ed2077b81deb83a0d0cceb47d80fc696faf9da2",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "ember-intl__ember-intl-2158",
+  "repository": "ember-intl/ember-intl",
+  "issue": 2153,
+  "fix": 2158,
+  "base": "11ca4f486bb126a41057bc4f72b9aa084a26df25",
+  "merge": "8501991805c7d2b766c96428770c4bc4d25918b0",
+  "fixed_at": "2026-05-22",
+  "licence": "MIT",
+  "code": [
+   "packages/ember-intl-v1-compat/lib/broccoli/build-translation-tree.js"
+  ],
+  "tests": [
+   "tests/ember-intl-v1-compat/tests/lib/broccoli/build-translation-tree/ignores-non-translation-files.test.ts"
+  ],
+  "changed_lines": 5,
+  "issue_sha256": "25355a7f1df2120b36f4df967c8511541c18f13934c1f4dd4bd776237a24bac8",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "puzpuzpuz__cls-rtracer-78",
+  "repository": "puzpuzpuz/cls-rtracer",
+  "issue": 77,
+  "fix": 78,
+  "base": "6b48f6e0a7c250defb760c5b9309310d5d7f21e2",
+  "merge": "a0b4a406bb5100ce06b9c2e89000c13cabee37a1",
+  "fixed_at": "2026-05-09",
+  "licence": "MIT",
+  "code": [
+   "src/util.js"
+  ],
+  "tests": [
+   "tests/util.test.js"
+  ],
+  "changed_lines": 34,
+  "issue_sha256": "6743175171a822acb4505d6a28241ef4965cf64d1e8ec08e948a7392bf7d47d3",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "yellow-hammer__vscode-1c-platform-tools-409",
+  "repository": "yellow-hammer/vscode-1c-platform-tools",
+  "issue": 408,
+  "fix": 409,
+  "base": "2ad08cee79c309e4b59bf0b14901c107b15a398c",
+  "merge": "be120e3b95d8db5cce1b495e5f3c3c27d8ad92ac",
+  "fixed_at": "2026-09-03",
+  "licence": "MIT",
+  "code": [
+   "src/shared/vrunnerManager.ts"
+  ],
+  "tests": [
+   "src/test/shared/vrunnerVersionEvent.test.ts"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "61f17a2cae39c358c7b9460fb0170c3c394bba0b4be8dfd72472130fb4cd40b8",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "kazupon__gunshi-736",
+  "repository": "kazupon/gunshi",
+  "issue": 729,
+  "fix": 736,
+  "base": "6f3f74d787b99007236d9354d7c0559d8805686e",
+  "merge": "8e5a83a4047d43ec5aeec8b54f498badd67d869f",
+  "fixed_at": "2026-09-19",
+  "licence": "MIT",
+  "code": [
+   "packages/plugin-global/src/decorator.ts"
+  ],
+  "tests": [
+   "packages/gunshi/src/cli.test.ts",
+   "packages/gunshi/src/rendering.test.ts",
+   "packages/plugin-global/src/decorator.test.ts"
+  ],
+  "changed_lines": 38,
+  "issue_sha256": "8e925aff2327fccd3d1733a179769c3440d5a42fd22b93162047cc61b9c1a2a4",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "nokxs__iobroker-javascript-vs-code-extension-197",
+  "repository": "nokxs/iobroker-javascript-vs-code-extension",
+  "issue": 195,
+  "fix": 197,
+  "base": "2c74f8258e136d0d2012a27e9fd052bc2d5de7c8",
+  "merge": "ecc7d83d1da9d94bdfd44e8a1698ac897b9a6cc0",
+  "fixed_at": "2026-10-01",
+  "licence": "MIT",
+  "code": [
+   "src/providers/IoBrokerHoverProvider.ts"
+  ],
+  "tests": [
+   "src/test/suite/hoverProvider.test.ts"
+  ],
+  "changed_lines": 6,
+  "issue_sha256": "38a61ef5cf968bf160fa5ff8d7883782463ce194e156870da75db2696d349272",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "OWASP__owasp-ctf-in-a-box-360",
+  "repository": "OWASP/owasp-ctf-in-a-box",
+  "issue": 355,
+  "fix": 360,
+  "base": "8d65908c35351ca54819cedb6f644a04b6ad28ac",
+  "merge": "5c79291eff87e44f7dac679f6a1a914ae2da8740",
+  "fixed_at": "2026-09-07",
+  "licence": "MIT",
+  "code": [
+   "apps/web/src/lib/demo-fixture.ts"
+  ],
+  "tests": [
+   "apps/web/src/lib/__tests__/admin-store.seed.test.ts"
+  ],
+  "changed_lines": 21,
+  "issue_sha256": "9f166e82ce18929697252502a5a5d9377f0bf44a0157537bd718b2f1f4178ca8",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "valmisson__svelte-scrolling-63",
+  "repository": "valmisson/svelte-scrolling",
+  "issue": 47,
+  "fix": 63,
+  "base": "1c3202a486a3ad04dde5dd48bb951727041e5ee3",
+  "merge": "bb421344a70b3619aa51ad6072cc30958c60f7f0",
+  "fixed_at": "2026-12-20",
+  "licence": "MIT",
+  "code": [
+   "src/shared/smoothScroll.ts"
+  ],
+  "tests": [
+   "src/actions/ScrollTo.test.ts",
+   "src/functions/scrolling.test.ts",
+   "src/shared/smoothScroll.test.ts"
+  ],
+  "changed_lines": 9,
+  "issue_sha256": "d6e82a5cf7d11bbbfcfa9c6687f167c09aa787dac6dba2a4de01eb4a0979cc80",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "manzt__zarrita.js-374",
+  "repository": "manzt/zarrita.js",
+  "issue": 327,
+  "fix": 374,
+  "base": "ccfbbc7ce0d98999722c5a8770c52ba9d85bc9a4",
+  "merge": "b8185ff7f37dff67ceb1904afec73ed9d3a8ae4d",
+  "fixed_at": "2026-04-08",
+  "licence": "MIT",
+  "code": [
+   "packages/zarrita/src/errors.ts",
+   "packages/zarrita/src/open.ts",
+   "packages/zarrita/src/util.ts"
+  ],
+  "tests": [
+   "packages/zarrita/__tests__/open.test.ts"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "ae7fd3a61787d423ff838710705a8a1a0928569d8221251e72627866fad0f65b",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "eslint__eslint-20812",
+  "repository": "eslint/eslint",
+  "issue": 20813,
+  "fix": 20812,
+  "base": "3ffb14ea517de750ed1181579ef844af342e4096",
+  "merge": "b6ae5cf07b9b51802367539cb24b245b61eaa37c",
+  "fixed_at": "2026-05-01",
+  "licence": "MIT",
+  "code": [
+   "lib/config/config-loader.js"
+  ],
+  "tests": [
+   "tests/lib/config/config-loader.js"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "a58ca7d9c7b1227645320d9cbc3ae1b1f5d07807d1cd232daad4fec6f1ec93c0",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "event-driven-io__Pongo-255",
+  "repository": "event-driven-io/Pongo",
+  "issue": 254,
+  "fix": 255,
+  "base": "dcad8f69f46998eeb0d94aff7ee1e3a6e8d576c4",
+  "merge": "8ae7c52d923e418b3a59d0fabfbefee7083378db",
+  "fixed_at": "2026-12-12",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/packages/dumbo/src/core/connections/transaction.ts",
+   "src/packages/dumbo/src/storage/postgresql/core/connections/connection.ts",
+   "src/packages/dumbo/src/storage/sqlite/core/connections/index.ts"
+  ],
+  "tests": [
+   "src/packages/dumbo/src/core/execute/explain.type.spec.ts"
+  ],
+  "changed_lines": 26,
+  "issue_sha256": "c66034dc219f53d56b3a51ef8924e3474862e94349256ec1a90e6f424c4000bc",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "jarrodwatts__claude-hud-625",
+  "repository": "jarrodwatts/claude-hud",
+  "issue": 622,
+  "fix": 625,
+  "base": "46817ecf1cbced8c6d0156a98eb2ca08ef5e493e",
+  "merge": "50c8c9a2ea458101c40222645e8e602022aa1ffe",
+  "fixed_at": "2026-06-18",
+  "licence": "MIT",
+  "code": [
+   "src/cost.ts"
+  ],
+  "tests": [
+   "tests/core.test.js",
+   "tests/render.test.js"
+  ],
+  "changed_lines": 1,
+  "issue_sha256": "c717899744f3a70e4b1e31d403ecf1e2db71c5f02060da1b91f28f1455805f3e",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "ralixjs__ralix-137",
+  "repository": "ralixjs/ralix",
+  "issue": 136,
+  "fix": 137,
+  "base": "067867f9cdd92204c95865271628f573c2cb7587",
+  "merge": "ffe0d9908ccbdc8226ee02228adb45fab5769c1b",
+  "fixed_at": "2026-10-01",
+  "licence": "MIT",
+  "code": [
+   "src/events.js"
+  ],
+  "tests": [
+   "tests/events.test.js"
+  ],
+  "changed_lines": 3,
+  "issue_sha256": "9e9141a061273c48bc32968ff4aeb410dc0abf08b3094baabcb7ca0a637d1af5",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "marimo-team__marimo-lsp-593",
+  "repository": "marimo-team/marimo-lsp",
+  "issue": 592,
+  "fix": 593,
+  "base": "2f52b8282ccb8ed67eabfdb5f85344d949eec472",
+  "merge": "0e1b0fecfd08f5913827d642ef4ef2cf8a689133",
+  "fixed_at": "2026-06-11",
+  "licence": "Apache-2.0",
+  "code": [
+   "extension/src/kernel/ExecutionRegistry.ts"
+  ],
+  "tests": [
+   "extension/src/kernel/__tests__/ExecutionRegistry.test.ts"
+  ],
+  "changed_lines": 17,
+  "issue_sha256": "ac1b764b8cbc0f8d4a6979bed7c32172d41df92222a0c595f5cb9877202f9ed8",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "ProjectEvergreen__greenwood-1877",
+  "repository": "ProjectEvergreen/greenwood",
+  "issue": 71,
+  "fix": 1877,
+  "base": "6abcccca383302fd0faf290eec2ccf98eb074d8a",
+  "merge": "56cf501d70346fe4bfd46be2d44e14662439035b",
+  "fixed_at": "2026-12-12",
+  "licence": "MIT",
+  "code": [
+   "packages/cli/src/commands/develop.js",
+   "packages/cli/src/commands/serve.js"
+  ],
+  "tests": [
+   "packages/cli/test/cases/develop.config.base-path/develop.config.base-path.spec.js",
+   "packages/cli/test/cases/serve.config.base-path/serve.config.base-path.spec.js"
+  ],
+  "changed_lines": 8,
+  "issue_sha256": "bdf96d01d4840431f324c7c96f22db5047313e0bed7a8f4ab9bdacbbc158269d",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "nestjs__swagger-3910",
+  "repository": "nestjs/swagger",
+  "issue": 3909,
+  "fix": 3910,
+  "base": "b7c2bd05a2582981852315a0ff1e29d00ff98ada",
+  "merge": "0d79a3c9dea89236314609f8b18ec98b12c18692",
+  "fixed_at": "2026-05-14",
+  "licence": "MIT",
+  "code": [
+   "lib/services/schema-object-factory.ts"
+  ],
+  "tests": [
+   "test/services/schema-object-factory.spec.ts"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "0af2c827d05be3e43f3770fdb451c3b198fb5d80a00ef68190d383ee34f2dda4",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "yamcodes__arkenv-1061",
+  "repository": "yamcodes/arkenv",
+  "issue": 1053,
+  "fix": 1061,
+  "base": "85380d624c09d473e04cc14382074bbfc06dbf11",
+  "merge": "3a08754d39dd36a5e1715bd7ffcc6135e91371ef",
+  "fixed_at": "2026-05-21",
+  "licence": "MIT",
+  "code": [
+   "packages/cli/src/cli/commands/init.ts",
+   "packages/cli/src/features/scaffold/cloner.ts"
+  ],
+  "tests": [
+   "packages/cli/src/cli/commands/init.test.ts",
+   "packages/cli/src/features/scaffold/executor.test.ts"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "596c70b0ffa72dcc399332e1e6eae67e9d91cb5a73ae28a02881ee696e692608",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "Sachinchaurasiya360__InternHack-community-1240",
+  "repository": "Sachinchaurasiya360/InternHack-community",
+  "issue": 1194,
+  "fix": 1240,
+  "base": "087eef3cb17778a6c294cb7580c4dd506a5487df",
+  "merge": "79997b693e309dc0358786225854832b38b448d6",
+  "fixed_at": "2026-06-03",
+  "licence": "MIT",
+  "code": [
+   "server/src/module/recruiter/recruiter.service.ts"
+  ],
+  "tests": [
+   "server/src/module/recruiter/recruiter.service.test.ts"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "5b44c609566508166270b6ee3f22aed9a4d37ddafd0dcef338384afdb0f000c1",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "gitify-app__gitify-2817",
+  "repository": "gitify-app/gitify",
+  "issue": 2810,
+  "fix": 2817,
+  "base": "630861b4d693cb7038d40b29c56f7f9b5ed67c5d",
+  "merge": "60fa3b82e833deb092128915991044bd0ea2b7b6",
+  "fixed_at": "2026-04-28",
+  "licence": "MIT",
+  "code": [
+   "src/renderer/utils/notifications/handlers/checkSuite.ts",
+   "src/renderer/utils/notifications/handlers/workflowRun.ts"
+  ],
+  "tests": [
+   "src/renderer/utils/notifications/handlers/checkSuite.test.ts",
+   "src/renderer/utils/notifications/handlers/workflowRun.test.ts"
+  ],
+  "changed_lines": 8,
+  "issue_sha256": "42467ea4639870ec5c444e40755b7e0e0167c21ffaadf573c0819c9c038ae102",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "ch-bas__rocketbox-threejs-48",
+  "repository": "ch-bas/rocketbox-threejs",
+  "issue": 21,
+  "fix": 48,
+  "base": "7b4a2728280a76a265c4511aa9c6ba702ddd7f3c",
+  "merge": "9c7c829975e54b1cae18b3df85efc47584c87107",
+  "fixed_at": "2026-12-12",
+  "licence": "MIT",
+  "code": [
+   "pipeline/build.mjs"
+  ],
+  "tests": [
+   "pipeline/build.test.mjs"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "8bf5ae5a03d315b02a559823103af24f3e5189839b4dc0b62e005e8b71a5d145",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "jest-community__eslint-plugin-jest-2014",
+  "repository": "jest-community/eslint-plugin-jest",
+  "issue": 2013,
+  "fix": 2014,
+  "base": "197f34167e306fa057d1285b1fe08746cfc5a4a0",
+  "merge": "3629019d8e84e096115c8774a34178ff5b83aaf2",
+  "fixed_at": "2026-08-30",
+  "licence": "MIT",
+  "code": [
+   "src/rules/prefer-to-have-length.ts"
+  ],
+  "tests": [
+   "src/rules/__tests__/prefer-to-have-length.test.ts"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "bbc88f0a2859ebe4e5e0f21924f84592a050a50d3eb28943e3adc607de369f96",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "sst-community__sst-301",
+  "repository": "sst-community/sst",
+  "issue": 299,
+  "fix": 301,
+  "base": "92bb12699a5668241289afda89c6072b64cf9f11",
+  "merge": "8ff1028234cccccdf8e8689a002f0079ac1cff14",
+  "fixed_at": "2026-11-22",
+  "licence": "MIT",
+  "code": [
+   "platform/src/components/aws/step-functions/choice.ts",
+   "platform/src/components/aws/step-functions/state.ts"
+  ],
+  "tests": [
+   "platform/test/components/step-functions-definition.test.ts"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "3de1446b93cbf1738436a94b084056ee8bd3918e546f6b3a8d22a3197812baf0",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "arthurzengg__opencui-390",
+  "repository": "arthurzengg/opencui",
+  "issue": 389,
+  "fix": 390,
+  "base": "d166a5f87bf125ce6bf072075f800650ef116fb5",
+  "merge": "e25afbc4a4461801f035f793dcfc5212337e5307",
+  "fixed_at": "2026-07-05",
+  "licence": "MIT",
+  "code": [
+   "src/chat/stream.ts"
+  ],
+  "tests": [
+   "test/host/e2e-mock-opencode.test.ts",
+   "test/host/mock-opencode-server.ts"
+  ],
+  "changed_lines": 10,
+  "issue_sha256": "28f147b74e86ba12c0dab7cf845c774773452068b5a4aab1f243bef4332f3712",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "getkimchi__kimchi-976",
+  "repository": "getkimchi/kimchi",
+  "issue": 975,
+  "fix": 976,
+  "base": "60f73dd1bae58dca19e219b5a6c0ffbf3b6b2fed",
+  "merge": "4526aebb6b1f47556b2eea7c83cad610fdc0bc98",
+  "fixed_at": "2026-08-06",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/llm-gateway-error.ts"
+  ],
+  "tests": [
+   "src/llm-gateway-error.test.ts"
+  ],
+  "changed_lines": 2,
+  "issue_sha256": "28e23fe4387f56c519786f1dcb4405a32ee5d86bd9fafe7ec80f1bfc52cd2d68",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "os-factory__har-353",
+  "repository": "os-factory/har",
+  "issue": 352,
+  "fix": 353,
+  "base": "7ba89da0bdd4df95d1424b36edc6f3ff31aad334",
+  "merge": "f8d924069a3034203d07ba4b68df828a006b4b16",
+  "fixed_at": "2026-09-03",
+  "licence": "Apache-2.0",
+  "code": [
+   "packages/schemas/src/schema.ts",
+   "src/core/run-service.ts",
+   "src/core/work-units.ts"
+  ],
+  "tests": [
+   "tests/work-units.test.ts"
+  ],
+  "changed_lines": 37,
+  "issue_sha256": "db1c179f9ed8a43188b734637a5cad319cc84ba0eb6f6afffdca08743b25e7ef",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "hamidfzm__glyph-474",
+  "repository": "hamidfzm/glyph",
+  "issue": 473,
+  "fix": 474,
+  "base": "49cb1087ce163d6a46cb86e107f5d1d57ea82430",
+  "merge": "36cdbcfdf972382aca229545d39cea2d0b45c214",
+  "fixed_at": "2026-07-17",
+  "licence": "MIT",
+  "code": [
+   "src/lib/export/site/themes.ts"
+  ],
+  "tests": [
+   "src/lib/export/site/themes.test.ts"
+  ],
+  "changed_lines": 1,
+  "issue_sha256": "c49b2d875b2b460f30c47365b87d8ffdb0b8c9d535adeab4fa7e981ef8e7a076",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "variety__variety-199",
+  "repository": "variety/variety",
+  "issue": 108,
+  "fix": 199,
+  "base": "a741f56fbc679d996d39649771fc8f5bbd35b4bd",
+  "merge": "2344cd480131ad28e8222e7b187dc473caf2034c",
+  "fixed_at": "2026-04-03",
+  "licence": "MIT",
+  "code": [
+   "variety.js"
+  ],
+  "tests": [
+   "spec/EmptyResultsTest.js"
+  ],
+  "changed_lines": 8,
+  "issue_sha256": "9d34ca1e07d2a8522820147d3f827046198e8d384b4089daa814f1f4eac9e495",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "dahlia__optique-788",
+  "repository": "dahlia/optique",
+  "issue": 510,
+  "fix": 788,
+  "base": "7b330b10106e791fb7859c85513221a33dcf4b9f",
+  "merge": "0291e3fcf028caafdebd638112b7fe125d3c4f1f",
+  "fixed_at": "2026-04-12",
+  "licence": "MIT",
+  "code": [
+   "packages/core/src/constructs.ts"
+  ],
+  "tests": [
+   "packages/core/src/constructs.test.ts"
+  ],
+  "changed_lines": 22,
+  "issue_sha256": "01369231df1040542bd017e402b93bc62ce5950ab227f14c4617cbc19d1c42e7",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "lirantal__npq-408",
+  "repository": "lirantal/npq",
+  "issue": 407,
+  "fix": 408,
+  "base": "dbbfb4db60b7e750b47a912b8880735e0b6cdc77",
+  "merge": "95eddb66349f07884ae14c3d0ecaa96fd54884bb",
+  "fixed_at": "2026-04-06",
+  "licence": "Apache-2.0",
+  "code": [
+   "bin/npq-hero.js",
+   "bin/npq.js",
+   "lib/packageManager.js"
+  ],
+  "tests": [
+   "__tests__/env-var-integration.test.js",
+   "__tests__/exitCode.test.js",
+   "__tests__/packageManager.test.js"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "b068920422d60817e337b07a40e86bede49089dc0cb2e8293b24cf5199b44bc1",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "matita-dev__icons-28",
+  "repository": "matita-dev/icons",
+  "issue": 23,
+  "fix": 28,
+  "base": "8ffc2ec253fdc98d741799f41e62921310bf4f0c",
+  "merge": "a6935dd7fec9b223c857e5624ef5bde5e466ac9e",
+  "fixed_at": "2026-10-29",
+  "licence": "MIT",
+  "code": [
+   "src/react/base.js",
+   "src/render.js"
+  ],
+  "tests": [
+   "test/icons.test.mjs"
+  ],
+  "changed_lines": 21,
+  "issue_sha256": "284bf794775a835b02f6dec475d849b6b9a09472d9fcaca7d6ef41ca4b1e5a69",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "siemens__ngx-datatable-710",
+  "repository": "siemens/ngx-datatable",
+  "issue": 692,
+  "fix": 710,
+  "base": "9a89a6c5072871b2a84932cf28504daff6e663d8",
+  "merge": "c1e1b22d114a089de5d20579cac284eabf206bad",
+  "fixed_at": "2026-06-11",
+  "licence": "MIT",
+  "code": [
+   "projects/ngx-datatable/src/lib/directives/datatable-draggable.directive.ts"
+  ],
+  "tests": [
+   "projects/ngx-datatable/src/lib/directives/draggable.directive.spec.ts"
+  ],
+  "changed_lines": 32,
+  "issue_sha256": "27a5cd0003004a28c13041dfd7dae41aab74c7db9b246cb2424911687a5174aa",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "FloB95__qrcodly-468",
+  "repository": "FloB95/qrcodly",
+  "issue": 467,
+  "fix": 468,
+  "base": "3692261d6815f84cea512ccd38cff0888b3e7eb7",
+  "merge": "d71314cf268c41d047eebc6d6c6add0210d1d205",
+  "fixed_at": "2026-11-30",
+  "licence": "MIT",
+  "code": [
+   "apps/backend/src/modules/qr-code/useCase/render-qr-code.use-case.ts",
+   "packages/shared/src/utils/QrCodeRender.ts"
+  ],
+  "tests": [
+   "apps/backend/src/modules/qr-code/lib/__tests__/qr-code-golden.test.ts"
+  ],
+  "changed_lines": 26,
+  "issue_sha256": "53c171b57b79b48344a6f21a11397aee665852d33e4d8544d73efaaa20fffc3f",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "GEOLYTIX__xyz-3059",
+  "repository": "GEOLYTIX/xyz",
+  "issue": 3028,
+  "fix": 3059,
+  "base": "78390ee7e6dd0ed21550ef9bb797d5823f40355a",
+  "merge": "6bb1f67c9b00f0c5dc0f7b85c7ae9c0a17325053",
+  "fixed_at": "2026-11-10",
+  "licence": "MIT",
+  "code": [
+   "apps/mapp/lib/location/create.mjs"
+  ],
+  "tests": [
+   "apps/mapp/tests/location/create.test.mjs"
+  ],
+  "changed_lines": 3,
+  "issue_sha256": "1400b6697e0e209626a06cea7d5ad28955de9521f57df3ee18c2429fe08a4f37",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "ahmadrosid__nakama-785",
+  "repository": "ahmadrosid/nakama",
+  "issue": 359,
+  "fix": 785,
+  "base": "1725eb8ebeea88dbbcf759076bb329beb2c346c9",
+  "merge": "cce9cbd8338c0d4dabdb4d23abb72966a1dd4ed1",
+  "fixed_at": "2026-08-30",
+  "licence": "MIT",
+  "code": [
+   "apps/server/src/http/app.ts",
+   "apps/server/src/http/routes/auth.ts"
+  ],
+  "tests": [
+   "apps/server/src/http/app.test.ts"
+  ],
+  "changed_lines": 15,
+  "issue_sha256": "c166b459ece359bda1e9015e917d34fc9ff6eb235ceca881e92e920795137fe2",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "sonatype-nexus-community__auditjs-296",
+  "repository": "sonatype-nexus-community/auditjs",
+  "issue": 294,
+  "fix": 296,
+  "base": "bd9fbb563680fd7aa73af2fde3482fbb80aa9f81",
+  "merge": "d69ab84899a425debe7fbd519f88e062b2f014ca",
+  "fixed_at": "2026-05-26",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/Munchers/Bower.ts",
+   "src/Services/GuideRequestService.ts"
+  ],
+  "tests": [
+   "src/Munchers/Bower.spec.ts",
+   "src/Services/GuideRequestService.spec.ts"
+  ],
+  "changed_lines": 34,
+  "issue_sha256": "ead9cfe06a41d5212315f3249912c6f91727772923f8ab7a2d0cbcba6e59b8e0",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "towardsthecloud__cloudburn-236",
+  "repository": "towardsthecloud/cloudburn",
+  "issue": 225,
+  "fix": 236,
+  "base": "c6316d81c5ac536216bdd600a3e1869f44960483",
+  "merge": "61f70d747f909de16178f06fea2bd8c52b7db493",
+  "fixed_at": "2026-09-07",
+  "licence": "Apache-2.0",
+  "code": [
+   "packages/sdk/src/utils/concurrency.ts"
+  ],
+  "tests": [
+   "packages/sdk/test/concurrency.test.ts"
+  ],
+  "changed_lines": 17,
+  "issue_sha256": "9e42c7b28b59dbd9589313836ff22fb5be6540366078e9f953e53cbabd0afe9d",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "PureCutCNC__purecutcnc-646",
+  "repository": "PureCutCNC/purecutcnc",
+  "issue": 644,
+  "fix": 646,
+  "base": "12023d2be4185c6e5c2f14364bcd607543d01188",
+  "merge": "d4304a348a0167abd5fd44ebe95f9b5e8412a319",
+  "fixed_at": "2026-08-26",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/engine/simulation/grid.ts"
+  ],
+  "tests": [
+   "src/engine/simulation/grid.test.ts"
+  ],
+  "changed_lines": 9,
+  "issue_sha256": "eaf2c3068169b2c6ae97c626caa7bbb4b598a5ac257f8a2876fe5f8d11c95ff2",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "kysely-org__kysely-2043",
+  "repository": "kysely-org/kysely",
+  "issue": 1189,
+  "fix": 2043,
+  "base": "b9674df67734fb7a68a2a49bf5b1754a16776481",
+  "merge": "b5962217761e13beb697d5e73e9ae86e7a9a3eee",
+  "fixed_at": "2026-09-15",
+  "licence": "MIT",
+  "code": [
+   "src/query-builder/on-conflict-builder.ts"
+  ],
+  "tests": [
+   "test/typings/test-d/on-conflict-where.test-d.ts"
+  ],
+  "changed_lines": 10,
+  "issue_sha256": "8407e37b779859a50d52784e9609c203d19a952eb7e4d30893581a00266dbe8c",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ },
+ {
+  "id": "node-saml__node-saml-496",
+  "repository": "node-saml/node-saml",
+  "issue": 492,
+  "fix": 496,
+  "base": "f74b332d8b73513ab0a6ff365bd08c6145f05367",
+  "merge": "15ac5051d56ddb1d5494c02693bd38c3c254f538",
+  "fixed_at": "2026-10-09",
+  "licence": "MIT",
+  "code": [
+   "src/saml.ts"
+  ],
+  "tests": [
+   "test/algorithms.spec.ts",
+   "test/tests.spec.ts"
+  ],
+  "changed_lines": 38,
+  "issue_sha256": "a00fb1403686f9583bc5ce711b4d8969485e9672856882571e3a638997307955",
+  "fail_to_pass": [],
+  "pass_to_pass": 0,
+  "group": ""
+ }
+]

@@ -2,7 +2,7 @@
 
 import re
 from dataclasses import dataclass
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import BaseModel, Field
 
@@ -36,7 +36,7 @@ class Concerns(BaseModel):
         max_length=600,
         description="Go through the new code with one ordinary and one unusual input, and say what it gives",
     )
-    concerns: list[str] = Field(
+    concerns: list[Annotated[str, Field(max_length=300)]] = Field(
         max_length=2, description="Inputs or cases that this patch could still get wrong. Empty if none."
     )
 

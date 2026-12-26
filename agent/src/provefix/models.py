@@ -7,7 +7,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, NativeOutput, TextOutput, ToolOutput
-from pydantic_ai.exceptions import AgentRunError, ModelAPIError, ModelHTTPError
+from pydantic_ai.exceptions import AgentRunError, ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
 from pydantic_ai.models import Model
 from pydantic_ai.models.function import AgentInfo, FunctionModel
@@ -90,7 +90,10 @@ class Brain:
         return NativeOutput(answer) if self.native_schema else ToolOutput(answer)
 
     def ask[T: BaseModel](self, purpose: str, role: Role, question: str, answer: type[T], attempt: int = 1) -> T:
-        """Ask one question. Later attempts vary more, because a model tends to repeat a refused answer."""
+        """Ask one question. Later attempts vary more, because a model tends to repeat a refused answer.
+
+        An answer without an end, or without the form that was asked for, gets one more attempt.
+        """
         self.budget.check()
         model = self.model_for(role)
         agent: Agent[None, T] = Agent(
@@ -111,6 +114,8 @@ class Brain:
         except AgentRunError as error:
             self.budget.add(0, 0)
             self.budget.check()
+            if attempt == 1 and isinstance(error, UnexpectedModelBehavior):
+                return self.ask(purpose, role, question, answer, attempt + 1)
             raise ModelFailed(purpose, error) from error
         usage = result.usage
         self.budget.add(usage.input_tokens, usage.output_tokens)
@@ -153,7 +158,8 @@ def recorded(calls: Sequence[ModelCall]) -> Callable[[Role], Model]:
     def answer(messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
         asked = str(messages[-1].parts[-1].content) if messages[-1].parts else ""  # type: ignore[union-attr]
         if not waiting:
-            raise ReplayMismatch("the run asked one question more than the record has")
+            # Only usable answers are in a record, so this is where the model failed in the first run.
+            raise UnexpectedModelBehavior("the record has no more answers")
         call = waiting.pop(0)
         if call.prompt != asked:
             raise ReplayMismatch(f"the question for '{call.purpose}' is not the recorded one")

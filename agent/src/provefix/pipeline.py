@@ -34,6 +34,7 @@ from provefix.types import CommandResult, Issue, Proof, RunRecord, Step, Stopped
 ATTEMPTS = 3
 INSTALL = Limits(seconds=180, memory_mb=3072)
 NAMED_ERROR = re.compile(r"\b([A-Z]\w*(?:Error|Exception))\b")
+UNFINISHED = "Other cases that the change may get wrong. A second model started to look for them and did not finish."
 UNCHECKED = [
     "Whether the issue is right about the expected behaviour. I took it from the issue and the documentation in the code.",
     "Anything that the repository's own tests do not cover.",
@@ -136,13 +137,25 @@ class Run:
             with self._step("Fix the cause") as note:
                 fix, proof = self._fix(case, test, refused, last_test)
                 note(self.record.change)
-            with self._step("Look for mistakes in the fix") as note:
-                summary, mistake = self._challenge(case, test, fix)
-                note(summary)
+            finished, mistake = self._look_for_mistakes(case, test, fix)
             if not mistake:
                 break
             refused.append(mistake)
         self._keep(test, fix, proof, case.files)
+        if not finished:
+            self.record.unchecked.append(UNFINISHED)
+
+    def _look_for_mistakes(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[bool, Attempt | None]:
+        """Return whether the second model finished, and a mistake that it proved. The fix itself is already proven."""
+        with self._step("Look for mistakes in the fix") as note:
+            try:
+                summary, mistake = self._challenge(case, test, fix)
+            except (ModelFailed, Stopped) as error:
+                self.log(str(error))
+                note("The second model did not finish. The proof does not need it.")
+                return False, None
+            note(summary)
+            return True, mistake
 
     def _read(self) -> str:
         text = f"{self.issue.title}\n{self.issue.body}"

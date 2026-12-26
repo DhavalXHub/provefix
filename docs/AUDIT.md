@@ -101,3 +101,26 @@ A third fresh reviewer, with experiments for every finding. The numbers in `agen
 The rules were measured again on the same 125 real fixes: 6 are refused now. The new one is a table of names that has a value of the test in it, which is exactly what the rule is for.
 
 **Deleted:** a check of a command's text in the sandbox, two of four copies of the same steps, and four entries that stood in two files.
+
+## Round 4, 27 December 2026
+
+A fourth fresh reviewer. The numbers in `agent/tests/test_audit_four.py` are the same as here.
+
+| Nr | Severity | Finding | What was done |
+|---|---|---|---|
+| R1 | high | When the fixed code crashed over a missing name in an extra test, or never ended, that counted as a mistake of the extra test | It counts against the fix, unless the missing name is in the extra test itself |
+| R2 | high | Node's report leaves out some failures, such as the one of a test that has other tests inside. Only the exit code shows them | When all tests passed before with code 0, any other code afterwards breaks the proof |
+| R3 | high | A fix that only returned the expected value passed the fixed rules, although the documentation said the opposite | Such a line is refused, and so are small tables of values from the test and comparisons with `int(n) == 7` |
+| R4 | medium | With examples in docstrings, a source file could count as a test file, and the run stopped with a wrong reason | A file counts only when the name of a test stands in it |
+| R5 | medium | An error whose name does not end in "Error" was read as a different one | The first line of the message decides |
+| R6 | medium | A second complaint of a linter with the same words was not seen as new | Complaints are counted |
+| R7 | medium | In the benchmark, a method could change an old test so that its fix looked right | Only the code of a fix counts. Old tests go back to what they were |
+| R8 | low | A fix that deleted the last line of a file crashed the run | It does not |
+| R9 | low | A test in the new file that appeared only after the fix could fail without breaking the proof | Every test in the new file must pass |
+| R10 | low | A new test in a folder that `.gitignore` names was missing from the pull request | It is added anyway |
+| R11 | low | In the benchmark, a failed download counted as a deleted file | It stops the run |
+| R12 | low | mini-swe-agent had less time for one command, and some of its tokens were not counted | Both are equal now |
+| R13 | low | `exports.area = function` and similar forms were not found | They are |
+| R14 | low | A few more kinds of hidden text were left in, and two kinds of visible text were cut | Corrected |
+
+The rules were measured again on the 125 real fixes: 7 are refused. While fixing this round, one more mistake came up that no reviewer had seen: after the clean-up of round 3, long patches of mini-swe-agent would have been cut. No benchmark ran in between.

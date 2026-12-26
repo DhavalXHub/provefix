@@ -23,19 +23,25 @@ REQUESTS = {
 
 BLOCK = r"^(?P<open> {0,3}(?P<fence>`{3,}+|~{3,}+))[^\n]*(?P<body>\n(?:.*\n)*?)(?P<end> {0,3}(?P=fence)[`~]*[ \t]*$|\Z)"
 SPAN = r"(?<!`)(?P<ticks>`++)(?:[^`\n]|\n(?!\s*\n)|(?<!`)(?!(?P=ticks)(?!`))`+)+(?P=ticks)(?!`)"
-COMMENT = r"<!--(?:(?!-->)[\s\S])*-->|<\?(?:(?!\?>)[\s\S])*\?>|<![A-Za-z][^>]*>|^ {0,3}(?:<!--|<\?)[\s\S]*"
-"""One that starts a line and never ends hides the rest of the page. Notes for an XML program are not shown either."""
-INDENT = r"^(?:[ \t]*(?:>|[-*+]|\d{1,9}[.)])(?=[ \t]))*+[ \t]*"
+INDENT = r"^(?:[ \t]*(?:>|[-*+]|\d{1,9}[.)])(?=[ \t]))*+[ \t]*+"
 """The start of a line, also inside a quote or a list."""
+COMMENT = r"<!--(?:(?!-->)[\s\S])*-->|<\?(?:(?!\?>)[\s\S])*\?>|<![A-Za-z][^>]*>" + rf"|{INDENT}(?:<!--|<\?)[\s\S]*"
+"""One that starts a line and never ends hides the rest of the page. Notes for an XML program are not shown either."""
 PIECES = re.compile(rf"(?P<comment>{COMMENT})|(?P<block>{BLOCK})|(?P<span>{SPAN})", re.MULTILINE)
 TITLE = r"""(?:"[^"]*"|'[^']*'|\([^()]*\))"""
+VALUE = r"""(?:"[^"]*"|'[^']*'|[^\s"'=<>`]+)"""
+DEFINITION = re.compile(
+    rf"{INDENT}\[[^\]\n]+\]:[ \t]*\n?[ \t]*(?:<[^<>\n]*>|\S+)(?:[ \t]*\n?[ \t]*{TITLE})?[ \t]*$", re.M
+)
+"""The target of a link: ``[name]: address "title"``."""
+NO_PARAGRAPH = re.compile(r"[\s>]*$|\s*(\[|#|\0|---|===|\*\*\*|___)")
+"""A line that a definition can follow. After a line of text, it is text too, such as ``[error]: timeout``."""
 NOT_SHOWN = (
-    # The target of a link: [name]: address "title"
-    (re.compile(rf"{INDENT}\[[^\]\n]+\]:[ \t]*\n?[ \t]*\S+(?:[ \t]*\n?[ \t]*{TITLE})?[ \t]*$", re.M), ""),
     # The words for a picture, and the address and title of a picture or a link
-    (re.compile(r"!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])?"), ""),
-    (re.compile(rf"\[([^\]\[]*)\]\(\s*(?:[^\s()]|\([^\s()]*\))*(?:\s+{TITLE})?\s*\)"), r"\1"),
+    (re.compile(r"!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])"), ""),
+    (re.compile(rf"\[([^\]\[]*)\]\(\s*(?:<[^<>\n]*>|(?:[^\s()]|\([^\s()]*\))*)(?:\s+{TITLE})?\s*\)"), r"\1"),
     # What an HTML tag says about itself
+    (re.compile(rf"<(/?[A-Za-z][\w-]*)(?:\s+[A-Za-z_:@][^\s\"'<>/=]*(?:\s*=\s*{VALUE})?)*+\s*/?>"), r"<\1>"),
     (re.compile(r"<(/?[A-Za-z][\w-]*)(?:\s+[A-Za-z_:@][^<>]*)?\s*/?>"), r"<\1>"),
 )
 FOOTNOTE = re.compile(rf"{INDENT}\[\^([^\]\n]+)\]:.*(?:\n(?!\n).*)*", re.MULTILINE)
@@ -59,15 +65,22 @@ def visible(text: str) -> str:
 
     text = PIECES.sub(set_aside, text)
     text = FOOTNOTE.sub(lambda note: note.group() if text.count(f"[^{note[1]}]") > 1 else "", text)
+    text = DEFINITION.sub(_without_definition, text)
     for pattern, shown in NOT_SHOWN:
         text = pattern.sub(shown, text)
     return re.sub("\0([0-9]+)\0", lambda found: code[int(found[1])], text).replace("\1", "").removesuffix("\n")
 
 
+def _without_definition(found: re.Match[str]) -> str:
+    start, whole = found.start(), found.string
+    before = whole[whole.rfind("\n", 0, max(start - 1, 0)) + 1 : max(start - 1, 0)]
+    return "" if NO_PARAGRAPH.match(before) else found.group()
+
+
 def _mark_open_ends(text: str, opening: str, end: str) -> str:
     """Mark every opening inside a line that never ends. It is plain text, and searching for its end takes too long."""
     last = text.rfind(end) + 1
-    openings = rf"(^ {{0,3}}{re.escape(opening)})|{re.escape(opening)}"
+    openings = rf"({INDENT}{re.escape(opening)})|{re.escape(opening)}"
     rest = re.sub(openings, lambda found: found[1] or f"{opening[0]}\1{opening[1:]}", text[last:], flags=re.MULTILINE)
     return text[:last] + rest
 

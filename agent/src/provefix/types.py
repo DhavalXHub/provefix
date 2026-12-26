@@ -105,6 +105,7 @@ class Proof(Strict):
             and bool(self.test_ids)
             and all(fails_for_real(run, self.test_ids) for run in self.before)
             and all(set(self.test_ids) <= run.ids(Outcome.PASSED) for run in self.after)
+            and not any(run.ids(Outcome.FAILED) | run.ids(Outcome.ERROR) for run in self.after)
             and not self.broken
             and not self.findings
             and self.still_passing == self.passed_before > 0

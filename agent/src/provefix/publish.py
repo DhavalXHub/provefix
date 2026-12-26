@@ -97,8 +97,9 @@ def publish(
     if record.status == "proven" and second is not None:
         text = words.pull_request(record, second, page, folder)
         git(tree, "switch", "--create", branch)
-        apply_checked(tree, record.patch, folder)
-        git(tree, "add", "--all")
+        changes = apply_checked(tree, record.patch, folder)
+        # With --force, because the new test counts even when .gitignore has a rule for its folder.
+        git(tree, "add", "--force", "--", *(f"{folder}/{change.path}" if folder else change.path for change in changes))
         git(tree, "commit", "--no-verify", "-m", words.title(record), "-m", f"Proof: {page}")
         try:
             git(tree, "push", "origin", branch)

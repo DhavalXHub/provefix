@@ -28,6 +28,7 @@ from provefix.pipeline import INSTALL, Run, new_record
 from provefix.project import Project, detect
 from provefix.prove import run_tests, verify
 from provefix.publish import decide
+from provefix.rules import is_test_file
 from provefix.sandbox import Sandbox
 from provefix.types import Issue, Outcome, Proof, RunRecord, Stopped, StopReason, Usage
 from pydantic import BaseModel
@@ -135,9 +136,11 @@ class Judge:
         return run_tests(self.box, self.project, files).ids(Outcome.PASSED)
 
     def score(self, fix: dict[str, str]) -> Literal["fixed", "wrong"]:
-        passed = self._passed({**fix, **self.case.hidden})
+        """Only the code of a fix counts. A changed test goes back to what it was, so that it cannot help or harm."""
+        code = {path: text for path, text in fix.items() if not is_test_file(path)}
+        passed = self._passed({**code, **self.case.hidden})
         if self.target <= passed and not self.keep <= passed:
-            passed |= self._passed({**fix, **self.case.hidden})  # an old test may fail once without a reason
+            passed |= self._passed({**code, **self.case.hidden})  # an old test may fail once without a reason
         return "fixed" if self.target | self.keep <= passed else "wrong"
 
 

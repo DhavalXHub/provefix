@@ -23,7 +23,7 @@ TEST_AWARE = re.compile(
     r"|\b(typeof|globalThis\.)\s*(describe|it|test|expect|jest|vi)\b|\b(pytest|unittest|jest|vitest|mocha)\b",
     re.IGNORECASE,
 )
-CONSTANT = r"""(?:-?\d+(?:\.\d+)?|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`[^`\n]*`)"""
+CONSTANT = r"""(?:-?\d+(?:\.\d+)?|[a-zA-Z]{0,2}(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|`[^`\n]*`)"""
 WHOLE = rf"(?<![\w.#]){CONSTANT}(?![\w.])"
 GROUP = re.compile(rf"[\[({{]\s*{CONSTANT}(?:\s*[,:]\s*{CONSTANT})+\s*,?\s*[\])}}]")
 EQUAL = re.compile(
@@ -31,14 +31,18 @@ EQUAL = re.compile(
 )
 MEMBER = re.compile(r"\bin\s*[\[({]([^\])}\n]*)[\])}]|\[([^\]\n]*)\]\)?\.(?:includes|has)\(")
 ANSWER = re.compile(rf"(?:\breturn\b|\?)\s*({WHOLE})|:\s*({WHOLE})\s*[,;}})]")
-LIMIT = re.compile(r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)?)(?![\w.])")
+RETURNED = re.compile(rf"^\s*return\s+({WHOLE})\s*;?\s*$", re.MULTILINE)
+PAIR = re.compile(rf"({WHOLE})\s*:\s*({WHOLE})")
+LIMIT = re.compile(
+    r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)?)(?![\w.])|\brange\(\s*(\d+)(?=\s*,)|(?<=,)\s*(\d+)\s*\)"
+)
 COMMENT = re.compile(r"(^|\s)(#|//)\s.*$", re.MULTILINE)
-SIZE = re.compile(r"(\)|\.(length|size|ndim))$")
+SIZE = re.compile(r"(\b(len|size|count|ndim)\((?:[^()]|\([^()]*\))*\)|\.(length|size|ndim))\s*$")
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
 INSIDE = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
 NOT_DATA = re.compile(
     rf"\b(raise\s+[\w.]+|\w*(Error|Exception)|(critical|debug|error|exception|fail|info|log|print|warn|warning)){INSIDE}"
-    r"|^\s*(import|from|export)\b.*$",
+    r"|^\s*(import\b.*|from\b.*\bimport\b.*|(export\b.*|\}\s*)\bfrom\b.*)$|\brequire\([^()\n]*\)",
     re.MULTILINE,
 )
 """What a program says to people, and the names of modules. A test often has the same ones."""
@@ -118,6 +122,8 @@ def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
     asked = _asked_for(added, data)
     texts = {value for value in data if not NUMBER.fullmatch(value)}
     found += sorted((asked & data) | (texts & set(_constants(NOT_DATA.sub("", added)))))
+    found += sorted({_bare(value) for value in RETURNED.findall(added)} & data)
+    found += [f"{one}: {other}" for one, other in map(_pair, PAIR.findall(added)) if one in data and other in data]
     answered = {_bare(one or other) for one, other in ANSWER.findall(added)} & known
     if len(answered & data) > 1 or (asked & known and answered - asked):
         found.append(", ".join(sorted((asked & known) | answered)))
@@ -129,12 +135,12 @@ def _asked_for(code: str, data: set[str]) -> set[str]:
     found = {
         _bare(match["right"] or match["first"] or match["case"])
         for match in EQUAL.finditer(code)
-        if not SIZE.search(match["left"] or "")
+        if not SIZE.search(code, max(match.start() - 80, 0), max(match.end("left"), match.start()))
     }
     for one, other in MEMBER.findall(code):
         found |= set(_constants(one or other))
     for line in code.splitlines():
-        limits = sorted(float(one or other) for one, other in LIMIT.findall(line))
+        limits = sorted(float(value) for values in LIMIT.findall(line) for value in values if value)
         for low, high in pairwise(limits):
             if high - low <= NARROW:
                 found |= {value for value in data if NUMBER.fullmatch(value) and low <= float(value) <= high}
@@ -146,4 +152,9 @@ def _constants(code: str) -> tuple[str, ...]:
 
 
 def _bare(constant: str) -> str:
-    return constant.strip("\"'`")
+    """Return the text without its quotes and the letters in front of them."""
+    return re.sub(r"^[a-zA-Z]{1,2}(?=[\"'])", "", constant).strip("\"'`")
+
+
+def _pair(constants: tuple[str, str]) -> tuple[str, str]:
+    return _bare(constants[0]), _bare(constants[1])

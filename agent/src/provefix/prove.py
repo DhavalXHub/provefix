@@ -1,6 +1,7 @@
 """Runs the tests and collects the proof. The work job and the verify job both use this code."""
 
 import re
+from collections import Counter, defaultdict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from functools import cached_property
@@ -10,6 +11,10 @@ from provefix.reports import parse
 from provefix.sandbox import Limits, Runner
 from provefix.types import Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase, fails_for_real
 
+MISSING_NAME = re.compile(
+    r"(?:name|import name|module named|variable) ['\"]([\w.]+)['\"]|\b(?=\w+ is not defined)(\w+)", re.I
+)
+OTHER_LINE = re.compile(r"\bline \d+")
 REPEATS = 3
 TEST_CLASS = re.compile(r"\.[A-Z]\w*(\.[A-Z]\w*)*$")
 POSITION = re.compile(r":\d+(:\d+)?:|\(\d+,\d+\):")
@@ -24,7 +29,7 @@ NOT_THE_BUG = {
 @dataclass(frozen=True)
 class Baseline:
     runs: tuple[SuiteRun, SuiteRun]
-    findings: dict[str, set[str]] = field(default_factory=dict)
+    findings: dict[str, Counter[str]] = field(default_factory=dict)
     """What each of the repository's own checks reports before any change."""
 
     @property
@@ -36,15 +41,18 @@ class Baseline:
         return _failing(self.runs[0]) | _failing(self.runs[1])
 
     @cached_property
-    def _places(self) -> set[str]:
-        """The modules, classes and files that the tests are in. An example in a docstring is not in a test file."""
-        cases = (case.id.partition("::") for run in self.runs for case in run.cases)
-        places = {place for place, _, name in cases if not name.startswith(f"{place}.")}
-        return places | {place[: found.start()] for place in places if (found := TEST_CLASS.search(place))}
+    def _tests(self) -> dict[str, set[str]]:
+        """The names of the tests in every file or module."""
+        found: dict[str, set[str]] = defaultdict(set)
+        for case in (case for run in self.runs for case in run.cases):
+            place, _, name = case.id.partition("::")
+            found[TEST_CLASS.sub("", place)].add(name.partition("[")[0])
+        return found
 
-    def has_tests(self, path: str) -> bool:
-        """Return whether a test came from this file, whatever its name is."""
-        return not self._places.isdisjoint({path, path.rsplit(".", 1)[0].replace("/", ".")})
+    def has_tests(self, path: str, text: str) -> bool:
+        """Return whether a test came from this file, whatever its name is. Examples in docstrings do not count."""
+        names = self._tests.get(path.rsplit(".", 1)[0].replace("/", "."), set())
+        return path in self._tests or any(re.search(rf"\bdef {re.escape(name)}\b", text) for name in names)
 
     @property
     def unstable(self) -> set[str]:
@@ -79,16 +87,20 @@ def _whole_suite(runner: Runner, project: Project) -> SuiteRun:
     return run
 
 
-def run_checks(runner: Runner, project: Project, files: Mapping[str, str]) -> dict[str, set[str]]:
+def run_checks(runner: Runner, project: Project, files: Mapping[str, str]) -> dict[str, Counter[str]]:
     """Run the repository's own linters and type checkers. One that does not work here is left out."""
-    findings: dict[str, set[str]] = {}
+    findings: dict[str, Counter[str]] = {}
     for name, script in project.checks:
         # The output goes into a file as well, because the output of a command is cut when it is long.
         whole = f"({script}) >{CHECKED} 2>&1; code=$?; cat {CHECKED}; exit $code"
         result, said = runner.run(files, whole, ONE_FILE, CHECKED)
-        found = {POSITION.sub(":", line).strip() for line in said.splitlines() if POSITION.search(line)}
+        found = Counter(
+            OTHER_LINE.sub("another line", POSITION.sub(":", line)).strip()
+            for line in said.splitlines()
+            if POSITION.search(line)
+        )
         if not result.stopped_by and (result.exit_code == 0 or found):
-            findings[name] = found if result.exit_code else set()
+            findings[name] = found if result.exit_code else Counter()
     return findings
 
 
@@ -100,7 +112,7 @@ def tidy(runner: Runner, project: Project, path: str, code: str) -> str:
     return tidied or code
 
 
-def new_findings(base: Baseline, now: Mapping[str, set[str]]) -> list[str]:
+def new_findings(base: Baseline, now: Mapping[str, Counter[str]]) -> list[str]:
     """Return what the checks report now and did not report before. Moved lines do not count."""
     return sorted(line for name in base.findings.keys() & now for line in now[name] - base.findings[name])[:20]
 
@@ -127,6 +139,14 @@ def why_not_a_reproduction(runs: list[SuiteRun], issue_errors: set[str]) -> str:
         reported = " or ".join(sorted(issue_errors)) or "a wrong result"
         return f"{failure}, but the issue reports {reported}: {case.message[:400]}"
     return ""
+
+
+def mistake_in_test(case: TestCase, code: str) -> bool:
+    """Return whether an extra test failed because of itself. A name that is missing somewhere else is a real mistake."""
+    if case.error_type not in NOT_THE_BUG:
+        return False
+    missing = MISSING_NAME.search(case.message)
+    return missing is None or bool(re.search(rf"\b{re.escape(missing[1] or missing[2])}\b", code))
 
 
 def _failing(run: SuiteRun) -> set[str]:
@@ -157,6 +177,10 @@ def prove(
     # alone and fails with the others, or an old one that changed its name because the new test has the same one.
     alone = {test_id for run in after for test_id in _failing(run)}
     broken = (passed - still) | (_failing(whole) - base.failing - alone)
+    fine_before = all(run.command.exit_code == 0 for run in base.runs)
+    if fine_before and whole.command.exit_code != 0 and not _failing(whole) and not broken:
+        # Node leaves some failures out of its report, such as the one of a test that has other tests inside.
+        broken = {"the whole test run"}
     return Proof(
         test_ids=[case.id for case in before[0].cases],
         before=before,

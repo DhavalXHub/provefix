@@ -63,7 +63,7 @@ def fetch_files(bug: Bug, paths: list[str]) -> dict[str, str]:
     found = {}
     for path in paths:
         answer = CLIENT.get(f"https://raw.githubusercontent.com/{bug.repository}/{bug.merge}/{path}")
-        if answer.status_code == httpx.codes.OK:
+        if answer.status_code != httpx.codes.NOT_FOUND:
             found[path] = answer.raise_for_status().text
     return found
 

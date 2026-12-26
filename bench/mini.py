@@ -19,7 +19,8 @@ from provefix.questions import issue_text
 from provefix.sandbox import ROOT, Limits, Sandbox
 from provefix.types import Issue, Usage
 
-COMMAND = Limits(seconds=60)
+COMMAND = Limits(seconds=300)
+"""The same time that Provefix gives to a whole test suite."""
 GIT = "git -c user.name=start -c user.email=start@example.org"
 
 
@@ -32,8 +33,8 @@ class SandboxEnvironment(LocalEnvironment):  # type: ignore[misc]
         box._user("cp", "-a", str(ROOT / "base"), str(self.work))
         self.run(f"git init -q . && {GIT} add -A && {GIT} commit -q -m start")
 
-    def run(self, command: str) -> tuple[str, int]:
-        result = self.box._execute(command, self.work, COMMAND)
+    def run(self, command: str, whole: bool = False) -> tuple[str, int]:
+        result = self.box._execute(command, self.work, COMMAND, whole=whole)
         return result.output, result.exit_code
 
     def execute(self, action: dict[str, Any], cwd: str = "", *, timeout: int | None = None) -> dict[str, Any]:
@@ -82,8 +83,13 @@ def solve(
     except Exception as error:
         problem = type(error).__name__
     environment.run(f"{GIT} add -A && git diff --cached --binary --no-color --no-ext-diff HEAD > .git/result.patch")
-    patch, _ = environment.run("head -c 2000000 .git/result.patch")
-    usage = [message.get("extra", {}).get("response", {}).get("usage") or {} for message in agent.messages]
+    patch, _ = environment.run("head -c 2000000 .git/result.patch", whole=True)
+    extras = [message.get("extra", {}) for message in agent.messages]
+    # When a conversation gets too long, one more request shortens it.
+    answers = [extra.get("response") for extra in extras] + [
+        extra.get("compaction", {}).get("response") for extra in extras
+    ]
+    usage = [(answer or {}).get("usage") or {} for answer in answers]
     used = Usage(
         requests=agent.n_calls,
         input_tokens=sum(item.get("prompt_tokens", 0) for item in usage),

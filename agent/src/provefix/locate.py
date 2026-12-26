@@ -132,7 +132,12 @@ def changed_code(old: Mapping[str, str], new: Mapping[str, str]) -> str:
             if any(symbol.first_line <= max(end, start + 1) and start < symbol.last_line for start, end in places)
         ]
         near.sort(key=lambda symbol: len(symbol.text))
-        rest = [Symbol(path, "", "", start + 1, max(end, start + 1), "") for start, end in places]
+        last = len(text.splitlines())
+        rest = [
+            Symbol(path, "", "", min(start + 1, last), max(end, min(start + 1, last)), "")
+            for start, end in places
+            if last
+        ]
         found += [Candidate(symbol, 0) for symbol in near or rest]
     return context(found, dict(new))[0]
 

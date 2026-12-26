@@ -17,11 +17,11 @@ from provefix.locate import changed_code, context, rank
 from provefix.models import Brain, ModelFailed
 from provefix.project import Project, detect
 from provefix.prove import (
-    NOT_THE_BUG,
     REPEATS,
     Baseline,
     baseline,
     failures,
+    mistake_in_test,
     new_findings,
     prove,
     run_checks,
@@ -133,7 +133,7 @@ class Run:
             unstable = f" {len(base.unstable)} more did not give the same result twice." if base.unstable else ""
             note(f"{_count(len(base.passed), 'test passes', 'tests pass')}.{unstable}{checks}")
         with self._step("Find the code") as note:
-            code, paths = self._find({path: text for path, text in files.items() if not base.has_tests(path)})
+            code, paths = self._find({path: text for path, text in files.items() if not base.has_tests(path, text)})
             note(f"The issue points to {', '.join(paths)}.")
         case = Case(project, base, files, code, paths, _example(files, paths))
         try:
@@ -219,7 +219,7 @@ class Run:
             answer = self._ask_again("write a failing test", question, questions.TestFile, attempt, refused)
             if answer is None:
                 break
-            test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
+            test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n").lstrip("\n")
             if not test.strip() or not parses(path, test):
                 refused.append(Attempt(answer.code, "The file was empty or had a syntax error."))
                 continue
@@ -360,11 +360,12 @@ class Run:
             extra = run_tests(self.runner, case.project, {**fix, path: answer.code}, path)
             self.commands.append(extra.command)
             failed = failures([extra])
-            if len(extra.ids(Outcome.PASSED)) + len(failed) < max(len(extra.cases), 1):
+            endless = extra.command.stopped_by == "time"
+            if len(extra.ids(Outcome.PASSED)) + len(failed) < max(len(extra.cases), 1) and not endless:
                 continue
-            if any(case.error_type in NOT_THE_BUG for case in failed):
+            if any(mistake_in_test(case, answer.code) for case in failed):
                 continue
-            if not failed:
+            if not failed and not endless:
                 passed += 1
             elif not self._is_right(answer.code):
                 rejected += 1
@@ -374,7 +375,7 @@ class Run:
                     f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
                     Attempt(
                         patch_text,
-                        _wrong_in(failed[0].message, answer.code),
+                        _wrong_in(failed[0].message if failed else "it never ends", answer.code),
                     ),
                 )
         raised = f"A second model raised {_count(len(found.concerns), 'concern')}"

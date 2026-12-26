@@ -20,7 +20,19 @@ KINDS = {
     "class_declaration": "class",
     "method_definition": "function",
     "variable_declarator": "function",
+    "assignment_expression": "function",
+    "pair": "function",
+    "field_definition": "function",
+    "public_field_definition": "function",
 }
+NAME_AND_VALUE = {
+    "variable_declarator": ("name", "value"),
+    "assignment_expression": ("left", "right"),
+    "pair": ("key", "value"),
+    "field_definition": ("property", "value"),
+    "public_field_definition": ("name", "value"),
+}
+"""Other ways to give a function a name in JavaScript. They count only when the value is a function or a class."""
 
 
 @dataclass(frozen=True)
@@ -97,16 +109,22 @@ def _walk(root: Node) -> Iterator[Node]:
 
 
 def _is_symbol(node: Node) -> bool:
-    if node.type not in KINDS or node.child_by_field_name("name") is None:
+    if node.type not in KINDS or _name(node) is None:
         return False
-    if node.type != "variable_declarator":
+    if node.type not in NAME_AND_VALUE:
         return True
-    value = node.child_by_field_name("value")
+    value = node.child_by_field_name(NAME_AND_VALUE[node.type][1])
     return value is not None and value.type in {"arrow_function", "function_expression", "class"}
 
 
+def _name(node: Node) -> Node | None:
+    """Return the name of a function. For ``exports.area = ...`` this is ``area``."""
+    name = node.child_by_field_name(NAME_AND_VALUE.get(node.type, ("name",))[0])
+    return name.child_by_field_name("property") if name and name.type == "member_expression" else name
+
+
 def _symbol(path: str, source: bytes, node: Node) -> Symbol:
-    name = node.child_by_field_name("name")
+    name = _name(node)
     whole = node.parent if node.parent and node.parent.type in {"decorated_definition", "export_statement"} else node
     label = source[name.start_byte : name.end_byte].decode("utf-8", "replace") if name else ""
     return Symbol(

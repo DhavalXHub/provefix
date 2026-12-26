@@ -127,12 +127,12 @@ def _error_type(declared: str, message: str) -> str:
     cause = CAUSE.search(message)
     if declared == "testCodeFailure" and cause:
         return cause.group(1)
-    if ERROR_NAME.fullmatch(declared):
+    if ERROR_NAME.fullmatch(declared) or OTHER_NAME.fullmatch(declared):
         return declared.rsplit(".", 1)[-1]
     first = message.lstrip().split("\n", 1)[0]
     if first.startswith(("assert ", "Error: expect(")):
         return "AssertionError"
     if first.startswith("Failed: "):
         return "Failed"
-    named = ERROR_NAME.search(message) or OTHER_NAME.match(first)
+    named = ERROR_NAME.match(first) or OTHER_NAME.match(first) or ERROR_NAME.search(message)
     return named.group(1).rsplit(".", 1)[-1] if named else ""

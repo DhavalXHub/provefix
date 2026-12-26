@@ -8,7 +8,7 @@ export const STOP_WORDS: Record<StopReason, string> = {
   setup_failed: "The project could not be installed or tested",
   could_not_reproduce: "The bug could not be reproduced",
   no_valid_fix: "No fix could be proven",
-  broke_other_tests: "Every fix broke other tests",
+  broke_other_tests: "A fix broke other tests",
   protected_files: "The fix would change a protected file",
   budget_used: "A limit was reached before there was proof",
   unsafe_request: "The issue asked for something that is not allowed",

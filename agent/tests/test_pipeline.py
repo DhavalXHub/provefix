@@ -51,7 +51,7 @@ def test_the_checker_is_a_different_model_and_never_sees_the_writers_reasoning(t
         ([BUG, a_test(documented=True), AGREES], StopReason.NOT_A_BUG),
         ([BUG, *[a_test("from shop import double\n\n\ndef test_x():\n    assert double(2) == 4\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test("from shop import nothing\n\n\ndef test_x():\n    assert nothing\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
-        ([BUG, *[a_test("def test_x(:\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
+        ([BUG, *[a_test(GOOD_TEST.replace("():", "(:"))] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test(), REFUSES] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, a_test(), AGREES, *[a_fix({**GOOD_FIX, "replace": "    return [total] * parts"})] * 3], StopReason.BROKE_OTHER_TESTS),
         ([BUG, a_test(), AGREES, *[a_fix({**GOOD_FIX, "replace": "    share = total // parts\n    return [share] * parts + [0]"})] * 3], StopReason.BROKE_OTHER_TESTS),
@@ -119,14 +119,20 @@ LINTED = {**SHOP, "pyproject.toml": SHOP["pyproject.toml"] + '[tool.ruff.lint]\n
 
 
 def test_the_repositorys_own_linter_is_part_of_the_proof(tmp_path: Path) -> None:
-    messy_test = a_test("import os\n" + GOOD_TEST)
+    messy_test = a_test("import os\n" + GOOD_TEST.replace("    assert", "    unused = 1\n    assert"))
     messy_fix = a_fix({**GOOD_FIX, "replace": GOOD_FIX["replace"].replace("    share", "    unused = 1\n    share", 1)})
     script = Script([BUG, messy_test, a_test(), AGREES, messy_fix, a_fix(), NO_CONCERNS])
     record = a_run(tmp_path, script, files=LINTED).execute()
     assert record.status == "proven" and record.proof is not None
     assert record.proof.checks == ["ruff"] and record.proof.findings == []
-    assert "`os` imported but unused" in script.asked[2][1]
+    assert "`unused` is assigned to but never used" in script.asked[2][1] and "`os`" not in script.asked[2][1]
     assert "`unused` is assigned to but never used" in script.asked[5][1]
+
+
+def test_the_repositorys_own_linter_tidies_the_new_test(tmp_path: Path) -> None:
+    script = Script([BUG, a_test("import os\n" + GOOD_TEST), AGREES, a_fix(), NO_CONCERNS])
+    record = a_run(tmp_path, script, files=LINTED).execute()
+    assert record.status == "proven" and "import os" not in record.patch
 
 
 def test_old_linter_findings_do_not_count(tmp_path: Path) -> None:

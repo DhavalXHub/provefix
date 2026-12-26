@@ -23,6 +23,7 @@ from provefix.prove import (
     prove,
     run_checks,
     run_tests,
+    tidy,
     why_not_a_reproduction,
 )
 from provefix.safety import unsafe_requests
@@ -182,7 +183,7 @@ class Run:
             answer = self.brain.ask("write a failing test", "writer", question, questions.NewTest)
             if answer.complaint_is_documented:
                 self._agree_that_it_is_no_bug(case.code, answer.reason)
-            test = answer.code.rstrip() + "\n"
+            test = tidy(self.runner, case.project, path, answer.code.rstrip() + "\n")
             if path in case.files or not test.strip() or not parses(path, test):
                 refused.append("the test file was empty or had a syntax error")
                 continue

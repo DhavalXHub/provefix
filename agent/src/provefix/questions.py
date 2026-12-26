@@ -21,7 +21,7 @@ class NewTest(BaseModel):
     complaint_is_documented: bool = Field(
         description="true only if the documentation in the code promises exactly the result that the issue complains about"
     )
-    code: str = Field(description="The complete new test file")
+    code: str = Field(min_length=40, description="The source code of the complete new test file, ready to be saved")
 
 
 class ExtraTest(BaseModel):
@@ -90,7 +90,8 @@ def write_test(issue: Issue, code: str, example: str, path: str, failures: list[
         f"An existing test, for the style and the imports:\n<test>\n{example}\n</test>\n\n"
         f"Write the smallest new test file, {path}, that shows this bug. It must fail on the code above because of the bug, "
         "and pass once the bug is fixed. Use the values from the issue. Assert the correct result, not the wrong one. "
-        "Do not change or copy the code under test, do not use mocks, and import only what the test uses."
+        "Do not change or copy the code under test, do not use mocks, and import only what the test uses. "
+        "Put the source code of the whole file in the field `code`."
         f"{_earlier(failures)}"
     )
 

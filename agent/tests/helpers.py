@@ -63,10 +63,12 @@ class OwnCodeRunner:
         for path, text in files.items():
             (work / path).parent.mkdir(parents=True, exist_ok=True)
             (work / path).write_text(text, encoding="utf-8", newline="\n")
-        if script.startswith("command -v ruff"):
-            check = [sys.executable, "-m", "ruff", "check", "--no-cache", "--output-format=concise", "."]
+        if "ruff check" in script:
+            options = script.split("ruff check ")[1].replace("'", "").split()
+            check = [sys.executable, "-m", "ruff", "check", "--no-cache", *options]
             done = subprocess.run(check, cwd=work, capture_output=True, text=True, timeout=60)
-            return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), ""
+            tidied = (work / report).read_text(encoding="utf-8") if report else ""
+            return CommandResult(command=script, exit_code=done.returncode, seconds=0, output=done.stdout), tidied
         only = [part.strip("'") for part in script.split(";")[0].split() if part.startswith("'")]
         argv = [sys.executable, "-B", "-m", "pytest", "-q", "-p", "no:cacheprovider", "-o", "junit_family=xunit1"]
         done = subprocess.run(

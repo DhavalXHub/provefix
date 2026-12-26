@@ -68,6 +68,14 @@ def run_checks(runner: Runner, project: Project, files: Mapping[str, str]) -> di
     return findings
 
 
+def tidy(runner: Runner, project: Project, path: str, code: str) -> str:
+    """Let the repository's own linter correct what it can in a new test file, such as the order of the imports."""
+    if not project.tidy:
+        return code
+    _, tidied = runner.run({path: code}, project.tidy.replace("{file}", path), ONE_FILE, path)
+    return tidied or code
+
+
 def new_findings(base: Baseline, now: Mapping[str, set[str]]) -> list[str]:
     """Return what the checks report now and did not report before. Moved lines do not count."""
     return sorted(line for name in base.findings.keys() & now for line in now[name] - base.findings[name])[:20]

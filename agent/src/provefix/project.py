@@ -26,6 +26,8 @@ class Project:
     """The path for a new test file. ``{number}`` is the issue number."""
     checks: tuple[tuple[str, str], ...] = ()
     """The repository's own linters and type checkers, each with its name and command."""
+    tidy: str = ""
+    """The repository's own command that sorts imports and removes unused ones in ``{file}``."""
 
     def test_script(self, files: tuple[str, ...] = ()) -> str:
         return self.test.replace("{files}", " ".join(f"'{file}'" for file in files))
@@ -73,7 +75,9 @@ def _python(root: Path, files: dict[str, str]) -> Project:
     pytest = f"python -m pytest -q -p no:cacheprovider -o junit_family=xunit1 --junitxml={REPORT}"
     test = f"{pytest} {{files}}; code=$?; [ $code -ne 4 ] || {{ {pytest} -o addopts= {{files}}; code=$?; }}; exit $code"
     new_test = f"{_test_folder(files, '.py')}/test_issue_{{number}}.py"
-    return Project("python", install, test, new_test, _python_checks(root, config))
+    checks = _python_checks(root, config)
+    tidy = "ruff check --quiet --fix --exit-zero '{file}'" if "ruff" in dict(checks) else ""
+    return Project("python", install, test, new_test, checks, tidy)
 
 
 def _python_checks(root: Path, config: dict[str, Any]) -> tuple[tuple[str, str], ...]:

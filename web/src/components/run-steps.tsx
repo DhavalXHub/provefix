@@ -1,5 +1,6 @@
 import { Check, Octagon } from "lucide-react";
 
+import { InlineCode } from "@/components/issue-text";
 import { Output } from "@/components/output";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import type { Step } from "@/data/types";
@@ -32,7 +33,7 @@ export function RunSteps({ steps }: { steps: Step[] }) {
                   {duration(step.seconds)}
                   {tokens > 0 && `, ${count(tokens, "token")}`}
                 </span>
-                <span className="font-normal break-words text-muted-foreground sm:col-span-2">{step.summary}</span>
+                <span className="font-normal break-words text-muted-foreground sm:col-span-2"><InlineCode text={step.summary} /></span>
               </span>
             </AccordionTrigger>
             <AccordionContent className="space-y-6 pb-6 text-base">

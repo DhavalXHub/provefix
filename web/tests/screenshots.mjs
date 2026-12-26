@@ -23,6 +23,7 @@ await Promise.all(
       for (const [name, hash] of Object.entries(SCREENS)) {
         await page.goto(`${site}/${hash}`);
         await page.waitForLoadState("networkidle");
+        await page.waitForFunction(() => document.querySelector("h1") && !document.querySelector("main [role=status]"));
         await page.screenshot({ path: `${folder}/${name}-${width}-${colorScheme}.png`, fullPage: true });
       }
       await context.close();

@@ -17,7 +17,15 @@ NODE = """<testsuites><testcase name="sorts by name" classname="test"/>
 <failure type="testCodeFailure" message="Expected values to be strictly equal:null !== 0">
 Error [ERR_TEST_FAILURE]: Expected values to be strictly equal
   failureType: 'testCodeFailure',
-  cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:</failure></testcase>
+  cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+
+  null !== 0
+
+      at TestContext.&lt;anonymous&gt; (file:///work/test/stops.test.js:8:12)
+      at Test.run (node:internal/test_runner/test:1047:25)
+      at Array.map (&lt;anonymous&gt;) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION'</failure></testcase>
 <testcase name="throws" classname="test"><failure type="testCodeFailure" message="Cannot read properties of undefined">
 Error [ERR_TEST_FAILURE]: Cannot read properties of undefined
   cause: TypeError [Error]: Cannot read properties of undefined</failure></testcase></testsuite>
@@ -56,6 +64,11 @@ def test_nodes_own_runner() -> None:
         "test::parseStop > throws": (Outcome.FAILED, "TypeError"),
         "test::test/load.test.js": (Outcome.ERROR, "ImportError"),
     }
+    first = next(case.message for case in parse(NODE) or [] if case.error_type == "AssertionError").splitlines()
+    assert first == [
+        "AssertionError: Expected values to be strictly equal: null !== 0",
+        "at TestContext.<anonymous> (file:///work/test/stops.test.js:8:12)",
+    ]
 
 
 def test_jest() -> None:

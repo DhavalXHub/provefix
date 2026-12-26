@@ -117,7 +117,8 @@ class Run:
         with self._step("Install and run the existing tests") as note:
             project, base = self._set_up(files)
             checks = "".join(f" {name} works too." for name in base.findings)
-            note(f"{len(base.passed)} tests pass. {len(base.unstable)} change between runs.{checks}")
+            unstable = f" {len(base.unstable)} more did not give the same result twice." if base.unstable else ""
+            note(f"{_count(len(base.passed), 'test passes', 'tests pass')}.{unstable}{checks}")
         with self._step("Find the code") as note:
             code, paths = self._find(files)
             note(f"The issue points to {', '.join(paths)}.")
@@ -307,11 +308,12 @@ class Run:
                             f"It is still wrong in another case: {_first_line(real[0].message)}. This must pass too:\n{answer.code}",
                         ),
                     )
-        return (
-            f"A second model raised {_count(len(found.concerns), 'concern')}. "
-            f"{checked} could be tested, and none showed a mistake.",
-            None,
-        )
+        raised = f"A second model raised {_count(len(found.concerns), 'concern')}"
+        if not found.concerns:
+            return f"{raised}.", None
+        if not checked:
+            return f"{raised}, but no usable test came out of it, so nothing more is known.", None
+        return f"{raised}. The fix passed {_count(checked, 'extra test')} about it.", None
 
     def _keep(self, test: Reproduction, fix: Mapping[str, str], proof: Proof, files: Mapping[str, str]) -> None:
         self.record.test_path = test.path

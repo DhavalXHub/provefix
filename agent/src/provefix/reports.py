@@ -16,6 +16,7 @@ from provefix.types import Outcome, TestCase
 
 ERROR_NAME = re.compile(r"\b([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|AssertionError)\b")
 CAUSE = re.compile(r"^\s*cause: ([A-Za-z]\w*)", re.MULTILINE)
+STACK = re.compile(r"^\s+at ")
 SCRIPT = re.compile(r"\.[cm]?[jt]sx?$")
 MESSAGE_LIMIT = 2000
 WORST_LAST = [Outcome.SKIPPED, Outcome.PASSED, Outcome.FAILED, Outcome.ERROR]
@@ -67,16 +68,30 @@ def _case(element: Element, name: str) -> TestCase:
     for tag, outcome in (("error", Outcome.ERROR), ("failure", Outcome.FAILED), ("skipped", Outcome.SKIPPED)):
         found = element.find(tag)
         if found is not None:
-            message = "\n".join(part for part in (found.get("message"), found.text) if part)[:MESSAGE_LIMIT]
+            whole = "\n".join(part for part in (found.get("message"), found.text) if part)
+            message = (_from_node(whole) or whole)[:MESSAGE_LIMIT]
             # Vitest and Node report a file that they cannot load as a failed test with the name of the file.
             loads = not (SCRIPT.search(name) and (name == owner or found.get("message") == "test failed"))
             return TestCase(
                 id=case_id,
                 outcome=outcome if loads else Outcome.ERROR,
-                error_type=_error_type(found.get("type") or "", message) if loads else "ImportError",
+                error_type=_error_type(found.get("type") or "", whole[:MESSAGE_LIMIT]) if loads else "ImportError",
                 message=message,
             )
     return TestCase(id=case_id, outcome=Outcome.PASSED)
+
+
+def _from_node(message: str) -> str:
+    """Return the error itself. Node repeats it, and wraps it in an error and stack lines of its own."""
+    cause = CAUSE.search(message)
+    if not cause:
+        return ""
+    lines = [line.rstrip() for line in message[cause.start(1) :].splitlines()]
+    stack = next((number for number, line in enumerate(lines) if STACK.match(line)), len(lines))
+    text = "\n".join(line.strip() for line in lines[:stack] if line.strip())
+    text = re.sub(r"^(\w+) \[\w+\]", r"\1", text).replace(":\n", ": ", 1)
+    places = [line.strip().removesuffix(" {") for line in lines[stack:] if STACK.match(line) and "file:" in line]
+    return "\n".join([text, *places])
 
 
 def _jest(report: str) -> list[TestCase] | None:

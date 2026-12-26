@@ -1,5 +1,18 @@
 import { Output } from "@/components/output";
 
+/** One paragraph of plain text in which `code` looks like code. */
+export function InlineCode({ text }: { text: string }) {
+  return text.split(/`([^`\n]+)`/).map((piece, position) =>
+    position % 2 === 1 ? (
+      <code key={position} className="bg-muted px-1 font-mono">
+        {piece}
+      </code>
+    ) : (
+      piece
+    ),
+  );
+}
+
 /** The issue as plain text. Only code marks are read, so nothing in an issue can become a link, an image or HTML. */
 export function IssueText({ text }: { text: string }) {
   if (!text.trim()) return <p>The issue has no text.</p>;
@@ -11,15 +24,7 @@ export function IssueText({ text }: { text: string }) {
         ) : (
           part.trim() && (
             <p key={index} className="break-words whitespace-pre-wrap">
-              {part.trim().split(/`([^`\n]+)`/).map((piece, position) =>
-                position % 2 === 1 ? (
-                  <code key={position} className="bg-muted px-1 font-mono">
-                    {piece}
-                  </code>
-                ) : (
-                  piece
-                ),
-              )}
+              <InlineCode text={part.trim()} />
             </p>
           )
         ),

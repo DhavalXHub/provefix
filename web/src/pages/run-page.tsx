@@ -2,7 +2,7 @@ import { ArrowUpRight } from "lucide-react";
 import { type ReactNode, useCallback, useEffect } from "react";
 
 import { Diff } from "@/components/diff";
-import { IssueText } from "@/components/issue-text";
+import { InlineCode, IssueText } from "@/components/issue-text";
 import { LoadProblem, Notice } from "@/components/notice";
 import { Output } from "@/components/output";
 import { ProofLine } from "@/components/proof-line";
@@ -107,7 +107,7 @@ export function RunView({ run }: { run: PublicRun }) {
             <Output label="Error of the new test on the original code" text={firstError(record)} />
           </Section>
           <Section title="The change">
-            <p className="max-w-[70ch] break-words">{record.change}</p>
+            <p className="max-w-[70ch] break-words"><InlineCode text={record.change} /></p>
             {change.map((file) => (
               <Diff key={file.path} file={file} />
             ))}

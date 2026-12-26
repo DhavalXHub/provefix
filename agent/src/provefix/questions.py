@@ -224,22 +224,26 @@ def write_fix(issue: Issue, language: str, code: str, test: str, output: str, at
     )
 
 
-def find_concerns(issue: Issue, patch: str) -> str:
+def find_concerns(issue: Issue, patch: str, code: str) -> str:
     return (
         f"{issue_text(issue)}\n\nA proposed fix:\n<code>\n{patch}\n</code>\n\n"
-        "The lines with - were removed and the lines with + are new. "
-        "Which other inputs, described by the issue or by the function's documentation, could the new code still get wrong? "
-        "Name at most two, each as one concrete input and the result that it should give. Leave the list empty if the change is right."
+        "The lines with - were removed and the lines with + are new. This is the whole code after the change:\n"
+        f"<code>\n{code}</code>\n\n"
+        "Read every promise in the issue and in the documentation of the code. For which other inputs does the new code still break one of them? "
+        "Think of the first and the last step, of zero, of one, and of values that are larger or smaller than the limits. "
+        "Name at most two, each as one concrete call and the result that the promise asks for. Leave the list empty if the change is right."
     )
 
 
 def test_concern(issue: Issue, language: str, code: str, example: str, concern: str, path: str) -> str:
     return (
         f"{issue_text(issue)}\n\n<code>\n{code}</code>\n\n<test>\n{example}\n</test>\n\n"
-        f"A reviewer has this concern: {concern}\n\n"
-        f"If the issue or the documentation in the code clearly says what should happen, write one small test file, {path}, that checks it. "
+        f"A reviewer asks about this case: {concern}\n\n"
+        "Take only the input from the reviewer, who can be wrong about the right result. "
+        "The right result is the one that the issue or the documentation in the code promises. Their promises hold for every input, also for an unusual one.\n"
+        f"Write one small test file, {path}, that makes this call and checks the promise. "
         f"Answer with the whole file in one block that starts with ```{language} and ends with ```. "
-        "If they do not say it, answer with the one word unknown."
+        "Only if no promise says anything about this input, answer with the one word unknown."
     )
 
 

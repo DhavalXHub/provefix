@@ -178,6 +178,19 @@ def test_a_concern_that_a_test_confirms_sends_the_fix_back(tmp_path: Path) -> No
     assert record.patch == "" and record.proof is None
 
 
+def test_a_later_fix_must_pass_the_case_that_an_earlier_one_got_wrong(tmp_path: Path) -> None:
+    first = a_wrong_fix("share = total // parts", "return [share + total % parts] + [share] * (parts - 1)")
+    second = a_wrong_fix("share = total // parts", "return [total - share * (parts - 1)] + [share] * (parts - 1)")
+    extra = "from shop import split_evenly\n\n\ndef test_two():\n    assert split_evenly(11, 3) == [4, 4, 3]\n"
+    concern = {**NO_CONCERNS, "concerns": ["split_evenly(11, 3) must give [4, 4, 3]"]}
+    script = Script(
+        [BUG, a_test(), AGREES, SILENT, first, concern, an_extra_test(extra), AGREES, second, a_fix(), NO_CONCERNS]
+    )
+    record = a_run(tmp_path, script).execute()
+    assert record.status == "proven" and "divmod" in record.patch
+    assert script.asked[9][1].count("It is still wrong in another case: assert [5, 3, 3] == [4, 4, 3]") == 2
+
+
 @pytest.mark.parametrize("budget", [Budget(), Budget(requests=5)])
 def test_a_proven_fix_survives_when_the_extra_check_breaks(tmp_path: Path, budget: Budget) -> None:
     script = Script([BUG, a_test(), AGREES, SILENT, a_fix(), "no JSON", "still none", "no JSON", "still none"])

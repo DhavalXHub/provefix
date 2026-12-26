@@ -95,6 +95,8 @@ class Run:
     commands: list[CommandResult] = field(default_factory=list)
     results: tuple[str, str] = ("", "")
     """What the issue expects, and what it reports instead."""
+    confirmed: dict[str, str] = field(default_factory=dict)
+    """Extra tests that showed a mistake in a fix. Every later fix has to pass them."""
 
     def execute(self) -> RunRecord:
         """Do every step. The record always says how the run ended."""
@@ -297,6 +299,10 @@ class Run:
                 continue
             proof = prove(self.runner, case.project, case.base, test.runs, fix, test.files)
             self.commands += [run.command for run in proof.after]
+            mistake = self._repeats_a_mistake(case, fix) if proof.complete else ""
+            if mistake:
+                refused.append(Attempt(tried, mistake))
+                continue
             if proof.complete:
                 self.record.change = f"{answer.cause.rstrip('.')}. {answer.change.rstrip('.')}."
                 return fix, proof
@@ -310,14 +316,23 @@ class Run:
             f"I tried {_count(len(refused), 'fix', 'fixes')}, and none held. The last problem: {_first_line(last)}",
         )
 
+    def _repeats_a_mistake(self, case: Case, fix: Mapping[str, str]) -> str:
+        for path, code in self.confirmed.items():
+            run = run_tests(self.runner, case.project, {**fix, path: code}, path)
+            self.commands.append(run.command)
+            wrong = [found.message for found in run.cases if found.outcome is not Outcome.PASSED]
+            if wrong or not run.cases:
+                return _wrong_in("".join(wrong[:1]) or "the test did not run", code)
+        return ""
+
     def _challenge(self, case: Case, test: Reproduction, fix: Mapping[str, str]) -> tuple[str, Attempt | None]:
         """Let a different model attack the patch. Return a summary, and a mistake that a test has confirmed."""
         patch_text = diff(case.files, fix)
-        found = self.brain.ask(
-            "look for mistakes", "checker", questions.find_concerns(self.issue, patch_text), questions.Concerns
-        )
         code = changed_code(case.files, fix)
-        path = test.path.replace("issue", "extra", 1)
+        found = self.brain.ask(
+            "look for mistakes", "checker", questions.find_concerns(self.issue, patch_text, code), questions.Concerns
+        )
+        path = test.path.replace("issue", f"extra{len(self.confirmed) or ''}", 1)
         checked = 0
         for concern in found.concerns[:2]:
             question = questions.test_concern(self.issue, case.project.language, code, case.example, concern, path)
@@ -333,11 +348,12 @@ class Run:
                 continue
             checked += 1
             if failed and self._is_right(answer.code):
+                self.confirmed[path] = answer.code
                 return (
                     f"A second model found a case that the fix gets wrong, and a test confirmed it: {concern[:200]}",
                     Attempt(
                         patch_text,
-                        f"It is still wrong in another case: {_first_line(failed[0].message)}. This must pass too:\n{answer.code}",
+                        _wrong_in(failed[0].message, answer.code),
                     ),
                 )
         raised = f"A second model raised {_count(len(found.concerns), 'concern')}"
@@ -428,6 +444,10 @@ def _why_refused(proof: Proof) -> str:
     if proof.findings:
         return f"The repository's own checks complain: {'; '.join(proof.findings[:3])}"
     return "The new test gave no result."
+
+
+def _wrong_in(message: str, extra_test: str) -> str:
+    return f"It is still wrong in another case: {_first_line(message)}. This must pass too:\n{extra_test}"
 
 
 def _count(number: int, one: str, many: str = "") -> str:

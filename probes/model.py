@@ -1,11 +1,10 @@
 """Measures one local model: load time, reading and writing speed, and whether its tool call is valid."""
 
+import http.client
 import json
 import sys
 import time
-import urllib.request
 
-URL = "http://127.0.0.1:8080/v1/chat/completions"
 CODE = "\n".join(
     f"def helper_{i}(items, limit={i}):\n    kept = [x for x in items if x > limit]\n    return sum(kept) / len(kept)\n"
     for i in range(60)
@@ -18,9 +17,9 @@ TOOLS = [{"type": "function", "function": {
 
 def ask(messages: list[dict[str, str]]) -> dict:
     body = json.dumps({"messages": messages, "tools": TOOLS, "max_tokens": 700, "temperature": 0}).encode()
-    request = urllib.request.Request(URL, body, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=900) as response:
-        return json.load(response)
+    server = http.client.HTTPConnection("127.0.0.1", 8080, timeout=900)
+    server.request("POST", "/v1/chat/completions", body, {"Content-Type": "application/json"})
+    return json.load(server.getresponse())
 
 
 def main() -> None:

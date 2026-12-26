@@ -4,15 +4,22 @@ The report comes from repository code, so it is read with a parser that refuses 
 """
 
 import re
-from xml.etree.ElementTree import Element, ParseError
+from typing import Protocol
 
 from defusedxml import DefusedXmlException
-from defusedxml.ElementTree import fromstring
+from defusedxml.ElementTree import ParseError, fromstring
 
 from provefix.types import Outcome, TestCase
 
 ERROR_NAME = re.compile(r"\b([A-Za-z_][\w.]*(?:Error|Exception|Exit|Interrupt|Warning)|AssertionError)\b")
 MESSAGE_LIMIT = 2000
+
+
+class Element(Protocol):
+    text: str | None
+
+    def get(self, key: str, /) -> str | None: ...
+    def find(self, path: str, /) -> "Element | None": ...
 
 
 def parse(xml: str) -> list[TestCase] | None:
@@ -26,7 +33,7 @@ def parse(xml: str) -> list[TestCase] | None:
 
 def _case(element: Element) -> TestCase:
     owner = element.get("classname") or element.get("file") or ""
-    case_id = f"{owner}::{element.get('name', '')}"
+    case_id = f"{owner}::{element.get('name') or ''}"
     for tag, outcome in (("error", Outcome.ERROR), ("failure", Outcome.FAILED), ("skipped", Outcome.SKIPPED)):
         found = element.find(tag)
         if found is not None:

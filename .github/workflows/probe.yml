@@ -1,4 +1,4 @@
-name: Probe the runner
+name: Measure the speed of models
 
 on:
   workflow_dispatch:
@@ -11,17 +11,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  sandbox:
-    runs-on: ubuntu-26.04
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-      - run: bash probes/sandbox.sh
-
   model:
-    needs: sandbox
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 12
     strategy:

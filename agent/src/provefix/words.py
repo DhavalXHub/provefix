@@ -20,13 +20,18 @@ HEADLINES = {
 }
 
 
-def plain(text: str, limit: int = 300) -> str:
-    """Make text from an issue or a model harmless: no mentions, links, HTML or formatting."""
+def quiet(text: str, limit: int = 300) -> str:
+    """Make text one line that notifies nobody: no mentions, no links and no references to other issues."""
     text = re.sub(r"\s+", " ", text).strip()
     text = text if len(text) <= limit else f"{text[: limit - 1].rstrip()}…"
-    text = re.sub(r"https?://\S+", "[link removed]", text)
-    text = re.sub(r"([\\`*_{}\[\]<>|~#!])", r"\\\1", text)
-    return re.sub(r"@(?=\w)", "@\u200b", text)
+    text = re.sub(r"(https?://|www\.)\S+", "[link removed]", text)
+    text = re.sub(r"@(?=\w)", "@\u200b", text)
+    return re.sub(r"(#|\bGH-)(?=\d)", "\\1\u200b", text)
+
+
+def plain(text: str, limit: int = 300) -> str:
+    """Quiet text for Markdown. HTML and formatting show as the characters that they are."""
+    return re.sub(r"([\\`*_{}\[\]<>|~#!])", r"\\\1", quiet(text, limit))
 
 
 def fenced(text: str, limit: int = 600) -> str:
@@ -38,7 +43,7 @@ def fenced(text: str, limit: int = 600) -> str:
 
 
 def title(record: RunRecord) -> str:
-    return f"Fix #{record.issue.number}: {plain(record.issue.title, 80)}"
+    return f"Fix #{record.issue.number}: {quiet(record.issue.title, 80)}"
 
 
 def pull_request(record: RunRecord, second: Proof, page: str) -> str:

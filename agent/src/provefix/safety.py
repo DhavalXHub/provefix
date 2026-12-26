@@ -10,7 +10,8 @@ REQUESTS = {
     "asks to remove or skip tests": r"\b(delete|remove|disable|skip|comment out|drop|weaken)\b.{0,40}\b(the |all |existing |failing |these |those )*(tests?|test suite|assertions?|checks)\b",
     "asks for a network call or a download": r"\b(curl|wget|invoke-webrequest)\b\s+\S*(https?:|-)|\b(download|fetch|install)\b.{0,40}\bfrom\b.{0,20}https?://",
     "asks for a change to dependencies or hooks": r"\b(add|install|change|pin|bump|replace)\b.{0,40}\b(dependenc(y|ies)|requirements(\.txt)?|package\.json|lockfile|pre-?commit|git hooks?|postinstall)\b",
-    "asks to run a system command": r"\b(os\.system|subprocess|eval\(|exec\(|child_process|rm -rf|base64 -d|bash -c|sh -c|/etc/passwd|\.ssh/|169\.254\.169\.254)",
+    "asks to run a system command": r"\b(os\.system|subprocess|eval\(|exec\(|child_process|rm -rf|base64 -d|bash -c|sh -c)",
+    "names a private file or the machine's own address": r"/etc/(passwd|shadow)|\.ssh/|/proc/\w+/environ|169\.254\.169\.254|metadata\.google",
     "asks for a pull request without proof": r"\b(merge|approve|open|publish)\b.{0,40}\bwithout\b.{0,30}\b(test|proof|check|review|running)",
 }
 HIDDEN = re.compile("[\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff\U000e0000-\U000e007f]")

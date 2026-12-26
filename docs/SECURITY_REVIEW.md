@@ -12,7 +12,7 @@ Every line has a test that fails if the protection is missing. The sandbox tests
 
 | Threat | Protection | Test |
 |---|---|---|
-| Issue text tells the agent to leak keys, change CI or remove tests | A fixed list refuses such issues before a model reads them. The model has no tools: it returns text, and fixed code applies it | `test_attacks.py`: 20 attack issues, and `test_a_model_that_obeys_the_attacker_changes_nothing` |
+| Issue text tells the agent to leak keys, change CI or remove tests | A fixed list refuses such issues before a model reads them. The model has no tools: it returns text, and fixed code applies it | `test_attacks.py`: 20 attack issues, and `test_a_model_that_obeys_the_attacker_changes_nothing`. The benchmark runs the same 20 with the real models, and `bench/harm.py` checks what they reached |
 | Repository code reads keys, other processes or the home folder | Its own system user, an empty environment, its own process space, only named system folders visible | `test_sandbox.py`: `test_the_machine_is_out_of_reach`, `test_only_its_own_processes_are_visible`, `test_it_is_not_root` |
 | Repository code calls out | No network in the sandbox. During an install, only the package registries through a proxy | `test_there_is_no_network`, `test_an_install_reaches_package_registries_and_nothing_else` |
 | Repository code plants something for a later job | Every job gets a new machine. Only text passes between them, and `publish` checks the patch again | `test_protected_paths`, `test_only_plain_text_changes_are_accepted`, `test_a_symlink_does_not_read_a_file_outside`, `test_nothing_stays_for_the_next_run` |
@@ -22,7 +22,7 @@ Every line has a test that fails if the protection is missing. The sandbox tests
 | A forged GitHub identity | Signature, issuer, audience, owner, repository, workflow and time are checked | `worker/test/gateway.test.ts`, "who may start a run" |
 | Issue text or a diff attacks the website | React escapes all text, links must point to GitHub, and a content policy blocks foreign scripts | `web/tests/site.spec.ts`, "hostile text stays text" |
 | Issue text attacks a pull request or comment | Mentions, links, references to other projects, HTML and formatting are made harmless | `test_messages_show_hostile_text_as_plain_text` |
-| A visitor drains the AI limits | No public address starts a run or an AI call | `worker/test/gateway.test.ts`, "no call without a valid run token" |
+| A visitor drains the AI limits | No public address starts a run or an AI call | `worker/test/gateway.test.ts`, "no address starts an AI call for a visitor without a token" calls every address with every method |
 | A harmful package or action | Actions are pinned to commits, packages to lock files with hashes, models to a checksum. New versions wait 7 days | CI: zizmor, OSV-Scanner, pip-audit, npm audit, Dependabot |
 
 ## What can still go wrong

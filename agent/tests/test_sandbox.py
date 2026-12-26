@@ -138,7 +138,7 @@ def test_an_install_reaches_package_registries_and_nothing_else(box: Sandbox, tm
 
 def test_an_install_unpacks_large_packages_on_the_disk_and_cleans_up(box: Sandbox, tmp_path: Path) -> None:
     (tmp_path / "x").write_text("x")
-    script = 'head -c 900M /dev/zero > "$TMPDIR/large" && ls "$TMPDIR"'
+    script = 'fallocate -l 900M "$TMPDIR/large" && ls "$TMPDIR"'
     installed = box.install(tmp_path, script, SHORT)
     assert (installed.exit_code, installed.output) == (0, "large\n")
     assert run(box, "ls /env/tmp").exit_code != 0

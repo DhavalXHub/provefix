@@ -1,12 +1,12 @@
-// Takes a picture of every main screen: node tests/screenshots.mjs <folder> [site address]
+// Takes a picture of every main screen: node tests/screenshots.mjs <folder> [site address] [id of a run]
 import { mkdirSync, readFileSync } from "node:fs";
 import { chromium } from "@playwright/test";
 
-const [folder = "../.work/shots", site = "http://localhost:4173"] = process.argv.slice(2);
+const [folder = "../.work/shots", site = "http://localhost:4173", run = ""] = process.argv.slice(2);
 const live = !site.includes("localhost");
 mkdirSync(folder, { recursive: true });
 const SCREENS = live
-  ? { runs: "#/", results: "#/results", "set-up": "#/set-up" }
+  ? { runs: "#/", ...(run && { run: `#/runs/${run}` }), results: "#/results", "set-up": "#/set-up" }
   : { runs: "#/", proven: "#/runs/shop-1-1", stopped: "#/runs/shop-2-1", results: "#/results", "set-up": "#/set-up", missing: "#/nothing" };
 const browser = await chromium.launch();
 await Promise.all(

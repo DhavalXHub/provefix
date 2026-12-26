@@ -19,6 +19,9 @@ jobs:
       pull-requests: write
     uses: DhavalXHub/provefix/.github/workflows/fix.yml@main`;
 
+const FOLDER = `    with:
+      folder: path/to/project`;
+
 export function SetUpPage() {
   return (
     <div className="space-y-12">
@@ -36,9 +39,10 @@ export function SetUpPage() {
           </p>
           <Output label="Workflow file" text={WORKFLOW} whole />
           <p>
-            The tests can run with pytest, Vitest, Jest or Node’s own test runner. If the project is not at the top of the repository, add{" "}
-            <code className="font-mono">with: folder: path/to/project</code> below the last line.
+            The tests can run with pytest, Vitest, Jest or Node’s own test runner. If the project is not at the top of the repository, add
+            its folder below the last line:
           </p>
+          <Output label="Setting for a project in a folder" text={FOLDER} whole />
         </Step>
         <Step number={2} title="Let Actions open pull requests">
           <p>

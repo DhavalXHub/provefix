@@ -53,7 +53,7 @@ jobs:
       - uses: $/.github/actions/agent
         with:
           sandbox: "true"
-      - run: agent/.venv/bin/python bench/check.py "$FILE" "$NUMBER" "check-$NUMBER.json"
+      - run: uv run --quiet --frozen --no-dev --python 3.12 --project agent python bench/check.py "$FILE" "$NUMBER" "check-$NUMBER.json"
         env:
           FILE: ${{ inputs.file }}
           NUMBER: ${{ matrix.number }}

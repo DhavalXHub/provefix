@@ -15,7 +15,7 @@ What to do when something is wrong, or when something must change. Each step say
 
 - **One run:** open the run under Actions and choose "Cancel workflow". Nothing is published, because the job that publishes is the last one.
 - **All new runs in a repository:** `gh workflow disable provefix.yml -R <owner>/<repository>`. `gh workflow enable` brings it back.
-- **Everywhere:** every repository uses `fix.yml@main`, so a commit that removes that file stops all of them.
+- **Everywhere:** there is no such switch, on purpose. Every repository names the version that it uses, so nothing that happens in this repository can change what runs in another one. Disable the workflow in each of them.
 
 ## The website is broken
 
@@ -64,6 +64,14 @@ gh workflow run replay.yml -R DhavalXHub/provefix -f run=<number of the workflow
 ```
 
 A replay needs the version of the agent that made the record. After a change to a question it stops with "the question is not the recorded one", which is right.
+
+## A new version
+
+1. Publish a release here, with a new tag. Never move an old tag.
+2. In the playground, put the full hash of that commit into `.github/workflows/provefix.yml`, with the version behind it as a comment.
+3. Add the label `provefix` to one planted issue and wait for its draft pull request.
+
+To go back, put the old hash there again.
 
 ## A model must change
 

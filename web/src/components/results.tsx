@@ -11,7 +11,7 @@ import type { StopReason } from "@/data/types";
 const FILES = "https://github.com/DhavalXHub/provefix/blob/main";
 
 export function Results({ sets }: { sets: typeof benchmark }) {
-  const { main, tuning, stops, attacks } = sets;
+  const { main, javascript, tuning, stops, attacks } = sets;
   if (!main && !tuning) {
     return (
       <Notice title="The benchmark has not run yet">
@@ -31,6 +31,7 @@ export function Results({ sets }: { sets: typeof benchmark }) {
           <p>The numbers below come from the small tuning set, which was used to improve Provefix.</p>
         </Notice>
       )}
+      {javascript && <JavaScriptResult set={javascript} />}
       {(stops ?? attacks) && (
         <Section title="When stopping is right">
           {stops && <StopResult set={stops} />}
@@ -65,6 +66,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function MainResult({ set }: { set: BenchmarkSet }) {
   const ours = set.methods.find((method) => method.id === "provefix");
+  const late = set.cases.filter((entry) => entry.results.provefix?.reason === "budget_used").length;
   return (
     <div className="space-y-10 border-t-2 border-rule pt-5">
       {ours && (
@@ -72,6 +74,7 @@ function MainResult({ set }: { set: BenchmarkSet }) {
           Provefix opened {count(ours.wrong.of, "pull request")} for {count(ours.fixed.of, "real bug")}.{" "}
           {wrongWords(ours.wrong)}
           {ours.stopped > 0 && ` It stopped on ${ours.wrong.of ? `the other ${ours.stopped}` : "all of them"}.`}
+          {late > 0 && ` In ${late} of these runs, the limit of 20 minutes was reached.`}
         </p>
       )}
       <Section title="Wrong pull requests">
@@ -93,42 +96,69 @@ function MainResult({ set }: { set: BenchmarkSet }) {
   );
 }
 
+function JavaScriptResult({ set }: { set: BenchmarkSet }) {
+  const ours = set.methods.find((method) => method.id === "provefix");
+  return (
+    <>
+      <Section title="JavaScript and TypeScript">
+        {ours && (
+          <p className="max-w-text">
+            A smaller set, chosen and judged in the same way: {count(ours.fixed.of, "real bug")}, one from each repository.
+            Provefix opened {count(ours.wrong.of, "pull request")}. {wrongWords(ours.wrong)}
+          </p>
+        )}
+        <h3 className="font-semibold">Wrong pull requests</h3>
+        <ShareList methods={set.methods} pick="wrong" />
+        <h3 className="font-semibold">Bugs fixed</h3>
+        <ShareList methods={set.methods} pick="fixed" />
+      </Section>
+      <Cases set={set} title="Every JavaScript and TypeScript bug" />
+    </>
+  );
+}
+
 function Effort({ methods }: { methods: Method[] }) {
   return (
-    <Table label="What each method took" className="text-base">
-      <TableHeader>
-        <TableRow>
-          <TableHead scope="col">Method</TableHead>
-          <TableHead scope="col" className="text-right">Stopped</TableHead>
-          <TableHead scope="col" className="text-right">Reproduced</TableHead>
-          <TableHead scope="col" className="text-right">Model requests</TableHead>
-          <TableHead scope="col" className="text-right">Tokens read</TableHead>
-          <TableHead scope="col" className="text-right">Tokens written</TableHead>
-          <TableHead scope="col" className="text-right">Minutes</TableHead>
-        </TableRow>
-      </TableHeader>
-      <TableBody>
-        {methods.map((method) => (
-          <TableRow key={method.id} className="tabular-nums">
-            <TableHead scope="row">{method.name}</TableHead>
-            <TableCell className="text-right">{method.stopped}</TableCell>
-            <TableCell className="text-right">
-              {method.id === "provefix" || method.id === "no_proof" ? method.reproduced : "not measured"}
-            </TableCell>
-            {[method.median_requests, method.median_input_tokens, method.median_output_tokens, method.median_minutes].map(
-              (value, column) => (
+    <>
+      <Table label="What each method took" className="text-base">
+        <TableHeader>
+          <TableRow>
+            <TableHead scope="col">Method</TableHead>
+            <TableHead scope="col" className="text-right">Stopped</TableHead>
+            <TableHead scope="col" className="text-right">Reproduced</TableHead>
+            <TableHead scope="col" className="text-right">Model requests</TableHead>
+            <TableHead scope="col" className="text-right">Tokens read</TableHead>
+            <TableHead scope="col" className="text-right">Tokens written</TableHead>
+            <TableHead scope="col" className="text-right">Minutes</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {methods.map((method) => (
+            <TableRow key={method.id} className="tabular-nums">
+              <TableHead scope="row">{method.name}</TableHead>
+              <TableCell className="text-right">{method.stopped}</TableCell>
+              <TableCell className="text-right">
+                {method.id === "provefix" || method.id === "no_proof" ? method.reproduced : "not measured"}
+              </TableCell>
+              {[
+                method.median_requests,
+                Math.round(method.median_input_tokens),
+                Math.round(method.median_output_tokens),
+                method.median_minutes,
+              ].map((value, column) => (
                 <TableCell key={column} className="text-right">
                   {value.toLocaleString("en-GB")}
                 </TableCell>
-              ),
-            )}
-          </TableRow>
-        ))}
-      </TableBody>
-      <caption className="caption-bottom pt-3 text-left text-sm text-muted-foreground">
-        Requests, tokens and minutes are the median for one bug. The minutes leave out the start of the machine and, for Provefix, the second proof.
-      </caption>
-    </Table>
+              ))}
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+      <p className="max-w-text text-sm text-muted-foreground">
+        Requests, tokens and minutes are the median for one bug. The minutes leave out the start of the machine and, for
+        Provefix, the second proof.
+      </p>
+    </>
   );
 }
 
@@ -237,7 +267,7 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
     <Section title="How it was measured">
       <ul className="max-w-text list-disc space-y-2 pl-5">
         <li>
-          The real bugs come from public Python repositories, one bug from each. A script searched for them and a hash
+          The real bugs come from public repositories, one bug from each. A script searched for them and a hash
           decided the order, so nobody picked bugs that look easy.
         </li>
         <li>
@@ -251,7 +281,8 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
         </li>
         <li>
           "Without the proof rule" is the same run, but its last fix counts even when it was not proven. When it could
-          not write a fix at all, the one from the plain prompt counts.
+          not write a fix at all, the one from the plain prompt counts. So this row shows what waiting for a proof holds
+          back, not how well the checks find mistakes.
         </li>
         <li>
           Every fix was merged after both models were published, so the models cannot have learned it. The oldest one is

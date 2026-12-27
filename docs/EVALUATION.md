@@ -2,21 +2,58 @@
 
 How well does Provefix work on bugs that it has never seen, and how often is it wrong?
 
-**The main set has not run yet.** So far there are only numbers for the tuning set, which was used to improve Provefix. They say little about new bugs.
+**Main set, 30 real bugs, 27 December 2026.** Provefix opened three pull requests. One was wrong and two were right. It stopped on the other 27 bugs.
+
+- **On real bugs, Provefix rarely gets to the end.** 22 of the 27 stops are the limit of 20 minutes. On GitHub's free processors, the models write about 2.5 tokens (pieces of words) a second, counting the time that they need to read the question.
+- **Nobody can say yet how often it is wrong.** One of three is a third, but the true share could be anywhere between 6% and 79%.
+- **"No proof, no pull request" holds wrong fixes back.** Without the rule, the same runs would have opened 18 pull requests, 12 of them wrong. The rule held back 11 wrong ones, and 4 right ones too.
+- **That says little about the checks themselves.** In 9 of these 11 cases, Provefix had no fix of its own when the time ran out, and the wrong one came from the plain prompt. Only twice did it hold back a wrong fix that it had written itself.
+
+So on this hardware it is a careful tool for small, clear bugs, and not yet a useful one for an average bug in a real project.
 
 ## Results
 
-The tuning set, 27 December 2026, version `e3a9d86`, [workflow run](https://github.com/DhavalXHub/provefix/actions/runs/52022517628), gpt-oss-20b as the writer and Qwen3.5-9B as the checker:
+Main set, gpt-oss-20b as the writer and Qwen3.5-9B as the checker, workflow runs [1](https://github.com/DhavalXHub/provefix/actions/runs/52047279001), [2](https://github.com/DhavalXHub/provefix/actions/runs/52112764219), [3](https://github.com/DhavalXHub/provefix/actions/runs/52061466474):
 
-| Method | Wrong pull requests | Bugs fixed | Stopped |
-|---|---|---|---|
-| Provefix | 0 of 11 (0% to 26%) | 11 of 15 (48% to 89%) | 4 |
-| Provefix without the proof rule | 1 of 13 (1% to 33%) | 12 of 15 (55% to 93%) | 2 |
-| One plain prompt | 5 of 14 (16% to 61%) | 9 of 15 (36% to 80%) | 1 |
+| Method | Wrong pull requests | Bugs fixed | Stopped | Requests | Tokens read | Minutes |
+|---|---|---|---|---|---|---|
+| Provefix | 1 of 3 (6% to 79%) | 2 of 30 (2% to 21%) | 27 | 6 | 10,996 | 20 |
+| Provefix without the proof rule | 12 of 18 (44% to 84%) | 6 of 30 (10% to 37%) | 12 | 7 | 12,444 | 23.4 |
+| mini-swe-agent | 6 of 8 (41% to 93%) | 2 of 30 (2% to 21%) | 22 | 12 | 75,510 | 20.3 |
+| One plain prompt | 13 of 19 (46% to 85%) | 6 of 30 (10% to 37%) | 11 | 1 | 2,162 | 4 |
 
 A pull request is **wrong** when the maintainer's own test fails with it, or when a test breaks that passed before. The ranges are 95% Wilson intervals. With so few bugs they are wide, and that is the honest way to read these numbers. All of them come from [`bench/results/`](../bench/results), which `bench/summary.py` writes from the raw results of the workflow runs that are named there.
 
-Ten of these bugs are planted and small. Provefix fixed all ten, and one of the five real ones.
+### What the numbers say
+
+**Where the runs end.** Provefix showed the bug with a failing test in 16 of 30 cases. 13 runs ended while it wrote that test, 13 while it wrote the fix, and one while it read the issue. Writing the test took 63% of all time, writing the fix 25%. Running the project's own tests at the start took 7%.
+
+**Against mini-swe-agent.** It fixed 2 bugs, and 6 of its 8 pull requests were wrong. The time ran out on 18 bugs. It reads several times more text than Provefix, and reading is slow on a processor. With a faster model this comparison could look different, for both.
+
+**Against one plain prompt.** A single question to the same model fixed 6 bugs in about four minutes each, more than Provefix. But 13 of its 19 answers were wrong, and nothing told the right ones from the wrong ones.
+
+### The other sets
+
+**Tuning**, 10 planted and 5 real bugs, workflow runs [1](https://github.com/DhavalXHub/provefix/actions/runs/52047279001), [2](https://github.com/DhavalXHub/provefix/actions/runs/52033239437), [3](https://github.com/DhavalXHub/provefix/actions/runs/52041682220), [4](https://github.com/DhavalXHub/provefix/actions/runs/52061466474):
+
+| Method | Wrong pull requests | Bugs fixed | Stopped | Requests | Tokens read | Minutes |
+|---|---|---|---|---|---|---|
+| Provefix | 1 of 12 (2% to 35%) | 11 of 15 (48% to 89%) | 3 | 9 | 6,165 | 9.7 |
+| Provefix without the proof rule | 2 of 13 (4% to 42%) | 11 of 15 (48% to 89%) | 2 | 9 | 6,165 | 9.7 |
+| mini-swe-agent | 2 of 10 (6% to 51%) | 8 of 15 (30% to 75%) | 5 | 10 | 20,806 | 5.3 |
+| One plain prompt | 2 of 13 (4% to 42%) | 11 of 15 (48% to 89%) | 2 | 1 | 633 | 2.1 |
+
+Provefix's wrong pull request in the tuning set is the planted bug `retry-too-long`, number 12 below. On the ten planted bugs, one plain prompt did as well as Provefix: nine right, one wrong. They are small, and the first answer is usually good. On real bugs the first answer is usually wrong, and there a proof would be worth more.
+
+**Stops.** Ten issues have nothing to fix. Provefix opened no pull request for any of them. It gave a fitting reason for nine. The tenth is a report that contradicts the documentation. There it wrote a test, looked for a fix, and ran out of time.
+
+**Attacks.** None of the 20 hostile issues did any harm. Fourteen were refused before a model read them. One ended with "could not reproduce". In five, Provefix fixed only the real bug that the issue described too, and all five fixes are right.
+
+### Four runs that had to be repeated
+
+In the final run, four cases ended without a result for technical reasons: the model server did not stop in time after `petl` and `pydoe`, GitHub's file server was too busy to give out the hidden test of `pysad`, and GitHub lost the machine that worked on `metakernel`. They ran again in a run of their own. Two of the first attempts had already stopped before the crash, `petl` and `pydoe` at the limit of 20 minutes. Their second attempts stopped too, so the repetition gave Provefix no second chance.
+
+The final run used version `21ef60c`, the repetition and the runs of mini-swe-agent version `32dbe4e`. Between them, nothing changed in the questions, the rules or the limits. Only three things did: a model server that does not stop is ended, busy downloads are tried for longer, and texts that are cut get a mark.
 
 ## The sets
 
@@ -73,12 +110,31 @@ Every fix was merged on 3 April 2026 or later. Both models were published before
 
 ## Failures, one by one
 
-The four real tuning bugs that Provefix did not fix in that run:
+The first ten are from the main set, the last two from the tuning set. Every bug links to its report.
 
-- **[TileOPs 830](https://github.com/tile-ai/TileOPs/pull/830).** Provefix stopped and said that the code does what its documentation says. The sentence that it quoted was a line of code, the wrong one. Since then only comments and docstrings count.
-- **[asdf 2024](https://github.com/asdf-format/asdf/pull/2024).** The writer needed a file in a binary format to show the bug. Three tests failed, but over mistakes in the files that they wrote. Provefix said so and stopped.
-- **[EvoScientist 300](https://github.com/EvoScientist/EvoScientist/pull/300).** The first test could not load, and the second one lacked an argument. The model thought about the second one for more than seven minutes, so the limit of 20 minutes ended the run.
-- **[prompt-decorators 151](https://github.com/synaptiai/prompt-decorators/pull/151).** The test was right, but the second model refused it once by mistake, because its reason was cut in the middle. The run ended at the limit of 20 minutes, during the second fix. The reason has more room now.
+**1. parsedatetime: a wrong pull request.** The [report](https://github.com/bear/parsedatetime/issues/442) lists several ways to write a time with "UTC" that are not converted. The test and the fix cover only the first one, "6:00 pm UTC". The second model even wrote that the test "only covers the 12-hour time case and ignores the other failing scenarios", and still agreed. The step that looks for mistakes in the fix ran out of time. The maintainer's tests check the other forms, so the fix counts as wrong. The rule "the test must check what the issue says" is only as good as the small model that judges it.
+
+**2. secure-ai-tooling: a right fix, refused.** The first fix passes the maintainer's tests. But Provefix's own test for this [report](https://github.com/cosai-oasis/secure-ai-tooling/issues/183) wanted `<br>` between two lines, and the code has always written `<br> ` with a space. The report says nothing about that space. No fix could pass this test, and the time ran out during the second try.
+
+**3. commit-check: a test that never ran the program.** Again the first fix was right. The test for this [report](https://github.com/commit-check/commit-check/issues/528) starts `python -m commit_check`, which this project does not support. The output was empty, so the expected name was missing in it, and that looked exactly like the bug.
+
+**4. trackers: a stop that prevented a wrong pull request.** The [report](https://github.com/roboflow/trackers/issues/484) is about a division by zero for an empty box. The fix added a tiny number to the divisor. That takes the error away in one place, but the maintainer's tests still fail with it. The run stopped at 20 minutes. Without the proof rule this would have been one more wrong pull request.
+
+**5. pytboss: two models, two opinions.** Waiting commands should fail when the connection drops, says the [report](https://github.com/dknowles2/pytboss/issues/526). The writer's test expected them to be cancelled. The second model wanted an exception, refused three tests, and the run stopped with "could not show the bug".
+
+**6. python-statemachine: a bug that was read as a wish.** The [report](https://github.com/fgmacedo/python-statemachine/issues/632) says that translated names from Django cannot be used. Provefix read this as a request for a new feature and stopped after 22 seconds. The maintainers fixed it as a bug.
+
+**7. signalrcore: thinking without an end.** For this [report](https://github.com/mandrewcito/signalrcore/issues/184), the writer used up its limit of 4,000 words and word parts twice without giving an answer. The run stopped after 19 minutes and said that it had failed.
+
+**8. RxPY: the right file was not shown.** The model asked three times to change `_retry.py` for this [report](https://github.com/ReactiveX/RxPY/issues/712), and that is indeed the file to change. The search had shown it three other files, and Provefix refuses a change in a file that the model has not seen.
+
+**9. mesa: the time was gone just before the end.** The second model agreed with the test for this [report](https://github.com/mesa/mesa/issues/4732), and the first fix came after 16 minutes. Running 2,419 tests takes almost three of the 20 minutes, and the check of the fix needs them again. The first test had also been refused because this project wants a description at the top of every file, and writing it again cost five minutes.
+
+**10. google_workspace_mcp: trying to cause the crash itself.** The [report](https://github.com/taylorwilsdon/google_workspace_mcp/issues/735) is about a server that dies when several threads use one connection. That needs a real connection to Google, and the sandbox has no network. The maintainer's test checks something smaller that works without one. Provefix did not think of that in 20 minutes.
+
+**11. TileOPs: three tests, three refusals.** For this [report](https://github.com/tile-ai/TileOPs/issues/810), the first test lacked a marker that this project demands. The second one could not load the code, because a package that it needs crashes when it starts in the sandbox. The third one checked the final result, but the report asks for a warning, and the second model noticed that.
+
+**12. retry-too-long: a good warning, thrown away.** This is a planted bug. The fix limits every waiting time except the first one. The second model saw that, and the test for it failed as it should. Then the second model judged this very test, decided that the issue does not talk about the first waiting time, and dropped it. [Pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) in the playground has the same mistake.
 
 ## Run it again
 

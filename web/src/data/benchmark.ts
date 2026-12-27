@@ -32,7 +32,7 @@ export type BenchmarkCase = {
 };
 
 export type BenchmarkSet = {
-  set: "main" | "tuning" | "stops" | "attacks";
+  set: "main" | "javascript" | "tuning" | "stops" | "attacks";
   date: string;
   models: Record<string, string>;
   runs: string[];

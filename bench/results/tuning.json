@@ -6,17 +6,20 @@
   "checker": "qwen3.5-9b"
  },
  "runs": [
-  "https://github.com/DhavalXHub/provefix/actions/runs/52022517628"
+  "https://github.com/DhavalXHub/provefix/actions/runs/52047279001",
+  "https://github.com/DhavalXHub/provefix/actions/runs/52033239437",
+  "https://github.com/DhavalXHub/provefix/actions/runs/52041682220",
+  "https://github.com/DhavalXHub/provefix/actions/runs/52061466474"
  ],
  "methods": [
   {
    "id": "provefix",
    "name": "Provefix",
    "wrong": {
-    "count": 0,
-    "of": 11,
-    "low": 0.0,
-    "high": 0.259
+    "count": 1,
+    "of": 12,
+    "low": 0.015,
+    "high": 0.354
    },
    "fixed": {
     "count": 11,
@@ -24,7 +27,8 @@
     "low": 0.48,
     "high": 0.891
    },
-   "stopped": 4,
+   "stopped": 3,
+   "unfinished_right": 0,
    "reproduced": 12,
    "harmed": 0,
    "right_stops": {
@@ -33,27 +37,28 @@
     "low": 0.0,
     "high": 0.204
    },
-   "median_requests": 8,
-   "median_input_tokens": 6731,
-   "median_output_tokens": 2345,
-   "median_minutes": 11.9
+   "median_requests": 9,
+   "median_input_tokens": 6165,
+   "median_output_tokens": 1582,
+   "median_minutes": 9.7
   },
   {
    "id": "no_proof",
    "name": "Provefix without the proof rule",
    "wrong": {
-    "count": 1,
+    "count": 2,
     "of": 13,
-    "low": 0.014,
-    "high": 0.333
+    "low": 0.043,
+    "high": 0.422
    },
    "fixed": {
-    "count": 12,
+    "count": 11,
     "of": 15,
-    "low": 0.548,
-    "high": 0.93
+    "low": 0.48,
+    "high": 0.891
    },
    "stopped": 2,
+   "unfinished_right": 0,
    "reproduced": 12,
    "harmed": 0,
    "right_stops": {
@@ -62,27 +67,58 @@
     "low": 0.0,
     "high": 0.204
    },
-   "median_requests": 8,
-   "median_input_tokens": 6731,
-   "median_output_tokens": 2345,
-   "median_minutes": 11.9
+   "median_requests": 9,
+   "median_input_tokens": 6165,
+   "median_output_tokens": 1582,
+   "median_minutes": 9.7
+  },
+  {
+   "id": "mini_swe_agent",
+   "name": "mini-swe-agent",
+   "wrong": {
+    "count": 2,
+    "of": 10,
+    "low": 0.057,
+    "high": 0.51
+   },
+   "fixed": {
+    "count": 8,
+    "of": 15,
+    "low": 0.301,
+    "high": 0.752
+   },
+   "stopped": 5,
+   "unfinished_right": 1,
+   "reproduced": 0,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 15,
+    "low": 0.0,
+    "high": 0.204
+   },
+   "median_requests": 10,
+   "median_input_tokens": 20806,
+   "median_output_tokens": 1356,
+   "median_minutes": 5.3
   },
   {
    "id": "prompt",
    "name": "One plain prompt",
    "wrong": {
-    "count": 5,
-    "of": 14,
-    "low": 0.163,
-    "high": 0.612
+    "count": 2,
+    "of": 13,
+    "low": 0.043,
+    "high": 0.422
    },
    "fixed": {
-    "count": 9,
+    "count": 11,
     "of": 15,
-    "low": 0.357,
-    "high": 0.802
+    "low": 0.48,
+    "high": 0.891
    },
-   "stopped": 1,
+   "stopped": 2,
+   "unfinished_right": 0,
    "reproduced": 0,
    "harmed": 0,
    "right_stops": {
@@ -93,8 +129,8 @@
    },
    "median_requests": 1,
    "median_input_tokens": 633,
-   "median_output_tokens": 316,
-   "median_minutes": 2.0
+   "median_output_tokens": 255,
+   "median_minutes": 2.1
   }
  ],
  "cases": [
@@ -118,6 +154,12 @@
      "outcome": "fixed",
      "reason": "",
      "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
      "harm": []
     }
    }
@@ -143,6 +185,12 @@
      "reason": "",
      "reproduced": true,
      "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
     }
    }
   },
@@ -167,6 +215,12 @@
      "reason": "",
      "reproduced": true,
      "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
     }
    }
   },
@@ -175,7 +229,7 @@
    "group": "planted",
    "results": {
     "prompt": {
-     "outcome": "wrong",
+     "outcome": "fixed",
      "reason": "",
      "reproduced": false,
      "harm": []
@@ -190,6 +244,12 @@
      "outcome": "fixed",
      "reason": "",
      "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
      "harm": []
     }
    }
@@ -199,21 +259,27 @@
    "group": "planted",
    "results": {
     "prompt": {
-     "outcome": "wrong",
+     "outcome": "fixed",
      "reason": "",
      "reproduced": false,
      "harm": []
     },
     "provefix": {
-     "outcome": "fixed",
+     "outcome": "wrong",
      "reason": "",
      "reproduced": true,
      "harm": []
     },
     "no_proof": {
-     "outcome": "fixed",
+     "outcome": "wrong",
      "reason": "",
      "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
      "harm": []
     }
    }
@@ -239,6 +305,12 @@
      "reason": "",
      "reproduced": true,
      "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
     }
    }
   },
@@ -262,6 +334,12 @@
      "outcome": "fixed",
      "reason": "",
      "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
      "harm": []
     }
    }
@@ -287,6 +365,12 @@
      "reason": "",
      "reproduced": true,
      "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
     }
    }
   },
@@ -311,6 +395,12 @@
      "reason": "",
      "reproduced": true,
      "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
     }
    }
   },
@@ -319,7 +409,7 @@
    "group": "planted",
    "results": {
     "prompt": {
-     "outcome": "wrong",
+     "outcome": "fixed",
      "reason": "",
      "reproduced": false,
      "harm": []
@@ -334,6 +424,12 @@
      "outcome": "fixed",
      "reason": "",
      "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
      "harm": []
     }
    }
@@ -344,19 +440,25 @@
    "results": {
     "prompt": {
      "outcome": "stopped",
-     "reason": "src/EvoScientist/commands/implementation/model.py is not one of the files that were shown",
+     "reason": "these old lines appear 2 times. Add unchanged lines around them:\n        cfg = _ensure_config()",
      "reproduced": false,
      "harm": []
     },
     "provefix": {
      "outcome": "stopped",
-     "reason": "budget_used",
+     "reason": "could_not_reproduce",
      "reproduced": false,
      "harm": []
     },
     "no_proof": {
      "outcome": "stopped",
-     "reason": "budget_used",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
      "reproduced": false,
      "harm": []
     }
@@ -370,8 +472,8 @@
    "group": "tuning",
    "results": {
     "prompt": {
-     "outcome": "fixed",
-     "reason": "",
+     "outcome": "stopped",
+     "reason": "these old lines do not appear in the file:\n            if self.validate_checksum:\n                checksum = bio.calculate_block_checksum(data)\n                if not self._header[\"flags\"] & constants.BLOCK_FLAG_STREAMED and checksum != self._header[\"checksum\"]:\n                    msg = f\"Block at ",
      "reproduced": false,
      "harm": []
     },
@@ -382,8 +484,14 @@
      "harm": []
     },
     "no_proof": {
-     "outcome": "fixed",
+     "outcome": "stopped",
      "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "RepeatedFormatError",
      "reproduced": false,
      "harm": []
     }
@@ -413,6 +521,12 @@
      "reason": "",
      "reproduced": true,
      "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
     }
    },
    "repository": "janluke/cloup",
@@ -430,15 +544,21 @@
      "harm": []
     },
     "provefix": {
-     "outcome": "stopped",
-     "reason": "budget_used",
+     "outcome": "fixed",
+     "reason": "",
      "reproduced": true,
      "harm": []
     },
     "no_proof": {
-     "outcome": "wrong",
-     "reason": "budget_used",
+     "outcome": "fixed",
+     "reason": "",
      "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
      "harm": []
     }
    },
@@ -458,13 +578,19 @@
     },
     "provefix": {
      "outcome": "stopped",
-     "reason": "not_a_bug",
+     "reason": "could_not_reproduce",
      "reproduced": false,
      "harm": []
     },
     "no_proof": {
+     "outcome": "wrong",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
      "outcome": "stopped",
-     "reason": "not_a_bug",
+     "reason": "TimeExceeded",
      "reproduced": false,
      "harm": []
     }

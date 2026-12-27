@@ -31,7 +31,7 @@ const sample = (set: BenchmarkSet["set"]): BenchmarkSet => ({
   date: "2026-01-01",
   models: { writer: "sample-writer", checker: "sample-checker" },
   runs: ["https://github.com/me/shop/actions/runs/1"],
-  methods: set === "main" || set === "tuning" ? methods : methods.slice(0, 1),
+  methods: set === "stops" || set === "attacks" ? methods.slice(0, 1) : methods,
   cases,
 });
 
@@ -40,7 +40,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const AllSets: Story = {
-  args: { sets: { main: sample("main"), tuning: sample("tuning"), stops: sample("stops"), attacks: sample("attacks") } },
+  args: { sets: { main: sample("main"), javascript: sample("javascript"), tuning: sample("tuning"), stops: sample("stops"), attacks: sample("attacks") } },
 };
 export const OnlyTheTuningSet: Story = { args: { sets: { tuning: sample("tuning") } } };
 export const NotRunYet: Story = { args: { sets: {} } };

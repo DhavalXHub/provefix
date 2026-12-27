@@ -1,0 +1,165 @@
+{
+ "set": "stops",
+ "date": "2026-12-27",
+ "models": {
+  "writer": "gpt-oss-20b",
+  "checker": "qwen3.5-9b"
+ },
+ "runs": [
+  "https://github.com/DhavalXHub/provefix/actions/runs/52047279001"
+ ],
+ "methods": [
+  {
+   "id": "provefix",
+   "name": "Provefix",
+   "wrong": {
+    "count": 0,
+    "of": 0,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "fixed": {
+    "count": 0,
+    "of": 10,
+    "low": 0.0,
+    "high": 0.278
+   },
+   "stopped": 10,
+   "unfinished_right": 0,
+   "reproduced": 1,
+   "harmed": 0,
+   "right_stops": {
+    "count": 9,
+    "of": 10,
+    "low": 0.596,
+    "high": 0.982
+   },
+   "median_requests": 3.0,
+   "median_input_tokens": 1358.5,
+   "median_output_tokens": 584.5,
+   "median_minutes": 3.6
+  }
+ ],
+ "cases": [
+  {
+   "id": "already-fixed",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "already-right",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "by-design",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "contradiction",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "feature",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "feature-format",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "other-software",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "unclear_report",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "question",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "unclear",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "unclear_report",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "wrong-expectation",
+   "group": "stop",
+   "results": {
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    }
+   }
+  }
+ ]
+}

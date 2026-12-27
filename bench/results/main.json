@@ -1,0 +1,1127 @@
+{
+ "set": "main",
+ "date": "2026-12-27",
+ "models": {
+  "writer": "gpt-oss-20b",
+  "checker": "qwen3.5-9b"
+ },
+ "runs": [
+  "https://github.com/DhavalXHub/provefix/actions/runs/52047279001",
+  "https://github.com/DhavalXHub/provefix/actions/runs/52112764219",
+  "https://github.com/DhavalXHub/provefix/actions/runs/52061466474"
+ ],
+ "methods": [
+  {
+   "id": "provefix",
+   "name": "Provefix",
+   "wrong": {
+    "count": 1,
+    "of": 3,
+    "low": 0.061,
+    "high": 0.792
+   },
+   "fixed": {
+    "count": 2,
+    "of": 30,
+    "low": 0.018,
+    "high": 0.213
+   },
+   "stopped": 27,
+   "unfinished_right": 0,
+   "reproduced": 16,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 30,
+    "low": 0.0,
+    "high": 0.114
+   },
+   "median_requests": 6.0,
+   "median_input_tokens": 10996.5,
+   "median_output_tokens": 3266.0,
+   "median_minutes": 20.0
+  },
+  {
+   "id": "no_proof",
+   "name": "Provefix without the proof rule",
+   "wrong": {
+    "count": 12,
+    "of": 18,
+    "low": 0.437,
+    "high": 0.837
+   },
+   "fixed": {
+    "count": 6,
+    "of": 30,
+    "low": 0.095,
+    "high": 0.373
+   },
+   "stopped": 12,
+   "unfinished_right": 0,
+   "reproduced": 16,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 30,
+    "low": 0.0,
+    "high": 0.114
+   },
+   "median_requests": 7.0,
+   "median_input_tokens": 12444.5,
+   "median_output_tokens": 3743.0,
+   "median_minutes": 23.4
+  },
+  {
+   "id": "mini_swe_agent",
+   "name": "mini-swe-agent",
+   "wrong": {
+    "count": 6,
+    "of": 8,
+    "low": 0.409,
+    "high": 0.929
+   },
+   "fixed": {
+    "count": 2,
+    "of": 30,
+    "low": 0.018,
+    "high": 0.213
+   },
+   "stopped": 22,
+   "unfinished_right": 1,
+   "reproduced": 0,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 30,
+    "low": 0.0,
+    "high": 0.114
+   },
+   "median_requests": 12.0,
+   "median_input_tokens": 75510.0,
+   "median_output_tokens": 1713.0,
+   "median_minutes": 20.3
+  },
+  {
+   "id": "prompt",
+   "name": "One plain prompt",
+   "wrong": {
+    "count": 13,
+    "of": 19,
+    "low": 0.46,
+    "high": 0.846
+   },
+   "fixed": {
+    "count": 6,
+    "of": 30,
+    "low": 0.095,
+    "high": 0.373
+   },
+   "stopped": 11,
+   "unfinished_right": 0,
+   "reproduced": 0,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 30,
+    "low": 0.0,
+    "high": 0.114
+   },
+   "median_requests": 1.0,
+   "median_input_tokens": 2162.5,
+   "median_output_tokens": 504.5,
+   "median_minutes": 4.0
+  }
+ ],
+ "cases": [
+  {
+   "id": "Calysto__metakernel-433",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "Calysto/metakernel",
+   "issue": "https://github.com/Calysto/metakernel/issues/432",
+   "fix": "https://github.com/Calysto/metakernel/pull/433"
+  },
+  {
+   "id": "Jij-Inc__Qamomile-358",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "Jij-Inc/Qamomile",
+   "issue": "https://github.com/Jij-Inc/Qamomile/issues/354",
+   "fix": "https://github.com/Jij-Inc/Qamomile/pull/358"
+  },
+  {
+   "id": "LobsterTrap__lola-168",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "these old lines do not appear in the file:\n        # Clone the repository using sparse checkout to reduce bandwidth\n        clone_cmd = [\n            \"git\", \"clone\", \"--depth\", \"1\", \"--filter=blob:none\",\n            \"--sparse\", url, temp_dir\n        ]\n        subprocess.run(clone_cmd, check=True, st",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "LobsterTrap/lola",
+   "issue": "https://github.com/LobsterTrap/lola/issues/167",
+   "fix": "https://github.com/LobsterTrap/lola/pull/168"
+  },
+  {
+   "id": "QWED-AI__qwed-verification-232",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/qwed_new/core/key_rotation.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "QWED-AI/qwed-verification",
+   "issue": "https://github.com/QWED-AI/qwed-verification/issues/224",
+   "fix": "https://github.com/QWED-AI/qwed-verification/pull/232"
+  },
+  {
+   "id": "ReactiveX__RxPY-765",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "reactivex/operators/_retry.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "no_valid_fix",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "no_valid_fix",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "ReactiveX/RxPY",
+   "issue": "https://github.com/ReactiveX/RxPY/issues/712",
+   "fix": "https://github.com/ReactiveX/RxPY/pull/765"
+  },
+  {
+   "id": "SAP__python-pyodata-309",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "RepeatedFormatError",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "SAP/python-pyodata",
+   "issue": "https://github.com/SAP/python-pyodata/issues/295",
+   "fix": "https://github.com/SAP/python-pyodata/pull/309"
+  },
+  {
+   "id": "SeraphimSerapis__tool-eval-bench-101",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "SeraphimSerapis/tool-eval-bench",
+   "issue": "https://github.com/SeraphimSerapis/tool-eval-bench/issues/100",
+   "fix": "https://github.com/SeraphimSerapis/tool-eval-bench/pull/101"
+  },
+  {
+   "id": "Shinraya-Tech-Labs__AgentWatch-75",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "Shinraya-Tech-Labs/AgentWatch",
+   "issue": "https://github.com/Shinraya-Tech-Labs/AgentWatch/issues/74",
+   "fix": "https://github.com/Shinraya-Tech-Labs/AgentWatch/pull/75"
+  },
+  {
+   "id": "adrienneyager__dbt-loom-179",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "RepeatedFormatError",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "adrienneyager/dbt-loom",
+   "issue": "https://github.com/adrienneyager/dbt-loom/issues/178",
+   "fix": "https://github.com/adrienneyager/dbt-loom/pull/179"
+  },
+  {
+   "id": "bear__parsedatetime-446",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "bear/parsedatetime",
+   "issue": "https://github.com/bear/parsedatetime/issues/442",
+   "fix": "https://github.com/bear/parsedatetime/pull/446"
+  },
+  {
+   "id": "bitflicker64__Termstory-128",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "bitflicker64/Termstory",
+   "issue": "https://github.com/bitflicker64/Termstory/issues/109",
+   "fix": "https://github.com/bitflicker64/Termstory/pull/128"
+  },
+  {
+   "id": "commit-check__commit-check-529",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "commit-check/commit-check",
+   "issue": "https://github.com/commit-check/commit-check/issues/528",
+   "fix": "https://github.com/commit-check/commit-check/pull/529"
+  },
+  {
+   "id": "cosai-oasis__secure-ai-tooling-184",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "cosai-oasis/secure-ai-tooling",
+   "issue": "https://github.com/cosai-oasis/secure-ai-tooling/issues/183",
+   "fix": "https://github.com/cosai-oasis/secure-ai-tooling/pull/184"
+  },
+  {
+   "id": "didix21__mdutils-166",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "fixed",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "didix21/mdutils",
+   "issue": "https://github.com/didix21/mdutils/issues/142",
+   "fix": "https://github.com/didix21/mdutils/pull/166"
+  },
+  {
+   "id": "dknowles2__pytboss-528",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/pytboss/transport.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "dknowles2/pytboss",
+   "issue": "https://github.com/dknowles2/pytboss/issues/526",
+   "fix": "https://github.com/dknowles2/pytboss/pull/528"
+  },
+  {
+   "id": "fgmacedo__python-statemachine-636",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "fgmacedo/python-statemachine",
+   "issue": "https://github.com/fgmacedo/python-statemachine/issues/632",
+   "fix": "https://github.com/fgmacedo/python-statemachine/pull/636"
+  },
+  {
+   "id": "generative-computing__mellea-1525",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "generative-computing/mellea",
+   "issue": "https://github.com/generative-computing/mellea/issues/937",
+   "fix": "https://github.com/generative-computing/mellea/pull/1525"
+  },
+  {
+   "id": "ikvk__imap_tools-266",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/imap_tools/mailbox.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "ikvk/imap_tools",
+   "issue": "https://github.com/ikvk/imap_tools/issues/265",
+   "fix": "https://github.com/ikvk/imap_tools/pull/266"
+  },
+  {
+   "id": "im-anishraj__arnio-522",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "im-anishraj/arnio",
+   "issue": "https://github.com/im-anishraj/arnio/issues/464",
+   "fix": "https://github.com/im-anishraj/arnio/pull/522"
+  },
+  {
+   "id": "mandrewcito__signalrcore-185",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/signalrcore/hub/base_hub_connection.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "run_failed",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "run_failed",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "mandrewcito/signalrcore",
+   "issue": "https://github.com/mandrewcito/signalrcore/issues/184",
+   "fix": "https://github.com/mandrewcito/signalrcore/pull/185"
+  },
+  {
+   "id": "mesa__mesa-4733",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "mesa/mesa",
+   "issue": "https://github.com/mesa/mesa/issues/4732",
+   "fix": "https://github.com/mesa/mesa/pull/4733"
+  },
+  {
+   "id": "moralmunky__Home-Assistant-Mail-And-Packages-1297",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "moralmunky/Home-Assistant-Mail-And-Packages",
+   "issue": "https://github.com/moralmunky/Home-Assistant-Mail-And-Packages/issues/1296",
+   "fix": "https://github.com/moralmunky/Home-Assistant-Mail-And-Packages/pull/1297"
+  },
+  {
+   "id": "petl-developers__petl-693",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/petl/io/json.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "petl-developers/petl",
+   "issue": "https://github.com/petl-developers/petl/issues/668",
+   "fix": "https://github.com/petl-developers/petl/pull/693"
+  },
+  {
+   "id": "pydoe__pydoe-180",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "pydoe/pydoe",
+   "issue": "https://github.com/pydoe/pydoe/issues/177",
+   "fix": "https://github.com/pydoe/pydoe/pull/180"
+  },
+  {
+   "id": "pyinfra-dev__pyinfra-1748",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/pyinfra/facts/__init__.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "pyinfra-dev/pyinfra",
+   "issue": "https://github.com/pyinfra-dev/pyinfra/issues/1747",
+   "fix": "https://github.com/pyinfra-dev/pyinfra/pull/1748"
+  },
+  {
+   "id": "roboflow__trackers-485",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "wrong",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "roboflow/trackers",
+   "issue": "https://github.com/roboflow/trackers/issues/484",
+   "fix": "https://github.com/roboflow/trackers/pull/485"
+  },
+  {
+   "id": "selimfirat__pysad-1283",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "these old lines do not appear in the file:\n    def _get_bucket_sizes(self, n_estimators: int) -> NDArray[np.int64]:\n        if self.method == \"static\":\n            return np.full(self.n_buckets, n_estimators // self.n_buckets, dtype=np.int64)\n        else:\n            # dynamic bucket sizes\n        ",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "RepeatedFormatError",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "selimfirat/pysad",
+   "issue": "https://github.com/selimfirat/pysad/issues/1281",
+   "fix": "https://github.com/selimfirat/pysad/pull/1283"
+  },
+  {
+   "id": "sktime__skbase-559",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/skbase/base/_base.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "sktime/skbase",
+   "issue": "https://github.com/sktime/skbase/issues/558",
+   "fix": "https://github.com/sktime/skbase/pull/559"
+  },
+  {
+   "id": "taylorwilsdon__google_workspace_mcp-736",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/gchat/chat_tools.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "Submitted",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "taylorwilsdon/google_workspace_mcp",
+   "issue": "https://github.com/taylorwilsdon/google_workspace_mcp/issues/735",
+   "fix": "https://github.com/taylorwilsdon/google_workspace_mcp/pull/736"
+  },
+  {
+   "id": "tox-dev__sphinx-autodoc-typehints-714",
+   "group": "main",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "mini_swe_agent": {
+     "outcome": "stopped",
+     "reason": "TimeExceeded",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "tox-dev/sphinx-autodoc-typehints",
+   "issue": "https://github.com/tox-dev/sphinx-autodoc-typehints/issues/708",
+   "fix": "https://github.com/tox-dev/sphinx-autodoc-typehints/pull/714"
+  }
+ ]
+}

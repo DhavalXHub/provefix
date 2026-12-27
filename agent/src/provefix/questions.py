@@ -28,6 +28,11 @@ class Documentation(BaseModel):
     describes: Literal["expected_result", "reported_result", "neither"]
 
 
+class Promise(BaseModel):
+    reason: str = Field(max_length=600)
+    describes: Literal["expected_result", "reported_result", "neither"]
+
+
 class Judgement(BaseModel):
     reason: str = Field(max_length=600)
     """With 300 characters, most reasons ended in the middle, and at least one answer was then the opposite of its reason."""
@@ -203,6 +208,20 @@ def compare_with_documentation(issue: Issue, code: str, expected: str, reported:
         "- expected_result: they promise what the issue expects\n"
         "- reported_result: they promise exactly what the issue reports, so the code works as intended\n"
         "- neither: they do not settle it"
+    )
+
+
+def read_the_promise(sentence: str, expected: str, reported: str) -> str:
+    """Ask about one sentence only. A model that also had to find the sentence filled that field with anything."""
+    return (
+        f"The documentation of a program says this:\n<code>\n{sentence}\n</code>\n\n"
+        "Somebody complains about the program.\n"
+        f"<issue>\nExpected: {expected}\nReported: {reported}\n</issue>\n\n"
+        "Which result follows from the documentation?\n"
+        "- expected_result: the documentation promises the expected result, so the program is wrong\n"
+        "- reported_result: the documentation promises the reported result, so the program works as intended\n"
+        "- neither: the documentation does not settle it\n"
+        "Give the reason in one or two short sentences."
     )
 
 

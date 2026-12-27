@@ -276,7 +276,11 @@ class Run:
             found = self.brain.ask(purpose, "checker", again, questions.Documentation, 2)
         if found.describes != "reported_result" or not _quoted(found.sentence, promises):
             return
-        if self.brain.ask(purpose, "writer", question, questions.Documentation).describes != "reported_result":
+        promise = questions.read_the_promise(found.sentence, *self.results)
+        if (
+            self.brain.ask("read the documentation", "writer", promise, questions.Promise).describes
+            != "reported_result"
+        ):
             return
         raise Stopped(
             StopReason.NOT_A_BUG, f'The code does what its documentation says: "{" ".join(found.sentence.split())}"'

@@ -104,6 +104,7 @@ BUG: dict[str, object] = {"kind": "bug", "expected": "[4, 3, 3]", "actual": "[3,
 AGREES: dict[str, object] = {"reason": "It checks the sum from the issue.", "agrees": True}
 SILENT: dict[str, object] = {"sentence": "", "describes": "neither"}
 DOCUMENTED: dict[str, object] = {"sentence": "The shares always add up to the total.", "describes": "reported_result"}
+PROMISED: dict[str, object] = {"reason": "It says so.", "describes": "reported_result"}
 REFUSES: dict[str, object] = {"reason": "It checks something else.", "agrees": False}
 NO_CONCERNS: dict[str, object] = {"reason": "10 gives 4, 3 and 3. 9 gives 3, 3 and 3.", "concerns": []}
 

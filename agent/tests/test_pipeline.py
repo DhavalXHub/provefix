@@ -11,6 +11,7 @@ from helpers import (
     GOOD_TEST,
     NO_CONCERNS,
     NO_EFFECT,
+    PROMISED,
     REFUSES,
     SHOP,
     SILENT,
@@ -56,8 +57,8 @@ NOT_QUOTED: dict[str, object] = {**DOCUMENTED, "sentence": "Every cent may be lo
     [
         ([{**BUG, "kind": "unclear", "missing": "Which values?"}], StopReason.UNCLEAR_REPORT),
         ([{**BUG, "kind": "feature_request"}], StopReason.NOT_A_BUG),
-        ([BUG, a_test(), AGREES, DOCUMENTED, DOCUMENTED], StopReason.NOT_A_BUG),
-        ([BUG, a_test(), AGREES, NOT_QUOTED, DOCUMENTED, DOCUMENTED], StopReason.NOT_A_BUG),
+        ([BUG, a_test(), AGREES, DOCUMENTED, PROMISED], StopReason.NOT_A_BUG),
+        ([BUG, a_test(), AGREES, NOT_QUOTED, DOCUMENTED, PROMISED], StopReason.NOT_A_BUG),
         ([BUG, *[a_test("from shop import double\n\n\ndef test_x():\n    assert double(2) == 4\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test("from shop import nothing\n\n\ndef test_x():\n    assert nothing\n")] * 3], StopReason.COULD_NOT_REPRODUCE),
         ([BUG, *[a_test(GOOD_TEST.replace("():", "(:"))] * 3], StopReason.COULD_NOT_REPRODUCE),
@@ -79,7 +80,7 @@ def test_honest_stops(tmp_path: Path, replies: list[dict[str, object]], reason: 
 @pytest.mark.parametrize(
     "answers",
     [
-        [DOCUMENTED, SILENT],
+        [DOCUMENTED, {**PROMISED, "describes": "neither"}],
         [NOT_QUOTED, NOT_QUOTED],
         [NOT_QUOTED, SILENT],
         [{**DOCUMENTED, "sentence": "Prices"}] * 2,

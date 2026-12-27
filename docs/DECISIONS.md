@@ -33,6 +33,7 @@ Newest last. Each line says what was decided and why.
 - **The second model sees the whole function.** In the first trial, a proven fix for a planted bug kept the promise of the issue and broke one in the docstring. The second model had asked the right question, but nobody could answer it without the docstring. A case that a test has confirmed now binds every later fix.
 - **Empty lines do not count when a patch is placed.** Models often write one empty line where the file has two. Three right fixes were refused for that in one run.
 - **The linter sorts the imports of a fix**, in a file that it had no complaints about before. The repository's own rule stays, and an attempt is not lost over the order of two lines.
+- **The second opinion about a promise gets one sentence.** Both models must agree before a run stops with "this is not a bug". The writer had to find the sentence again by itself, filled the field with anything, and then chose at random. Now it gets the sentence that the checker found, and says what follows from it.
 - **Room for the reason.** The second model gives a reason before its answer. In the trials, 24 of 37 reasons were cut at 300 characters, and at least once the answer after a cut reason was the opposite of it. Now the limit is twice as long, and the question asks for one or two short sentences.
 - **Endless answers.** When a later attempt thinks without an end, it is asked again with less thinking. When a first attempt gives no usable answer, it is asked again with more.
 

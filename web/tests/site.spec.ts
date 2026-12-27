@@ -57,6 +57,15 @@ test("a proven run shows all four checks", async ({ page }) => {
   await expect(page.getByText("tests/test_issue_7.py").first()).toBeVisible();
 });
 
+test("bold marks and code marks in a model's words are shown, not printed", async ({ page }) => {
+  const stored = JSON.parse(fixture("runs/shop-1-1.json")) as { record: { change: string } };
+  stored.record.change = "It must be **greater or equal**, so `2 ** 3` and 2 ** 3 stay as they are.";
+  await serveRuns(page, { "runs/shop-1-1.json": { body: JSON.stringify(stored) } });
+  await page.goto("/#/runs/shop-1-1");
+  await expect(page.locator("strong", { hasText: "greater or equal" })).toBeVisible();
+  await expect(page.getByText("It must be greater or equal, so 2 ** 3 and 2 ** 3 stay as they are.")).toBeVisible();
+});
+
 test("a stopped run says why and links no pull request", async ({ page }) => {
   await serveRuns(page);
   await page.goto("/#/runs/shop-2-1");

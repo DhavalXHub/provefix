@@ -14,16 +14,16 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 | 6 Benchmark | Done | [EVALUATION](EVALUATION.md), runs 52047279001, 52112764219 and 52061466474. Provefix: 3 pull requests for 30 real bugs, 1 wrong. Tag `checkpoint-6` |
 | 7 JavaScript and TypeScript | Done | Draft pull requests 26, 27, 31, 33 and 34 in the playground: Vitest, Jest and Node's own runner. These bugs are planted. On ten real ones it opened no pull request: run 52119993209. Tag `checkpoint-7` |
 | 8 Find and fix | Stopped after six rounds, as planned | [AUDIT](AUDIT.md): all findings were dealt with, but there were no two clean rounds in a row |
-| 9 Release | Started | [RUNBOOK](RUNBOOK.md) and [LEARN](LEARN.md) are written |
+| 9 Release | Done | [v1.0.0](https://github.com/DhavalXHub/provefix/releases/tag/v1.0.0). Two live runs used exactly this version: [40](https://github.com/DhavalXHub/provefix-playground/pull/40) with Node's own runner and [41](https://github.com/DhavalXHub/provefix-playground/pull/41) with pytest. [RUNBOOK](RUNBOOK.md), [LEARN](LEARN.md) |
 
 ## Definition of done
 
 - [x] Both repositories are public in my account, CI is green, and gitleaks is clean on the full history.
   [provefix](https://github.com/DhavalXHub/provefix) and [provefix-playground](https://github.com/DhavalXHub/provefix-playground). `gitleaks git`: "no leaks found" in both. It runs again on [every push](https://github.com/DhavalXHub/provefix/actions/workflows/security.yml).
 - [x] The public URL works in a clean browser without login and shows only real runs.
-  [The site](https://dhavalxhub.github.io/provefix/) was opened on 27 December 2026 in a new browser: 36 runs, 17 proven and 19 stopped. Each page links to its own workflow run on GitHub. No cookies, no errors.
+  [The site](https://dhavalxhub.github.io/provefix/) was opened on 27 December 2026 in a new browser: 38 runs, 19 proven and 19 stopped. Each page links to its own workflow run on GitHub. No cookies, no errors.
 - [x] At least 3 planted bugs went from label to draft pull request with full proof and no help.
-  All 15 planted bugs of the playground have one, 10 in Python and 5 in JavaScript or TypeScript: [17 draft pull requests](https://github.com/DhavalXHub/provefix-playground/pulls), because issues 5 and 11 have two.
+  All 15 planted bugs of the playground have one, 10 in Python and 5 in JavaScript or TypeScript: [19 draft pull requests](https://github.com/DhavalXHub/provefix-playground/pulls), because issues 5, 10, 11 and 23 have two.
 - [x] At least 2 runs stopped honestly with a useful comment.
   Five issues, for example [12, not enough information](https://github.com/DhavalXHub/provefix-playground/issues/12), [13, works as documented](https://github.com/DhavalXHub/provefix-playground/issues/13), [14, a wish](https://github.com/DhavalXHub/provefix-playground/issues/14) and [38, asks for a key](https://github.com/DhavalXHub/provefix-playground/issues/38).
 - [x] A fresh machine with no AI access repeated the proof before each pull request was opened.
@@ -37,13 +37,15 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 - [x] No critical or high security finding is open.
   CodeQL, secret scanning and Dependabot show none in either repository. Medium ones that stay open are explained in the [security review](SECURITY_REVIEW.md#scanner-findings-that-were-not-changed).
 - [x] The website meets its design rules, shown by final screenshots.
-  All pages at 375, 768 and 1440 px in light and dark. Lighthouse on the public site: 97 to 100 for performance, 100 for accessibility. [DESIGN](DESIGN.md) has the rules.
+  All pages at 375, 768 and 1440 px in light and dark. Lighthouse on the public site: 100 for performance and 100 for accessibility on the runs, results and set-up pages. [DESIGN](DESIGN.md) has the rules.
 - [x] The find-and-fix loop met its exit rule.
   It ended by the second part of the rule: stop after six rounds and list what remains. Two rounds in a row without a medium finding were **not** reached. See [AUDIT](AUDIT.md#how-the-rounds-ended).
 - [x] There is no Docker file, image or container action, and no service has billing turned on.
   `git grep -i docker` finds two lines: one that forbids a patch to a Dockerfile, and one that tests that the sandbox cannot see Docker. Only standard GitHub machines are used, which are free for public repositories. There is no other service.
-- [ ] The README is complete and true, and `v1.0.0` is published.
-- [ ] `docs/PROGRESS.md` lists every known problem, and `docs/BLOCKED.md` lists the exact steps left for me.
+- [x] The README is complete and true, and `v1.0.0` is published.
+  [Release v1.0.0](https://github.com/DhavalXHub/provefix/releases/tag/v1.0.0). All links and pictures of the README were opened. Its numbers come from `bench/results/` and from the [CI run](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml) of the release.
+- [x] `docs/PROGRESS.md` lists every known problem, and `docs/BLOCKED.md` lists the exact steps left for me.
+  The list is below. [BLOCKED.md](BLOCKED.md) has three steps, each with its command.
 
 ## Known problems
 

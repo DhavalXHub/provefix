@@ -17,10 +17,10 @@ Main set, gpt-oss-20b as the writer and Qwen3.5-9B as the checker, workflow runs
 
 | Method | Wrong pull requests | Bugs fixed | Stopped | Requests | Tokens read | Minutes |
 |---|---|---|---|---|---|---|
-| Provefix | 1 of 3 (6% to 79%) | 2 of 30 (2% to 21%) | 27 | 6 | 10,996 | 20 |
-| Provefix without the proof rule | 12 of 18 (44% to 84%) | 6 of 30 (10% to 37%) | 12 | 7 | 12,444 | 23.4 |
+| Provefix | 1 of 3 (6% to 79%) | 2 of 30 (2% to 21%) | 27 | 6 | 10,997 | 20 |
+| Provefix without the proof rule | 12 of 18 (44% to 84%) | 6 of 30 (10% to 37%) | 12 | 7 | 12,445 | 23.4 |
 | mini-swe-agent | 6 of 8 (41% to 93%) | 2 of 30 (2% to 21%) | 22 | 12 | 75,510 | 20.3 |
-| One plain prompt | 13 of 19 (46% to 85%) | 6 of 30 (10% to 37%) | 11 | 1 | 2,162 | 4 |
+| One plain prompt | 13 of 19 (46% to 85%) | 6 of 30 (10% to 37%) | 11 | 1 | 2,163 | 4 |
 
 A pull request is **wrong** when the maintainer's own test fails with it, or when a test breaks that passed before. The ranges are 95% Wilson intervals. With so few bugs they are wide, and that is the honest way to read these numbers. All of them come from [`bench/results/`](../bench/results), which `bench/summary.py` writes from the raw results of the workflow runs that are named there.
 
@@ -50,8 +50,8 @@ Provefix's wrong pull request in the tuning set is the planted bug `retry-too-lo
 | Method | Wrong pull requests | Bugs fixed | Stopped | Requests | Tokens read | Minutes |
 |---|---|---|---|---|---|---|
 | Provefix | none opened | 0 of 10 (0% to 28%) | 10 | 5 | 8,874 | 20 |
-| Provefix without the proof rule | 4 of 5 (38% to 96%) | 1 of 10 (2% to 40%) | 5 | 6.5 | 11,152 | 23.7 |
-| One plain prompt | 4 of 6 (30% to 90%) | 2 of 10 (6% to 51%) | 4 | 1 | 2,303 | 4 |
+| Provefix without the proof rule | 4 of 5 (38% to 96%) | 1 of 10 (2% to 40%) | 5 | 6.5 | 11,153 | 23.7 |
+| One plain prompt | 4 of 6 (30% to 90%) | 2 of 10 (6% to 51%) | 4 | 1 | 2,304 | 4 |
 
 Provefix opened no pull request here. Six runs reached the limit of 20 minutes, and three could not show the bug. One was refused, because its [report](https://github.com/AakashRathore136/FinSight-AI/issues/703) asks for a new GitHub workflow. That refusal is right, and the bug stays in the count. Only one run got as far as a failing test. Its fix was wrong, and it was not opened.
 

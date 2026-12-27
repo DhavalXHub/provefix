@@ -75,6 +75,11 @@ def read(folder: Path) -> Iterable[dict[str, Any]]:
             yield result
 
 
+def only(results: Iterable[dict[str, Any]], wanted: list[str]) -> list[dict[str, Any]]:
+    """Keep the results of one set, because one workflow run can hold several."""
+    return [result for result in results if result["case"] in wanted]
+
+
 def missing(results: list[dict[str, Any]], expected: list[str]) -> list[str]:
     """Return every case that a method has no result for. Leaving it out would make that method look better."""
     done = {(result["method"], result["case"]) for result in results}
@@ -86,7 +91,9 @@ def missing(results: list[dict[str, Any]], expected: list[str]) -> list[str]:
     ]
 
 
-def summary(results: list[dict[str, Any]], name: str, runs: list[str], models: dict[str, str]) -> dict[str, Any]:
+def summary(
+    results: list[dict[str, Any]], name: str, runs: list[str], models: dict[str, str], date: str
+) -> dict[str, Any]:
     by_method: dict[str, list[dict[str, Any]]] = defaultdict(list)
     by_case: dict[str, dict[str, Any]] = defaultdict(dict)
     for result in results:
@@ -110,7 +117,7 @@ def summary(results: list[dict[str, Any]], name: str, runs: list[str], models: d
         cases.append(entry)
     return {
         "set": name,
-        "date": datetime.now(UTC).date().isoformat(),
+        "date": date,
         "models": models,
         "runs": [RUN_URL + run for run in runs],
         "methods": [
@@ -147,14 +154,16 @@ def main() -> None:
     parser.add_argument("folder", type=Path)
     parser.add_argument("--set", required=True, dest="name")
     parser.add_argument("--run", action="append", default=[])
+    parser.add_argument("--date", default=datetime.now(UTC).date().isoformat(), help="the day of the run")
     parser.add_argument("--writer", default="gpt-oss-20b")
     parser.add_argument("--checker", default="qwen3.5-9b")
     args = parser.parse_args()
-    results = list(read(args.folder))
-    lacking = missing(results, [case for part in PARTS.get(args.name, [args.name]) for case in all_cases(part)])
+    wanted = [case for part in PARTS.get(args.name, [args.name]) for case in all_cases(part)]
+    results = only(read(args.folder), wanted)
+    lacking = missing(results, wanted)
     if lacking:
         raise SystemExit("These cases have no result. Run them again first:\n" + "\n".join(lacking))
-    result = summary(results, args.name, args.run, {"writer": args.writer, "checker": args.checker})
+    result = summary(results, args.name, args.run, {"writer": args.writer, "checker": args.checker}, args.date)
     out = HERE / "results" / f"{args.name}.json"
     out.parent.mkdir(exist_ok=True)
     out.write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8", newline="\n")

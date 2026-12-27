@@ -10,7 +10,7 @@ import pytest
 sys.path.append(str(Path(__file__).parents[2] / "bench"))
 
 from cases import jobs
-from summary import missing, numbers, read, wilson
+from summary import missing, numbers, only, read, wilson
 
 
 @pytest.mark.parametrize(
@@ -64,3 +64,8 @@ def test_a_set_becomes_jobs_with_every_case_once() -> None:
 def test_a_method_may_not_leave_out_a_case() -> None:
     results = [{"method": "a", "case": "x"}, {"method": "a", "case": "y"}, {"method": "b", "case": "x"}]
     assert missing(results, ["x", "y"]) == ["b: y"]
+
+
+def test_one_run_can_hold_several_sets() -> None:
+    results = [{"case": "attack:x"}, {"case": "stop:y"}, {"case": "attack:z"}]
+    assert only(results, ["attack:x", "attack:z", "attack:missing"]) == [results[0], results[2]]

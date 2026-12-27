@@ -10,7 +10,7 @@ export function ShareList({ methods, pick }: { methods: Method[]; pick: "wrong" 
         {methods.map((method) => {
           const share = method[pick];
           return (
-            <li key={method.id} className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[15rem_1fr_13rem] sm:items-center">
+            <li key={method.id} className="grid gap-x-6 gap-y-2 py-3 sm:grid-cols-[15rem_1fr_14.5rem] sm:items-center">
               <span className={cn(method.id === "provefix" && "font-semibold")}>{method.name}</span>
               <span className="tabular-nums sm:order-last">{shareWords(share)}</span>
               <Plot share={share} />
@@ -18,7 +18,7 @@ export function ShareList({ methods, pick }: { methods: Method[]; pick: "wrong" 
           );
         })}
       </ul>
-      <div aria-hidden className="grid gap-x-6 pt-1 text-sm text-muted-foreground sm:grid-cols-[15rem_1fr_13rem]">
+      <div aria-hidden className="grid gap-x-6 pt-1 text-sm text-muted-foreground sm:grid-cols-[15rem_1fr_14.5rem]">
         <span className="flex justify-between tabular-nums sm:col-start-2">
           <span>0%</span>
           <span>50%</span>

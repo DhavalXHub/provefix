@@ -147,6 +147,8 @@ The rules were measured again on the 125 real fixes: 7 are refused, the same num
 
 The trial on the tuning bugs showed one more mistake (medium), which no reviewer had seen. A run stopped with "The code does what its documentation says" and quoted a line of code, the wrong one. Now only a comment or a docstring counts as documentation.
 
+The trial also showed that most reasons of the second model were cut at the limit of 300 characters, and that one cut reason was followed by the opposite answer (medium). It has more room now, and is asked for short sentences.
+
 CodeQL found another one (high): a pattern in `rules.py` that looks for handlers that do nothing could take exponential time. It was rewritten, and so were two others that were slow. A test feeds it 20,000 hostile pieces. The model writes the text that goes in there, so somebody would have had to make the model write it.
 
 ## Round 6, 27 December 2026
@@ -171,7 +173,11 @@ The sixth and last fresh reviewer. Nothing critical or high was found. The numbe
 
 | Round | Critical | High | Medium | Low |
 |---|---|---|---|---|
+| 1 | 0 | 9 | 12 | 7 |
+| 2 | 0 | 2 | 11 | 6 |
+| 3 | 0 | 5 | 3 | 8 |
+| 4 | 0 | 3 | 4 | 7 |
 | 5 | 0 | 0 | 2 | 7 |
 | 6 | 0 | 0 | 1 | 10 |
 
-The goal was two rounds in a row without anything critical, high or medium. After six rounds, the limit that was set at the start, that goal was **not** met: rounds 5 and 6 still had a medium finding each time. Every finding of all six rounds is fixed and has a test, or a note in the table that says why not. A seventh reviewer would probably find more small things.
+The goal was two rounds in a row without anything critical, high or medium. After six rounds, the limit that was set at the start, that goal was **not** met: rounds 5 and 6 still had a medium finding each time. Every finding of all six rounds was dealt with, as the tables say, and nearly all of them have a test of their own. A seventh reviewer would probably find more small things.

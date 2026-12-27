@@ -29,13 +29,14 @@ class Documentation(BaseModel):
 
 
 class Judgement(BaseModel):
-    reason: str = Field(max_length=300)
+    reason: str = Field(max_length=600)
+    """With 300 characters, most reasons ended in the middle, and at least one answer was then the opposite of its reason."""
     agrees: bool
 
 
 class Concerns(BaseModel):
     reason: str = Field(
-        max_length=600,
+        max_length=900,
         description="Go through the new code with one ordinary and one unusual input, and say what it gives",
     )
     concerns: list[Annotated[str, Field(max_length=300)]] = Field(
@@ -189,7 +190,8 @@ def judge_test(issue: Issue, test: str) -> str:
     return (
         f"{issue_text(issue)}\n\n<test>\n{test}\n</test>\n\n"
         "Does this test check exactly what the issue describes, and does it expect the result that the issue calls correct? "
-        "Answer agrees = false if it checks something else, or if it expects the wrong result."
+        "Answer agrees = false if it checks something else, or if it expects the wrong result. "
+        "Give the reason in one or two short sentences."
     )
 
 
@@ -231,7 +233,8 @@ def find_concerns(issue: Issue, patch: str, code: str) -> str:
         f"<code>\n{code}</code>\n\n"
         "Read every promise in the issue and in the documentation of the code. For which other inputs does the new code still break one of them? "
         "Think of the first and the last step, of zero, of one, and of values that are larger or smaller than the limits. "
-        "Name at most two, each as one concrete call and the result that the promise asks for. Leave the list empty if the change is right."
+        "Name at most two, each as one concrete call and the result that the promise asks for. Leave the list empty if the change is right. "
+        "Keep the reason under 100 words."
     )
 
 

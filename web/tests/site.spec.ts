@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 import AxeBuilder from "@axe-core/playwright";
 import { type Page, expect, test } from "@playwright/test";
 
@@ -183,4 +185,15 @@ test("touch targets are at least 44 px high", async ({ page }) => {
     elements.filter((element) => element.getBoundingClientRect().height < 43.9).map((element) => element.outerHTML),
   );
   expect(small).toEqual([]);
+});
+
+test.describe("west of London", () => {
+  test.use({ timezoneId: "America/Los_Angeles" });
+
+  test("a date is the same as in the file", async ({ page }) => {
+    const { date } = JSON.parse(readFileSync("../bench/results/tuning.json", "utf-8")) as { date: string };
+    await serveRuns(page);
+    await page.goto("/#/results");
+    await expect(page.getByText(`Measured on ${Number(date.slice(8))} December 2026`)).toBeVisible();
+  });
 });

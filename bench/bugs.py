@@ -16,7 +16,7 @@ from pydantic import BaseModel
 
 HERE = Path(__file__).parent
 CLIENT = httpx.Client(timeout=60, follow_redirects=True, headers={"User-Agent": "provefix-benchmark"})
-PAUSES = (5, 20, 60)
+PAUSES = (10, 30, 60, 120, 240)
 
 
 class Bug(BaseModel):

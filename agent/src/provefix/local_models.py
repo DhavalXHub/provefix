@@ -82,7 +82,11 @@ class LocalModels:
     def stop(self) -> None:
         if self._process:
             self._process.terminate()
-            self._process.wait(timeout=30)
+            try:
+                self._process.wait(timeout=30)
+            except subprocess.TimeoutExpired:  # it may still work on an answer that nobody waits for
+                self._process.kill()
+                self._process.wait()
         self._process, self._serving = None, ""
 
     def _start(self, name: str) -> None:

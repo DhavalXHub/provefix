@@ -1,5 +1,7 @@
 """What happens when something outside Provefix breaks. Every run must still end with an honest sentence."""
 
+import subprocess
+import sys
 import threading
 from collections.abc import Iterator, Mapping
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -9,6 +11,7 @@ import pytest
 from helpers import AGREES, BUG, SILENT, OwnCodeRunner, Script, a_fix, a_run, a_test, an_issue
 
 from provefix import words
+from provefix.local_models import LocalModels
 from provefix.models import Brain, Budget, openai_compatible
 from provefix.questions import ISSUE_LIMIT, issue_text
 from provefix.sandbox import Limits
@@ -138,3 +141,18 @@ def test_an_issue_without_text(tmp_path: Path) -> None:
     unclear = {"kind": "unclear", "expected": "", "actual": "", "missing": "Which function is wrong?"}
     record = a_run(tmp_path, Script([unclear]), an_issue(title="help", body="")).execute()
     assert record.stop_reason == StopReason.UNCLEAR_REPORT and record.help_wanted == "Which function is wrong?"
+
+
+def test_a_model_server_that_does_not_stop_is_ended(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    class Busy(subprocess.Popen[bytes]):
+        def terminate(self) -> None:
+            """Go on with the work, as a server does that is in the middle of an answer."""
+
+        def wait(self, timeout: float | None = None) -> int:
+            return super().wait(None if timeout is None else 0.1)
+
+    models = LocalModels(tmp_path, {"writer": "gpt-oss-20b", "checker": "qwen3.5-9b"})
+    server = Busy([sys.executable, "-c", "import time; time.sleep(60)"])
+    monkeypatch.setattr(models, "_process", server)
+    models.stop()
+    assert server.returncode

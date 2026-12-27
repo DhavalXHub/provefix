@@ -177,7 +177,8 @@ The sixth and last fresh reviewer. Nothing critical or high was found. The numbe
 | medium | When one workflow run held several sets, the summary counted all of them together. It would have said "of 30" attacks when there were 20 | Every set only counts its own cases. No wrong number was published |
 | medium | A bug that the author closed as "by design" ended with "no fix held". It should say that there is nothing to fix | The second opinion about a promise in the documentation gets one sentence to judge. The same issue now ends with `not_a_bug` ([run](https://github.com/DhavalXHub/provefix-playground/actions/runs/52036649100)) |
 | low | Two right fixes were refused because the model forgot the space in front of unchanged lines | The space no longer matters |
-| low | GitHub was busy for a moment, and one bug of the benchmark was lost | The download is tried again |
+| medium | The model server can need more than 30 seconds to stop when it still works on an answer. Then the whole run crashed | It is ended the hard way after that time |
+| low | GitHub was busy for a moment, and one bug of the benchmark was lost | The download is tried again, for up to eight minutes |
 
 ## Four people, 27 December 2026
 

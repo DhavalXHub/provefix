@@ -17,7 +17,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: DhavalXHub/provefix/.github/workflows/fix.yml@main`;
+    uses: DhavalXHub/provefix/.github/workflows/fix.yml@v1.0.0`;
 
 const FOLDER = `    with:
       folder: path/to/project`;

@@ -181,6 +181,8 @@ The sixth and last fresh reviewer. Nothing critical or high was found. The numbe
 | low | GitHub was busy for a moment, and one bug of the benchmark was lost | The download is tried again, for up to eight minutes |
 | medium | The sandbox did not know the name `localhost`. A project whose tests start a small server there could not be tested | It knows this one name now. There is still no network. A test talks to its own server |
 | medium | The benchmark could not use a bug whose tests run with Node's own runner, because that report names no files | All tests of such a report count. This was found before any JavaScript bug was scored |
+| medium | Node's own runner reports only "test failed" for a test file that it cannot load. The model could not see what to correct. Found in the JavaScript benchmark | The reason is taken from the output of the command |
+| medium | In a project with two test runners, the model could see an example for the runner that Provefix does not start. Found in the JavaScript benchmark | With Node's own runner, only its own tests are used as an example and for the place of the new file |
 
 ## Four people, 27 December 2026
 

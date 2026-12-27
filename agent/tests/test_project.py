@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from provefix.code import source_files
+from provefix.pipeline import _example
 from provefix.project import Project, detect
 from provefix.types import Stopped
 
@@ -51,3 +52,19 @@ def test_extras_in_an_old_setup_file(tmp_path: Path) -> None:
 def test_a_python_version_that_does_not_exist_here(tmp_path: Path) -> None:
     with pytest.raises(Stopped, match=r"Python <3\.8"):
         project(tmp_path, {**TESTS, "pyproject.toml": '[project]\nname = "a"\nrequires-python = "<3.8"\n'})
+
+
+def test_a_project_with_two_test_runners(tmp_path: Path) -> None:
+    """The library has tests for Vitest in a package of its own, and only Node is known at the top."""
+    files = {
+        "package.json": '{"devDependencies": {"typescript": "5.9.3"}}',
+        "pipeline/build.mjs": "export const build = 1;\n",
+        "pipeline/build.test.mjs": "import test from 'node:test';\n// longer than the other test\n",
+        "src/test/a.test.ts": "import { it } from 'vitest';\n",
+        "src/test/b.test.ts": "import { it } from 'vitest';\n",
+    }
+    found = project(tmp_path, files)
+    assert found.test.startswith("node --test")
+    assert (found.language, found.new_test) == ("javascript", "pipeline/issue-{number}.test.mjs")
+    assert _example(files, ["pipeline/build.mjs"], found.own_test) == files["pipeline/build.test.mjs"]
+    assert _example(files, ["src/a.ts"], found.own_test) == files["pipeline/build.test.mjs"]

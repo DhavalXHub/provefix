@@ -7,7 +7,7 @@ from dataclasses import dataclass, field
 from functools import cached_property
 
 from provefix.project import CHECKED, REPORT, Project
-from provefix.reports import parse
+from provefix.reports import parse, with_the_reason
 from provefix.sandbox import Limits, Runner
 from provefix.types import Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase, fails_for_real
 
@@ -63,7 +63,8 @@ class Baseline:
 def run_tests(runner: Runner, project: Project, files: Mapping[str, str], only: str = "") -> SuiteRun:
     script = project.test_script((only,) if only else ())
     result, report = runner.run(files, script, ONE_FILE if only else SUITE, REPORT)
-    return SuiteRun(command=result, cases=parse(report) or [])
+    cases = parse(report) or []
+    return SuiteRun(command=result, cases=with_the_reason(cases, result.output) if only else cases)
 
 
 def baseline(runner: Runner, project: Project) -> Baseline:

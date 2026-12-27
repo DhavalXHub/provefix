@@ -22,6 +22,8 @@ OTHER_NAME = re.compile(r"((?:[A-Za-z_]\w*\.)*[A-Z]\w*)(?=:|$)")
 """An error whose name does not say that it is one, such as ``jinja2.exceptions.TemplateNotFound``."""
 CAUSE = re.compile(r"^\s*cause: ([A-Za-z]\w*)", re.MULTILINE)
 STACK = re.compile(r"^\s+at ")
+THROWN = re.compile(r"\w*Error\b(?: \[\w+\])?:")
+"""The line with which Node says why a program ended."""
 SCRIPT = re.compile(r"\.[cm]?[jt]sx?$")
 MESSAGE_LIMIT = 2000
 
@@ -45,6 +47,22 @@ def parse(report: str) -> list[TestCase] | None:
         except (ParseError, DefusedXmlException, ValueError):
             return None
     return _numbered(cases) if cases is not None else None
+
+
+def with_the_reason(cases: list[TestCase], output: str) -> list[TestCase]:
+    """Say why Node could not load a file. Its report says only "test failed", and the reason is in the output."""
+    lines = [line for line in output.split("\n\N{HEAVY BALLOT X} ", 1)[0].splitlines() if line.strip()]
+    lines = [line.rstrip() for line in lines if "node:internal" not in line]
+    start = next((number for number, line in enumerate(lines) if THROWN.match(line)), None)
+    if start is None:
+        return cases
+    reason = "\n".join([*lines[start:], *lines[:start]])[:MESSAGE_LIMIT]
+    return [
+        case.model_copy(update={"message": reason})
+        if case.outcome is Outcome.ERROR and case.message.startswith("test failed")
+        else case
+        for case in cases
+    ]
 
 
 def _numbered(cases: list[TestCase]) -> list[TestCase]:

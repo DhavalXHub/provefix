@@ -1,0 +1,375 @@
+{
+ "set": "javascript",
+ "date": "2026-12-27",
+ "models": {
+  "writer": "gpt-oss-20b",
+  "checker": "qwen3.5-9b"
+ },
+ "runs": [
+  "https://github.com/DhavalXHub/provefix/actions/runs/52119993209"
+ ],
+ "methods": [
+  {
+   "id": "provefix",
+   "name": "Provefix",
+   "wrong": {
+    "count": 0,
+    "of": 0,
+    "low": 0.0,
+    "high": 1.0
+   },
+   "fixed": {
+    "count": 0,
+    "of": 10,
+    "low": 0.0,
+    "high": 0.278
+   },
+   "stopped": 10,
+   "unfinished_right": 0,
+   "reproduced": 1,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 10,
+    "low": 0.0,
+    "high": 0.278
+   },
+   "median_requests": 5.0,
+   "median_input_tokens": 8874.0,
+   "median_output_tokens": 4600.0,
+   "median_minutes": 20.0
+  },
+  {
+   "id": "no_proof",
+   "name": "Provefix without the proof rule",
+   "wrong": {
+    "count": 4,
+    "of": 5,
+    "low": 0.376,
+    "high": 0.964
+   },
+   "fixed": {
+    "count": 1,
+    "of": 10,
+    "low": 0.018,
+    "high": 0.404
+   },
+   "stopped": 5,
+   "unfinished_right": 0,
+   "reproduced": 1,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 10,
+    "low": 0.0,
+    "high": 0.278
+   },
+   "median_requests": 6.5,
+   "median_input_tokens": 11152.5,
+   "median_output_tokens": 5197.5,
+   "median_minutes": 23.7
+  },
+  {
+   "id": "prompt",
+   "name": "One plain prompt",
+   "wrong": {
+    "count": 4,
+    "of": 6,
+    "low": 0.3,
+    "high": 0.903
+   },
+   "fixed": {
+    "count": 2,
+    "of": 10,
+    "low": 0.057,
+    "high": 0.51
+   },
+   "stopped": 4,
+   "unfinished_right": 0,
+   "reproduced": 0,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 10,
+    "low": 0.0,
+    "high": 0.278
+   },
+   "median_requests": 1.0,
+   "median_input_tokens": 2303.5,
+   "median_output_tokens": 415.0,
+   "median_minutes": 4.0
+  }
+ ],
+ "cases": [
+  {
+   "id": "AakashRathore136__FinSight-AI-867",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "unsafe_request",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "unsafe_request",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "AakashRathore136/FinSight-AI",
+   "issue": "https://github.com/AakashRathore136/FinSight-AI/issues/703",
+   "fix": "https://github.com/AakashRathore136/FinSight-AI/pull/867"
+  },
+  {
+   "id": "arthurzengg__opencui-390",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "arthurzengg/opencui",
+   "issue": "https://github.com/arthurzengg/opencui/issues/389",
+   "fix": "https://github.com/arthurzengg/opencui/pull/390"
+  },
+  {
+   "id": "ch-bas__rocketbox-threejs-48",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "ch-bas/rocketbox-threejs",
+   "issue": "https://github.com/ch-bas/rocketbox-threejs/issues/21",
+   "fix": "https://github.com/ch-bas/rocketbox-threejs/pull/48"
+  },
+  {
+   "id": "d-kavinraja__openbridge-133",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "these old lines do not appear in the file:\n      if (!pinned.ok) log(`[openbridge] opencode serve model pin failed: ${pinned.status}`);\n      // continue to post the prompt",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "d-kavinraja/openbridge",
+   "issue": "https://github.com/d-kavinraja/openbridge/issues/76",
+   "fix": "https://github.com/d-kavinraja/openbridge/pull/133"
+  },
+  {
+   "id": "harrisiirak__cron-parser-443",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "these old lines do not appear in the file:\n    const defaults = ['*', '*', '*', '*', '*', '0'];\n    const rawFields = CronExpressionParser.#getRawFields(expression, strict);",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "harrisiirak/cron-parser",
+   "issue": "https://github.com/harrisiirak/cron-parser/issues/442",
+   "fix": "https://github.com/harrisiirak/cron-parser/pull/443"
+  },
+  {
+   "id": "krapie__mycelium-155",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "krapie/mycelium",
+   "issue": "https://github.com/krapie/mycelium/issues/140",
+   "fix": "https://github.com/krapie/mycelium/pull/155"
+  },
+  {
+   "id": "lirantal__npq-408",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "lirantal/npq",
+   "issue": "https://github.com/lirantal/npq/issues/407",
+   "fix": "https://github.com/lirantal/npq/pull/408"
+  },
+  {
+   "id": "puzpuzpuz__cls-rtracer-78",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/index.js is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "puzpuzpuz/cls-rtracer",
+   "issue": "https://github.com/puzpuzpuz/cls-rtracer/issues/77",
+   "fix": "https://github.com/puzpuzpuz/cls-rtracer/pull/78"
+  },
+  {
+   "id": "shouri123__Late-Meet-262",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    }
+   },
+   "repository": "shouri123/Late-Meet",
+   "issue": "https://github.com/shouri123/Late-Meet/issues/251",
+   "fix": "https://github.com/shouri123/Late-Meet/pull/262"
+  },
+  {
+   "id": "sonatype-nexus-community__auditjs-296",
+   "group": "javascript",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/Services/GuideRequestService.ts is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "sonatype-nexus-community/auditjs",
+   "issue": "https://github.com/sonatype-nexus-community/auditjs/issues/294",
+   "fix": "https://github.com/sonatype-nexus-community/auditjs/pull/296"
+  }
+ ]
+}

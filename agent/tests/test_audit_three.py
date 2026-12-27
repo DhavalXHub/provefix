@@ -133,7 +133,7 @@ def test_r7_one_broken_test_does_not_speak_for_every_fix(tmp_path: Path) -> None
 
 def test_r9_an_empty_file_is_no_example() -> None:
     files = {**SHOP, "tests/__init__.py": "", "tests/fixtures/a.py": "", "tests/fixtures/b.py": ""}
-    assert _example(files, ["money.py"]) == SHOP["tests/test_shop.py"]
+    assert _example(files, ["money.py"], "") == SHOP["tests/test_shop.py"]
     assert detect(Path(), files).new_test.startswith("tests/test_")
 
 

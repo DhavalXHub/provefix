@@ -137,7 +137,7 @@ class Run:
         with self._step("Find the code") as note:
             code, paths = self._find({path: text for path, text in files.items() if not base.has_tests(path, text)})
             note(f"The issue points to {', '.join(paths)}.")
-        case = Case(project, base, files, code, paths, _example(files, paths))
+        case = Case(project, base, files, code, paths, _example(files, paths, project.own_test))
         try:
             self._solve(case, [])
         except TestIsWrong as wrong:
@@ -453,9 +453,10 @@ def _free_path(pattern: str, number: int, files: Mapping[str, str]) -> str:
     return next(path for name in names if (path := pattern.format(number=name)) not in files)
 
 
-def _example(files: Mapping[str, str], paths: list[str]) -> str:
+def _example(files: Mapping[str, str], paths: list[str], own_test: str) -> str:
     """Return the existing test file that is closest to the code, or the shortest one."""
     tests = {path: text for path, text in files.items() if rules.has_test_name(path)}
+    tests = {path: text for path, text in tests.items() if own_test in text} or tests
     names = {Path(path).stem for path in paths}
     near = [path for path in tests if any(name in Path(path).stem for name in names)]
     chosen = min(near or tests, key=lambda path: len(tests[path]), default="")

@@ -28,6 +28,7 @@ SHOW_ESLINT = (
 """ESLint 9 can no longer print one line for each finding."""
 JS_TEST_ENDING = re.compile(r"[.\-_](?:test|spec)\.[cm]?[jt]sx?$")
 PYTHON_VERSIONS = ("3.12", "3.13", "3.11", "3.10", "3.9")
+NODE_TEST = "node:test"
 NEWEST_PATCH = 99
 """Higher than any real one."""
 TEST_GROUPS = ("test", "tests", "testing", "dev")
@@ -47,6 +48,8 @@ class Project:
     """The repository's own command that sorts imports and removes unused ones in ``{file}``."""
     before_file: str = ""
     """What the test command needs in front of a single file."""
+    own_test: str = ""
+    """What a test file for this test runner contains. Other parts of the project can use another runner."""
 
     def test_script(self, files: tuple[str, ...] = ()) -> str:
         return self.test.replace("{files}", " ".join(f"{self.before_file}'{file}'" for file in files))
@@ -150,12 +153,15 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
     package = _json(root / "package.json")
     used = {**package.get("dependencies", {}), **package.get("devDependencies", {})}
     script = str(package.get("scripts", {}).get("test", ""))
-    typescript = any(is_test_file(path) and path.endswith((".ts", ".tsx")) for path in files)
+    tests = {path: text for path, text in files.items() if is_test_file(path)}
+    own_test = ""
     if "vitest" in used:
         test = f"NO_COLOR=1 npx --no-install vitest run --reporter=default --reporter=junit --outputFile.junit={REPORT} {{files}}"
     elif "jest" in used:
         test = f"NO_COLOR=1 npx --no-install jest --ci --json --outputFile={REPORT} {{files}}"
-    elif "node --test" in script or "node:test" in " ".join(text for path, text in files.items() if is_test_file(path)):
+    elif "node --test" in script or any(NODE_TEST in text for text in tests.values()):
+        own_test = NODE_TEST
+        tests = {path: text for path, text in tests.items() if NODE_TEST in text} or tests
         test = f"node --test --test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination={REPORT} {{files}}"
     else:
         raise Stopped(
@@ -172,6 +178,7 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
         if locked
         else "npm install --no-audit --no-fund --ignore-scripts"
     )
+    typescript = any(path.endswith((".ts", ".tsx")) for path in tests)
     checks = {
         "tsc": ("typescript" in used and _has(root, "tsconfig.json"), "tsc --noEmit --pretty false"),
         "eslint": (
@@ -183,15 +190,15 @@ def _javascript(root: Path, files: dict[str, str]) -> Project:
         "typescript" if typescript else "javascript",
         install,
         test,
-        _new_js_test(files, typescript),
+        _new_js_test(tests, typescript),
         tuple((name, f"npx --no-install {run}") for name, (known, run) in checks.items() if known),
         before_file="--runTestsByPath " if "jest" in used and "vitest" not in used else "",
+        own_test=own_test,
     )
 
 
 def _new_js_test(files: dict[str, str], typescript: bool) -> str:
-    tests = [path for path in files if is_test_file(path)]
-    tests = [path for path in tests if has_test_name(path)] or tests
+    tests = [path for path in files if has_test_name(path)] or list(files)
     endings = Counter(found.group() for path in tests if (found := JS_TEST_ENDING.search(path)))
     ending = endings.most_common(1)[0][0] if endings else (".test.ts" if typescript else ".test.js")
     folder = Counter(str(PurePosixPath(path).parent) for path in tests).most_common(1)

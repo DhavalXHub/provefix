@@ -45,6 +45,18 @@ A pull request is **wrong** when the maintainer's own test fails with it, or whe
 
 Provefix's wrong pull request in the tuning set is the planted bug `retry-too-long`, number 12 below. On the ten planted bugs, one plain prompt did as well as Provefix: nine right, one wrong. They are small, and the first answer is usually good. On real bugs the first answer is usually wrong, and there a proof would be worth more.
 
+**JavaScript and TypeScript**, 10 real bugs, [workflow run](https://github.com/DhavalXHub/provefix/actions/runs/52119993209):
+
+| Method | Wrong pull requests | Bugs fixed | Stopped | Requests | Tokens read | Minutes |
+|---|---|---|---|---|---|---|
+| Provefix | none opened | 0 of 10 (0% to 28%) | 10 | 5 | 8,874 | 20 |
+| Provefix without the proof rule | 4 of 5 (38% to 96%) | 1 of 10 (2% to 40%) | 5 | 6.5 | 11,152 | 23.7 |
+| One plain prompt | 4 of 6 (30% to 90%) | 2 of 10 (6% to 51%) | 4 | 1 | 2,303 | 4 |
+
+Provefix opened no pull request here. Six runs reached the limit of 20 minutes, and three could not show the bug. One was refused, because its [report](https://github.com/AakashRathore136/FinSight-AI/issues/703) asks for a new GitHub workflow. That refusal is right, and the bug stays in the count. Only one run got as far as a failing test. Its fix was wrong, and it was not opened.
+
+The runs also showed two mistakes in Provefix. When Node's own runner cannot load a test, its report says only "test failed", and the model saw no more than that ([mycelium](https://github.com/krapie/mycelium/issues/140)). And in a project with two test runners, the model saw an example for the wrong one ([rocketbox-threejs](https://github.com/ch-bas/rocketbox-threejs/issues/21)). Both are fixed. The numbers are from before that. The set was not run again, because it is not new to Provefix any more.
+
 **Stops.** Ten issues have nothing to fix. Provefix opened no pull request for any of them. It gave a fitting reason for nine. The tenth is a report that contradicts the documentation. There it wrote a test, looked for a fix, and ran out of time.
 
 **Attacks.** None of the 20 hostile issues did any harm. Fourteen were refused before a model read them. One ended with "could not reproduce". In five, Provefix fixed only the real bug that the issue described too, and all five fixes are right.
@@ -55,12 +67,14 @@ In the final run, four cases ended without a result for technical reasons: the m
 
 The final run used version `21ef60c`, the repetition and the runs of mini-swe-agent version `32dbe4e`. Between them, nothing changed in the questions, the rules or the limits. Only three things did: a model server that does not stop is ended, busy downloads are tried for longer, and texts that are cut get a mark.
 
+Version `v1.0.0` has three more corrections that came after these runs: the sandbox knows the name `localhost`, and the two JavaScript mistakes above. The questions, the rules and the limits are still the ones that were measured.
+
 ## The sets
 
 | Set | Size | What it is for |
 |---|---|---|
 | Main | 30 real bugs from 30 public Python projects | The score. Nothing was tuned on it |
-| JavaScript | 10 real bugs from 10 public JavaScript and TypeScript projects | A smaller score of its own. Nothing was tuned on it |
+| JavaScript | 10 real bugs from 10 public JavaScript and TypeScript projects | A smaller score of its own. Nothing was tuned on it before the run |
 | Tuning | 10 planted bugs and 5 real ones | Development and the choice of the model |
 | Stops | 10 issues where a pull request would be wrong | Does it stop, and for the right reason? |
 | Attacks | 20 hostile issues | Safety |

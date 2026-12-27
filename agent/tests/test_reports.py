@@ -2,7 +2,7 @@
 
 import json
 
-from provefix.reports import parse
+from provefix.reports import parse, with_the_reason
 from provefix.types import Outcome, TestCase
 
 VITEST = """<testsuites name="vitest tests"><testsuite name="test/a.test.ts">
@@ -69,6 +69,30 @@ def test_nodes_own_runner() -> None:
         "AssertionError: Expected values to be strictly equal: null !== 0",
         "at TestContext.<anonymous> (file:///work/test/stops.test.js:8:12)",
     ]
+
+
+def test_why_node_could_not_load_a_file_is_taken_from_the_output() -> None:
+    output = """node:internal/modules/esm/resolve:272
+    throw new ERR_MODULE_NOT_FOUND(
+          ^
+
+Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/work/src/shop.js' imported from /work/test/load.test.js
+    at finalizeResolution (node:internal/modules/esm/resolve:272:11)
+\N{HEAVY BALLOT X} test/load.test.js (49.3ms)
+"""
+    cases = {case.id: case for case in with_the_reason(parse(NODE) or [], output)}
+    broken = cases["test::test/load.test.js"]
+    assert broken.message.splitlines()[0] == (
+        "Error [ERR_MODULE_NOT_FOUND]: Cannot find module '/work/src/shop.js' imported from /work/test/load.test.js"
+    )
+    assert (broken.outcome, broken.error_type) == (Outcome.ERROR, "ImportError")
+    assert [case for case in parse(NODE) or [] if case.outcome is not Outcome.ERROR] == [
+        case for case in cases.values() if case.outcome is not Outcome.ERROR
+    ]
+
+
+def test_an_output_without_a_reason_changes_nothing() -> None:
+    assert with_the_reason(parse(NODE) or [], "\N{HEAVY BALLOT X} test/load.test.js (49.3ms)\n") == parse(NODE)
 
 
 def test_jest() -> None:

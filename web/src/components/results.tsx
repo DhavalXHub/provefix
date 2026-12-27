@@ -66,7 +66,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 
 function MainResult({ set }: { set: BenchmarkSet }) {
   const ours = set.methods.find((method) => method.id === "provefix");
-  const late = set.cases.filter((entry) => entry.results.provefix?.reason === "budget_used").length;
+  const late = lateRuns(set);
   return (
     <div className="space-y-10 border-t-2 border-rule pt-5">
       {ours && (
@@ -98,13 +98,16 @@ function MainResult({ set }: { set: BenchmarkSet }) {
 
 function JavaScriptResult({ set }: { set: BenchmarkSet }) {
   const ours = set.methods.find((method) => method.id === "provefix");
+  const late = lateRuns(set);
   return (
     <>
       <Section title="JavaScript and TypeScript">
         {ours && (
           <p className="max-w-text">
             A smaller set, chosen and judged in the same way: {count(ours.fixed.of, "real bug")}, one from each repository.
-            Provefix opened {count(ours.wrong.of, "pull request")}. {wrongWords(ours.wrong)}
+            Provefix opened {ours.wrong.of ? count(ours.wrong.of, "pull request") : "no pull request"}.{" "}
+            {wrongWords(ours.wrong)}
+            {late > 0 && ` In ${late} of these runs, the limit of 20 minutes was reached.`}
           </p>
         )}
         <h3 className="font-semibold">Wrong pull requests</h3>
@@ -115,6 +118,10 @@ function JavaScriptResult({ set }: { set: BenchmarkSet }) {
       <Cases set={set} title="Every JavaScript and TypeScript bug" />
     </>
   );
+}
+
+function lateRuns(set: BenchmarkSet): number {
+  return set.cases.filter((entry) => entry.results.provefix?.reason === "budget_used").length;
 }
 
 function Effort({ methods }: { methods: Method[] }) {

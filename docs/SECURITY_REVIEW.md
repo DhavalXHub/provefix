@@ -40,5 +40,4 @@ Every line has a test that fails if the protection is missing. The sandbox tests
 |---|---|---|
 | Semgrep `github-actions-mutable-action-tag` | `uses: $/.github/actions/agent` in `ci.yml` and `fix.yml` | `$/` means "this repository, at the commit of this workflow file". It cannot point to another commit. The rule does not know this form yet, so CI leaves out this one rule. zizmor checks the same thing for every other action |
 | actionlint, "expected format" | the same lines | The same reason. `.github/actionlint.yaml` names exactly this form |
-| CodeQL `actions/unpinned-tag`, medium | `provefix-playground`, which uses `fix.yml@main` | The playground is the place where the newest version is tried on purpose. Everybody else should use a release |
 | Dependabot, 3 medium alerts for `glob` and `minimatch` | `packages/invoices` in the playground | They come with the newest Jest, which has no fixed version yet. An attacker would have to choose the patterns of a test tool in a demo package. The alerts stay open |

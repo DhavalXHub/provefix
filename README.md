@@ -43,6 +43,7 @@ The brackets are the 95% range. A pull request is wrong when the maintainers' te
 - **It rarely finishes on real bugs.** It fixed two of 30. 22 runs ended at the limit of 20 minutes, because small models are slow on a free processor.
 - **Three pull requests are too few** to say how often it is wrong.
 - **The rule holds wrong fixes back, and some right ones.** Without it, the same runs would have opened 18 pull requests, 12 of them wrong. Most of these were held back because the time ran out before there was a proof, not because a check found the mistake.
+- **On ten real JavaScript and TypeScript bugs it opened no pull request.** Six runs ended at the time limit.
 
 On ten small planted bugs it fixed nine and opened one wrong pull request. On ten issues without a bug it opened none. [How it was measured, and twelve failures explained](docs/EVALUATION.md).
 
@@ -93,7 +94,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: DhavalXHub/provefix/.github/workflows/fix.yml@main
+    uses: DhavalXHub/provefix/.github/workflows/fix.yml@v1.0.0
 ```
 
 When the code is not in the top folder, add `with:` and `folder: path/to/project`. The page [Set up](https://dhavalxhub.github.io/provefix/#/set-up) explains what each permission is for.
@@ -119,7 +120,7 @@ cd web && npm ci && npm run build && npx playwright test
 cd worker && npm ci && npm test
 ```
 
-On 27 December 2026, these passed on GitHub: 463 tests of the agent on Linux and Windows, 37 sandbox tests on x64 and Arm, 120 browser tests in Chromium, Firefox, WebKit and at phone size, and 45 tests of the gateway. [Every push runs them again](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml).
+On 27 December 2026, these passed on GitHub: 466 tests of the agent on Linux and Windows, 37 sandbox tests on x64 and Arm, 120 browser tests in Chromium, Firefox, WebKit and at phone size, and 45 tests of the gateway. [Every push runs them again](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml).
 
 ## Known problems
 

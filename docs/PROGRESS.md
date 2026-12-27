@@ -12,7 +12,7 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 | 4 Safety | Done | 37 sandbox tests pass on x64 and Arm runners in every CI run. 20 attack issues ran with real models: run 52029895783. Tag `checkpoint-4` |
 | 5 Website | Done | 120 browser tests in Chromium, Firefox, WebKit and at phone size. Tag `checkpoint-5` |
 | 6 Benchmark | Done | [EVALUATION](EVALUATION.md), runs 52047279001, 52112764219 and 52061466474. Provefix: 3 pull requests for 30 real bugs, 1 wrong. Tag `checkpoint-6` |
-| 7 JavaScript and TypeScript | Done | Draft pull requests 26, 27, 31, 33 and 34 in the playground: Vitest, Jest and Node's own runner. Only planted bugs, no real ones. Tag `checkpoint-7` |
+| 7 JavaScript and TypeScript | Done | Draft pull requests 26, 27, 31, 33 and 34 in the playground: Vitest, Jest and Node's own runner. These bugs are planted. On ten real ones it opened no pull request: run 52119993209. Tag `checkpoint-7` |
 | 8 Find and fix | Stopped after six rounds, as planned | [AUDIT](AUDIT.md): all findings were dealt with, but there were no two clean rounds in a row |
 | 9 Release | Started | [RUNBOOK](RUNBOOK.md) and [LEARN](LEARN.md) are written |
 
@@ -49,7 +49,7 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 
 **Results**
 
-- On real bugs it stops nine times out of ten, mostly at the limit of 20 minutes. The models are slow on a processor. See [EVALUATION](EVALUATION.md).
+- On real bugs it stops nine times out of ten, mostly at the limit of 20 minutes. The models are slow on a processor. For ten real JavaScript and TypeScript bugs it opened no pull request at all. See [EVALUATION](EVALUATION.md).
 - A proven fix can still be wrong or incomplete: one of three on real bugs, one of ten on planted ones. In the playground, [pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) is incomplete. [Number 37](https://github.com/DhavalXHub/provefix-playground/pull/37) fixes the same bug completely.
 - The second model sometimes sees the right problem and then judges it wrongly. That is how both of these happened.
 - An AI wrote the ten stop issues, the 20 attack issues and the planted bugs. No person has checked them yet.

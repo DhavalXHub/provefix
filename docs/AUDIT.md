@@ -148,3 +148,30 @@ The rules were measured again on the 125 real fixes: 7 are refused, the same num
 The trial on the tuning bugs showed one more mistake (medium), which no reviewer had seen. A run stopped with "The code does what its documentation says" and quoted a line of code, the wrong one. Now only a comment or a docstring counts as documentation.
 
 CodeQL found another one (high): a pattern in `rules.py` that looks for handlers that do nothing could take exponential time. It was rewritten, and so were two others that were slow. A test feeds it 20,000 hostile pieces. The model writes the text that goes in there, so somebody would have had to make the model write it.
+
+## Round 6, 27 December 2026
+
+The sixth and last fresh reviewer. Nothing critical or high was found. The numbers in `agent/tests/test_audit_six.py` are the same as here.
+
+| Nr | Severity | Finding | What was done |
+|---|---|---|---|
+| R1 | low | The fixed rules took a division in Python for a comment, so nobody checked what stood after it | Comments are found by the kind of file, and text in quotes is left alone |
+| R2 | medium | West of London, the site showed the date of the benchmark one day early | Dates are shown in UTC |
+| R3 | low | Work that mini-swe-agent had committed was lost | Its work is compared with the start |
+| R4 | low | mini-swe-agent had never run for real | It runs on the tuning bugs before the main set |
+| R5 | low | A missing import in the fix was taken for a mistake of the extra test when the test had the same import | It counts against the fix |
+| R6 | low | An answer in brackets over three lines passed the rules again | It is refused |
+| R7 | low | One slow run of the hidden tests could spoil a score | It runs again. When it is slow twice, the case has no score, or the fix is wrong if only the fix makes it slow |
+| R8 | low | The minutes in the results leave out the second proof | The page says so |
+| R9 | low | A crash of Provefix counted as no requests and no time | It counts what was used |
+| R10 | low | The words on the results page were odd for zero or one pull request | Corrected |
+| R11 | low | The page did not say that all methods share a small context | It does |
+
+## How the rounds ended
+
+| Round | Critical | High | Medium | Low |
+|---|---|---|---|---|
+| 5 | 0 | 0 | 2 | 7 |
+| 6 | 0 | 0 | 1 | 10 |
+
+The goal was two rounds in a row without anything critical, high or medium. After six rounds, the limit that was set at the start, that goal was **not** met: rounds 5 and 6 still had a medium finding each time. Every finding of all six rounds is fixed and has a test, or a note in the table that says why not. A seventh reviewer would probably find more small things.

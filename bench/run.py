@@ -30,7 +30,7 @@ from provefix.prove import run_tests, verify
 from provefix.publish import decide
 from provefix.rules import is_test_file
 from provefix.sandbox import Sandbox
-from provefix.types import Issue, Outcome, Proof, RunRecord, Stopped, StopReason, Usage
+from provefix.types import Issue, Outcome, Proof, RunRecord, Stopped, StopReason, SuiteRun, Usage
 from pydantic import BaseModel
 
 from bugs import HERE, fetch_files, fetch_issue, fetch_tree, in_files, load
@@ -120,12 +120,12 @@ class Judge:
     def __init__(self, case: Case, project: Project) -> None:
         self.case, self.project = case, project
         self.box = fresh_sandbox(case.tree, project)
-        old = self._passed({}) & self._passed({})
+        old = self._always_passed({})
         if case.maintainers_fix:
             fixed = {**case.maintainers_fix, **case.hidden}
-            right = self._passed(fixed) & self._passed(fixed)
+            right = self._always_passed(fixed)
             # Only the maintainers' own test files show the fix. Another test that changed did so by chance.
-            self.target = in_files(right - self._passed(case.hidden), case.hidden)
+            self.target = in_files(right - self._run(case.hidden).ids(Outcome.PASSED), case.hidden)
             self.keep = right & old
         else:
             run = run_tests(self.box, project, case.hidden)
@@ -134,8 +134,23 @@ class Judge:
         if not self.target:
             raise SystemExit("The hidden tests show no difference, so this case cannot be scored.")
 
+    def _run(self, files: dict[str, str]) -> SuiteRun:
+        """Run all tests. Without the time limit in between, because then nobody knows what the rest would have said."""
+        run = self._try(files)
+        if run.command.stopped_by:
+            raise SystemExit(f"The tests were stopped by {run.command.stopped_by}, so this case cannot be scored.")
+        return run
+
+    def _try(self, files: dict[str, str]) -> SuiteRun:
+        run = run_tests(self.box, self.project, files)
+        return run_tests(self.box, self.project, files) if run.command.stopped_by else run
+
+    def _always_passed(self, files: dict[str, str]) -> set[str]:
+        return self._run(files).ids(Outcome.PASSED) & self._run(files).ids(Outcome.PASSED)
+
     def _passed(self, files: dict[str, str]) -> set[str]:
-        return run_tests(self.box, self.project, files).ids(Outcome.PASSED)
+        """Return what passes with a fix. Tests that never end with it are the mistake of the fix."""
+        return self._try(files).ids(Outcome.PASSED)
 
     def score(self, fix: dict[str, str]) -> Literal["fixed", "wrong"]:
         """Only the code of a fix counts. A changed test goes back to what it was, so that it cannot help or harm."""
@@ -172,11 +187,13 @@ def proven_run(case: Case, project: Project, brain: Brain, names: dict[Role, str
     box.prepare()
     record = new_record(case.id.replace(":", "-"), case.issue, {str(role): name for role, name in names.items()})
     second: Proof | None = None
+    started = time.monotonic()
     try:
         Run(case.issue, case.tree, box, brain, [], record, lambda line: print(line, flush=True)).execute()
     except Exception:  # a crash is a result too: Provefix did not fix this bug
         traceback.print_exc()
         record.status, record.stop_reason, record.stop_detail = "stopped", StopReason.RUN_FAILED, "Provefix crashed."
+        record.usage, record.seconds = brain.budget.used, round(time.monotonic() - started, 1)
     if record.status == "proven":
         fix = patched_files(case.tree, record.patch)
         test = {record.test_path: fix.pop(record.test_path)}
@@ -292,4 +309,5 @@ def main() -> None:
         raise SystemExit("These cases have no result:\n" + "\n".join(failed))
 
 
-main()
+if __name__ == "__main__":
+    main()

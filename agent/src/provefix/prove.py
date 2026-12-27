@@ -152,7 +152,14 @@ def mistake_in_test(case: TestCase, code: str, reported: set[str]) -> bool:
     missing = MISSING_NAME.search(case.message)
     if missing is None:
         return case.error_type not in reported
-    return bool(re.search(rf"\b{re.escape(missing[1] or missing[2])}\b", code))
+    name = re.escape(missing[1] or missing[2])
+    if not re.match("import|module", missing[0], re.I) and re.search(
+        rf"\bimport\b.*\b{name}\b|\b(def|class|function)\s+{name}\b|\b(const|let|var)\b[^=\n]*\b{name}\b|^\s*{name} =",
+        code,
+        re.M,
+    ):
+        return False  # the test has this name, so it is missing in the code
+    return bool(re.search(rf"\b{name}\b", code))
 
 
 def _failing(run: SuiteRun) -> set[str]:

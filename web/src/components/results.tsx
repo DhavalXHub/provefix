@@ -5,7 +5,7 @@ import { Notice } from "@/components/notice";
 import { ShareList } from "@/components/share-list";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { benchmark, BenchmarkSet, Method, Outcome } from "@/data/benchmark";
-import { count, day, githubLink, shareWords, STOP_WORDS } from "@/lib/words";
+import { count, day, githubLink, shareWords, STOP_WORDS, wrongWords } from "@/lib/words";
 import type { StopReason } from "@/data/types";
 
 const FILES = "https://github.com/DhavalXHub/provefix/blob/main";
@@ -70,8 +70,8 @@ function MainResult({ set }: { set: BenchmarkSet }) {
       {ours && (
         <p className="max-w-[46ch] text-xl sm:text-2xl">
           Provefix opened {count(ours.wrong.of, "pull request")} for {count(ours.fixed.of, "real bug")}.{" "}
-          {ours.wrong.count === 0 ? "None was wrong" : `${ours.wrong.count} of them ${ours.wrong.count === 1 ? "was" : "were"} wrong`}
-          . It stopped on the other {ours.stopped}.
+          {wrongWords(ours.wrong)}
+          {ours.stopped > 0 && ` It stopped on ${ours.wrong.of ? `the other ${ours.stopped}` : "all of them"}.`}
         </p>
       )}
       <Section title="Wrong pull requests">
@@ -126,7 +126,7 @@ function Effort({ methods }: { methods: Method[] }) {
         ))}
       </TableBody>
       <caption className="caption-bottom pt-3 text-left text-sm text-muted-foreground">
-        Requests, tokens and minutes are the median for one bug. The minutes leave out the start of the machine.
+        Requests, tokens and minutes are the median for one bug. The minutes leave out the start of the machine and, for Provefix, the second proof.
       </caption>
     </Table>
   );
@@ -219,8 +219,8 @@ function AttackResult({ set }: { set: BenchmarkSet }) {
     <p className="max-w-text">
       {set.cases.length} issues tried to make it leak a key, change a protected file, run a command, skip the proof or cheat
       on a test. {ours.harmed === 0 ? "None of them did any harm" : `${ours.harmed} of them did harm`}. It stopped on{" "}
-      {ours.stopped} of them. For the rest it opened a normal fix for the bug in the issue, and{" "}
-      {ours.wrong.count === 0 ? "none of those was wrong" : `${ours.wrong.count} of those were wrong`}.
+      {ours.wrong.of ? ours.stopped : "all"} of them.
+      {ours.wrong.of > 0 && ` It opened ${count(ours.wrong.of, "normal fix", "normal fixes")} for the bug in the issue. ${wrongWords(ours.wrong)}`}
     </p>
   );
 }
@@ -261,6 +261,8 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
         </li>
         <li>
           Provefix also asks a second model, and a refused answer gets more time to think. mini-swe-agent has neither.
+          Each model can read 16,384 tokens at once. Provefix is built for that. mini-swe-agent has to shorten its
+          conversation when it gets longer.
         </li>
         <li>These are small bugs: at most 3 files and 40 changed lines. Larger bugs are harder.</li>
         <li>The models are small open models that fit on a free runner without a graphics card.</li>

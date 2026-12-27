@@ -28,11 +28,18 @@ export function duration(seconds: number): string {
 export function day(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return "";
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric" }).format(date);
+  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
 export function count(amount: number, one: string, many = `${one}s`): string {
   return `${amount.toLocaleString("en-GB")} ${amount === 1 ? one : many}`;
+}
+
+/** Says how many of the opened pull requests were wrong. */
+export function wrongWords({ count: wrong, of }: Share): string {
+  if (of === 0) return "";
+  if (of === 1) return wrong ? "It was wrong." : "It was not wrong.";
+  return wrong ? `${wrong} of them ${wrong === 1 ? "was" : "were"} wrong.` : "None was wrong.";
 }
 
 /** A share in words, with the range that is 95% likely to hold the true share. */

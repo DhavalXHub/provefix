@@ -57,7 +57,8 @@ def test_r1_a_crash_in_the_fixed_code_counts_against_the_fix(tmp_path: Path) -> 
 )
 def test_r1_whose_mistake_it_is(message: str, own: bool) -> None:
     case = TestCase(id="x", outcome=Outcome.FAILED, error_type=message.split(":")[0], message=message)
-    assert mistake_in_test(case, "from shop import math\n\ndef test(): math(1)", set()) is own
+    imports = "from shop import math\n\n" if case.error_type == "ImportError" else ""  # without it, the name is missing
+    assert mistake_in_test(case, f"{imports}def test(): math(1)", set()) is own
 
 
 class Codes(Reports):

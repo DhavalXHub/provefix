@@ -33,6 +33,7 @@ class SandboxEnvironment(LocalEnvironment):  # type: ignore[misc]
         self.box, self.work = box, ROOT / "runs" / "mini"
         box._user("cp", "-a", str(ROOT / "base"), str(self.work))
         self.run(f"git init -q . && {GIT} add -A && {GIT} commit -q -m start")
+        self.start = self.run("git rev-parse HEAD")[0].strip()
 
     def run(self, command: str, whole: bool = False) -> tuple[str, int]:
         result = self.box._execute(command, self.work, COMMAND, whole=whole)
@@ -83,7 +84,9 @@ def solve(
         problem = agent.run(issue_text(issue)).get("exit_status", "")
     except Exception as error:
         problem = type(error).__name__
-    environment.run(f"{GIT} add -A && git diff --cached --binary --no-color --no-ext-diff HEAD > .git/result.patch")
+    # Compared with the start, because an agent may commit its work.
+    difference = f"git diff --cached --binary --no-color --no-ext-diff {environment.start}"
+    environment.run(f"{GIT} add -A && {difference} > .git/result.patch")
     patch, _ = environment.run(f"head -c {LARGEST_PATCH} .git/result.patch", whole=True)
     if len(patch.encode()) >= LARGEST_PATCH:
         problem = "PatchTooLarge"

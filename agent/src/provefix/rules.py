@@ -32,7 +32,7 @@ EQUAL = re.compile(
 MEMBER = re.compile(r"\bin\s*[\[({]([^\])}\n]*)[\])}]|\[([^\]\n]*)\]\)?\.(?:includes|has)\(")
 ANSWER = re.compile(rf"(?:\breturn\b|\?)\s*({WHOLE})|:\s*({WHOLE})\s*[,;}})]")
 RETURNED = re.compile(
-    rf"(?:^[ \t]*+|[:;{{)][ \t]*+)return\b[ \t]*+\(?[ \t]*+({WHOLE})[ \t]*+\)?[ \t]*+;?[ \t]*+\}}?[ \t]*+$|\?\s*({WHOLE})\s*:",
+    rf"(?:^[ \t]*+|[:;{{)][ \t]*+)return\b[ \t]*+(?:\(\s*+)?({WHOLE})(?:\s*+\))?[ \t]*+;?[ \t]*+\}}?[ \t]*+$|\?\s*({WHOLE})\s*:",
     re.MULTILINE,
 )
 """An answer without any calculation."""
@@ -40,7 +40,9 @@ PAIR = re.compile(rf"({WHOLE})\s*:\s*({WHOLE})")
 LIMIT = re.compile(
     r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)?)(?![\w.])|\brange\(\s*(\d+)\s*,\s*(\d+)"
 )
-COMMENT = re.compile(r"(^|\s)(#|//)\s.*$", re.MULTILINE)
+TEXT = r"""("(?:\\.|[^"\\\n])*+"|'(?:\\.|[^'\\\n])*+'|`[^`]*+`)"""
+PYTHON_COMMENT = re.compile(rf"{TEXT}|#.*$", re.MULTILINE)
+SCRIPT_COMMENT = re.compile(rf"{TEXT}|(?<![:\\/])//.*$|/\*[\s\S]*?\*/", re.MULTILINE)
 SIZE = re.compile(r"(\b(len|size|count|ndim)\((?:[^()]|\([^()]*\))*\)|\.(length|size|ndim))\s*$")
 NUMBER = re.compile(r"-?\d+(\.\d+)?")
 INSIDE = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
@@ -117,7 +119,7 @@ def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
 
     A value counts only where it decides something or is the answer. The same word in a message or a comment is normal.
     """
-    added, removed = (COMMENT.sub("", "\n".join(lines)) for lines in (change.added, change.removed))
+    added, removed = (_without_comments(change.path, "\n".join(lines)) for lines in (change.added, change.removed))
     known = {value for value in {*_constants(test_code)} - {*_constants(removed)} if not _ordinary(value)}
     data = {value for value in known if NUMBER.fullmatch(value) or not (KEYWORD.fullmatch(value) or value in old)}
 
@@ -134,6 +136,11 @@ def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
     if len(answered & data) > 1 or (asked & known and answered - asked):
         found.append(", ".join(sorted((asked & known) | answered)))
     return found
+
+
+def _without_comments(path: str, code: str) -> str:
+    comment = PYTHON_COMMENT if path.endswith(".py") else SCRIPT_COMMENT
+    return comment.sub(lambda found: found[1] or "", code)
 
 
 def _ordinary(value: str) -> bool:

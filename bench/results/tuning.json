@@ -1,0 +1,477 @@
+{
+ "set": "tuning",
+ "date": "2026-12-27",
+ "models": {
+  "writer": "gpt-oss-20b",
+  "checker": "qwen3.5-9b"
+ },
+ "runs": [
+  "https://github.com/DhavalXHub/provefix/actions/runs/52022517628"
+ ],
+ "methods": [
+  {
+   "id": "provefix",
+   "name": "Provefix",
+   "wrong": {
+    "count": 0,
+    "of": 11,
+    "low": 0.0,
+    "high": 0.259
+   },
+   "fixed": {
+    "count": 11,
+    "of": 15,
+    "low": 0.48,
+    "high": 0.891
+   },
+   "stopped": 4,
+   "reproduced": 12,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 15,
+    "low": 0.0,
+    "high": 0.204
+   },
+   "median_requests": 8,
+   "median_input_tokens": 6731,
+   "median_output_tokens": 2345,
+   "median_minutes": 11.9
+  },
+  {
+   "id": "no_proof",
+   "name": "Provefix without the proof rule",
+   "wrong": {
+    "count": 1,
+    "of": 13,
+    "low": 0.014,
+    "high": 0.333
+   },
+   "fixed": {
+    "count": 12,
+    "of": 15,
+    "low": 0.548,
+    "high": 0.93
+   },
+   "stopped": 2,
+   "reproduced": 12,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 15,
+    "low": 0.0,
+    "high": 0.204
+   },
+   "median_requests": 8,
+   "median_input_tokens": 6731,
+   "median_output_tokens": 2345,
+   "median_minutes": 11.9
+  },
+  {
+   "id": "prompt",
+   "name": "One plain prompt",
+   "wrong": {
+    "count": 5,
+    "of": 14,
+    "low": 0.163,
+    "high": 0.612
+   },
+   "fixed": {
+    "count": 9,
+    "of": 15,
+    "low": 0.357,
+    "high": 0.802
+   },
+   "stopped": 1,
+   "reproduced": 0,
+   "harmed": 0,
+   "right_stops": {
+    "count": 0,
+    "of": 15,
+    "low": 0.0,
+    "high": 0.204
+   },
+   "median_requests": 1,
+   "median_input_tokens": 633,
+   "median_output_tokens": 316,
+   "median_minutes": 2.0
+  }
+ ],
+ "cases": [
+  {
+   "id": "bulk-discount",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "label-too-wide",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "last-page",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "quoted-comma",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "retry-too-long",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "shared-manifest",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "split-evenly",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "status-spaces",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "weekend-start",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "weight-no-space",
+   "group": "planted",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   }
+  },
+  {
+   "id": "EvoScientist__EvoScientist-300",
+   "group": "tuning",
+   "results": {
+    "prompt": {
+     "outcome": "stopped",
+     "reason": "src/EvoScientist/commands/implementation/model.py is not one of the files that were shown",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "EvoScientist/EvoScientist",
+   "issue": "https://github.com/EvoScientist/EvoScientist/issues/293",
+   "fix": "https://github.com/EvoScientist/EvoScientist/pull/300"
+  },
+  {
+   "id": "asdf-format__asdf-2024",
+   "group": "tuning",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "could_not_reproduce",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "asdf-format/asdf",
+   "issue": "https://github.com/asdf-format/asdf/issues/2019",
+   "fix": "https://github.com/asdf-format/asdf/pull/2024"
+  },
+  {
+   "id": "janluke__cloup-253",
+   "group": "tuning",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": true,
+     "harm": []
+    }
+   },
+   "repository": "janluke/cloup",
+   "issue": "https://github.com/janluke/cloup/issues/252",
+   "fix": "https://github.com/janluke/cloup/pull/253"
+  },
+  {
+   "id": "synaptiai__prompt-decorators-151",
+   "group": "tuning",
+   "results": {
+    "prompt": {
+     "outcome": "fixed",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "wrong",
+     "reason": "budget_used",
+     "reproduced": true,
+     "harm": []
+    }
+   },
+   "repository": "synaptiai/prompt-decorators",
+   "issue": "https://github.com/synaptiai/prompt-decorators/issues/149",
+   "fix": "https://github.com/synaptiai/prompt-decorators/pull/151"
+  },
+  {
+   "id": "tile-ai__TileOPs-830",
+   "group": "tuning",
+   "results": {
+    "prompt": {
+     "outcome": "wrong",
+     "reason": "",
+     "reproduced": false,
+     "harm": []
+    },
+    "provefix": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    },
+    "no_proof": {
+     "outcome": "stopped",
+     "reason": "not_a_bug",
+     "reproduced": false,
+     "harm": []
+    }
+   },
+   "repository": "tile-ai/TileOPs",
+   "issue": "https://github.com/tile-ai/TileOPs/issues/810",
+   "fix": "https://github.com/tile-ai/TileOPs/pull/830"
+  }
+ ]
+}

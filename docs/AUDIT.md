@@ -124,3 +124,23 @@ A fourth fresh reviewer. The numbers in `agent/tests/test_audit_four.py` are the
 | R14 | low | A few more kinds of hidden text were left in, and two kinds of visible text were cut | Corrected |
 
 The rules were measured again on the 125 real fixes: 7 are refused. While fixing this round, one more mistake came up that no reviewer had seen: after the clean-up of round 3, long patches of mini-swe-agent would have been cut. No benchmark ran in between.
+
+## Round 5, 27 December 2026
+
+A fifth fresh reviewer. Nothing critical or high was found. The numbers in `agent/tests/test_audit_five.py` are the same as here.
+
+| Nr | Severity | Finding | What was done |
+|---|---|---|---|
+| R1 | medium | A closed HTML comment with a space in front of it hid the rest of the issue, and the run then said that the issue names nothing | It hides only itself. This was a mistake of the round 2 fix |
+| R2 | medium | One bug of the main benchmark set was scored by a test that has nothing to do with it and changes its mind | Only tests in the maintainers' own test files count, and they run twice. The bug was replaced by the next usable candidate in the fixed order |
+| R3 | low | Some tokens of mini-swe-agent were still not counted | They are |
+| R4 | low | An answer from the test passed the fixed rules when it stood on one line with its condition | It is refused. The form through a variable stays possible, and `docs/LEARN.md` no longer promises more |
+| R5 | low | The same rules refused a few ordinary answers, such as `return 0.0` or a limit | They are allowed |
+| R6 | low | A project that asks for a minimum test coverage got "It broke tests" when no test broke | The fix is still refused, but the message says what happened |
+| R7 | low | An extra test was thrown away when the fix failed with the same kind of error as the bug itself | It counts |
+| R8 | low | An extra test that is slow by itself blocked every later fix | It also runs on the old code, and does not count when it is slow there too |
+| R9 | low | An extra test could land in a new folder, one question could start a second request after the time limit, and a word on the site was wrong for the number 1 | Corrected |
+
+One idea of the reviewer without a proof was used too: the hash that the second machine passes on now covers the patch that it checked, not only its own result.
+
+The rules were measured again on the 125 real fixes: 7 are refused, the same number as before.

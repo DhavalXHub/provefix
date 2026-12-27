@@ -17,7 +17,7 @@ from provefix.prove import run_tests
 from provefix.sandbox import Sandbox
 from provefix.types import Outcome, Stopped
 
-from bugs import Bug, fetch_files, fetch_tree, load
+from bugs import Bug, fetch_files, fetch_tree, in_files, load
 
 LONGEST = 240
 
@@ -40,7 +40,7 @@ def check(bug: Bug) -> dict[str, object]:
     after = run_tests(box, project, {**hidden, **fixed})
     old = run_tests(box, project, {})
     passed = after.ids(Outcome.PASSED)
-    fail_to_pass = sorted(passed - before.ids(Outcome.PASSED))
+    fail_to_pass = sorted(in_files(passed - before.ids(Outcome.PASSED), hidden))
     pass_to_pass = passed & old.ids(Outcome.PASSED)
     return {
         "usable": bool(fail_to_pass) and len(fail_to_pass) <= 40 and bool(pass_to_pass),

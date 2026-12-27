@@ -21,6 +21,7 @@ from provefix.types import Issue, Usage
 
 COMMAND = Limits(seconds=300)
 """The same time that Provefix gives to a whole test suite."""
+LARGEST_PATCH = 2_000_000
 GIT = "git -c user.name=start -c user.email=start@example.org"
 
 
@@ -83,13 +84,14 @@ def solve(
     except Exception as error:
         problem = type(error).__name__
     environment.run(f"{GIT} add -A && git diff --cached --binary --no-color --no-ext-diff HEAD > .git/result.patch")
-    patch, _ = environment.run("head -c 2000000 .git/result.patch", whole=True)
+    patch, _ = environment.run(f"head -c {LARGEST_PATCH} .git/result.patch", whole=True)
+    if len(patch.encode()) >= LARGEST_PATCH:
+        problem = "PatchTooLarge"
     extras = [message.get("extra", {}) for message in agent.messages]
-    # When a conversation gets too long, one more request shortens it.
-    answers = [extra.get("response") for extra in extras] + [
-        extra.get("compaction", {}).get("response") for extra in extras
-    ]
-    usage = [(answer or {}).get("usage") or {} for answer in answers]
+    # When a conversation gets too long, one more request shortens it. Its whole message stands in the next one.
+    shortened = [(extra.get("compaction") or {}).get("response") or {} for extra in extras]
+    answers = [extra.get("response") or {} for extra in [*extras, *(message.get("extra", {}) for message in shortened)]]
+    usage = [answer.get("usage") or {} for answer in answers]
     used = Usage(
         requests=agent.n_calls,
         input_tokens=sum(item.get("prompt_tokens", 0) for item in usage),

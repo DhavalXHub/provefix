@@ -25,7 +25,7 @@ If all four are true, twice, on two different machines, there is a pull request.
 | 4. Can the project run? | It finds the test tool, installs the project in the sandbox and runs the old tests twice. Tests that change their mind do not count | `project.py`, `prove.py` |
 | 5. Where is the bug? | Names in the issue are compared with the functions in the code. This is a search, not a model | `code.py`, `locate.py` |
 | 6. The failing test | The first model writes a test. It must fail three times, for the reason in the issue. A second model checks that it tests what the issue says | `_reproduce` in `pipeline.py` |
-| 7. The fix | The first model writes a patch. Fixed rules refuse patches that touch tests, skip something or just return the expected value | `_fix` in `pipeline.py`, `rules.py`, `patch.py`, `edits.py` |
+| 7. The fix | The first model writes a patch. Fixed rules refuse patches that touch tests, skip something or answer with a value from the test. They know the usual tricks, not every one, which is why step 9 exists | `_fix` in `pipeline.py`, `rules.py`, `patch.py`, `edits.py` |
 | 8. The proof | The new test passes three times, and every old test that passed still passes | `prove.py` |
 | 9. The attack | The second model looks for a case that the patch gets wrong. If a test confirms one, the fix goes back to step 7 | `_challenge` in `pipeline.py` |
 | 10. Once more | A new machine without any model repeats step 6 and step 8 | `check_again` in `cli.py` |

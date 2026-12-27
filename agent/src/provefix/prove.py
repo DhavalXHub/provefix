@@ -12,9 +12,10 @@ from provefix.sandbox import Limits, Runner
 from provefix.types import Outcome, Proof, Stopped, StopReason, SuiteRun, TestCase, fails_for_real
 
 MISSING_NAME = re.compile(
-    r"(?:name|import name|module named|variable) ['\"]([\w.]+)['\"]|\b(?=\w+ is not defined)(\w+)", re.I
+    r"(?:name|import name|module named|variable|access) ['\"]([\w.]+)['\"]|\b(?=\w+ is not defined)(\w+)", re.I
 )
 OTHER_LINE = re.compile(r"\bline \d+")
+WHOLE_RUN = "the whole test run"
 REPEATS = 3
 TEST_CLASS = re.compile(r"\.[A-Z]\w*(\.[A-Z]\w*)*$")
 POSITION = re.compile(r":\d+(:\d+)?:|\(\d+,\d+\):")
@@ -141,12 +142,17 @@ def why_not_a_reproduction(runs: list[SuiteRun], issue_errors: set[str]) -> str:
     return ""
 
 
-def mistake_in_test(case: TestCase, code: str) -> bool:
-    """Return whether an extra test failed because of itself. A name that is missing somewhere else is a real mistake."""
+def mistake_in_test(case: TestCase, code: str, reported: set[str]) -> bool:
+    """Return whether an extra test failed because of itself.
+
+    A name that is missing somewhere else is a real mistake, and so is an error of the kind that the bug itself gives.
+    """
     if case.error_type not in NOT_THE_BUG:
         return False
     missing = MISSING_NAME.search(case.message)
-    return missing is None or bool(re.search(rf"\b{re.escape(missing[1] or missing[2])}\b", code))
+    if missing is None:
+        return case.error_type not in reported
+    return bool(re.search(rf"\b{re.escape(missing[1] or missing[2])}\b", code))
 
 
 def _failing(run: SuiteRun) -> set[str]:
@@ -180,7 +186,7 @@ def prove(
     fine_before = all(run.command.exit_code == 0 for run in base.runs)
     if fine_before and whole.command.exit_code != 0 and not _failing(whole) and not broken:
         # Node leaves some failures out of its report, such as the one of a test that has other tests inside.
-        broken = {"the whole test run"}
+        broken = {WHOLE_RUN}
     return Proof(
         test_ids=[case.id for case in before[0].cases],
         before=before,

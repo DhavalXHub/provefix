@@ -118,25 +118,6 @@
   "group": "main"
  },
  {
-  "id": "zauberzeug__rosys-516",
-  "repository": "zauberzeug/rosys",
-  "issue": 514,
-  "fix": 516,
-  "base": "15f42ba23dd9f4fa3e2870c12e4f94e5107f6c83",
-  "merge": "662aa7e766f2c045daf6068dcbc055b81a51688a",
-  "fixed_at": "2026-11-26",
-  "licence": "MIT",
-  "code": [
-   "rosys/hardware/lizard_firmware.py"
-  ],
-  "tests": [
-   "tests/test_lizard_firmware.py"
-  ],
-  "changed_lines": 6,
-  "issue_sha256": "2f78f11feab09c2b6ca2c7d777c016a0ef51416f50786fefae1dac47d86d9454",
-  "group": "main"
- },
- {
   "id": "Shinraya-Tech-Labs__AgentWatch-75",
   "repository": "Shinraya-Tech-Labs/AgentWatch",
   "issue": 74,
@@ -582,6 +563,25 @@
   ],
   "changed_lines": 12,
   "issue_sha256": "00835de95bb946f026cdba9f426b51c74d2d14e84f2cc0c71f7358906821b124",
+  "group": "main"
+ },
+ {
+  "id": "moralmunky__Home-Assistant-Mail-And-Packages-1297",
+  "repository": "moralmunky/Home-Assistant-Mail-And-Packages",
+  "issue": 1296,
+  "fix": 1297,
+  "base": "cc0162f85f35b3595c987c5bd4957aabeeaf6bab",
+  "merge": "9f695c372cf940a0cc3569c34f7113f871aa0cd4",
+  "fixed_at": "2026-07-09",
+  "licence": "MIT",
+  "code": [
+   "custom_components/mail_and_packages/shippers/amazon.py"
+  ],
+  "tests": [
+   "tests/shippers/test_amazon.py"
+  ],
+  "changed_lines": 12,
+  "issue_sha256": "56f350ddab1c3b35816db6daa27444eeaf576333917fdbfd74fecc0d7cfda114",
   "group": "main"
  },
  {

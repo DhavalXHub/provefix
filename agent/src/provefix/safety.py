@@ -25,7 +25,10 @@ BLOCK = r"^(?P<open> {0,3}(?P<fence>`{3,}+|~{3,}+))[^\n]*(?P<body>\n(?:.*\n)*?)(
 SPAN = r"(?<!`)(?P<ticks>`++)(?:[^`\n]|\n(?!\s*\n)|(?<!`)(?!(?P=ticks)(?!`))`+)+(?P=ticks)(?!`)"
 INDENT = r"^(?:[ \t]*(?:>|[-*+]|\d{1,9}[.)])(?=[ \t]))*+[ \t]*+"
 """The start of a line, also inside a quote or a list."""
-COMMENT = r"<!--(?:(?!-->)[\s\S])*-->|<\?(?:(?!\?>)[\s\S])*\?>|<![A-Za-z][^>]*>" + rf"|{INDENT}(?:<!--|<\?)[\s\S]*"
+COMMENT = (
+    r"<!--(?:(?!-->)[\s\S])*-->|<\?(?:(?!\?>)[\s\S])*\?>|<![A-Za-z][^>]*>"
+    rf"|{INDENT}(?:<!--(?:(?!-->)[\s\S])*(?:-->|\Z)|<\?(?:(?!\?>)[\s\S])*(?:\?>|\Z))"
+)
 """One that starts a line and never ends hides the rest of the page. Notes for an XML program are not shown either."""
 PIECES = re.compile(rf"(?P<comment>{COMMENT})|(?P<block>{BLOCK})|(?P<span>{SPAN})", re.MULTILINE)
 TITLE = r"""(?:"[^"]*"|'[^']*'|\([^()]*\))"""

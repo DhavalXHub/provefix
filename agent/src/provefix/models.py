@@ -10,9 +10,10 @@ from pydantic import BaseModel
 from pydantic_ai import Agent, ModelRetry, NativeOutput, TextOutput, ToolOutput
 from pydantic_ai.exceptions import AgentRunError, ModelAPIError, ModelHTTPError, UnexpectedModelBehavior
 from pydantic_ai.messages import ModelMessage, ModelResponse, TextPart
-from pydantic_ai.models import Model
+from pydantic_ai.models import Model, ModelRequestParameters
 from pydantic_ai.models.function import AgentInfo, FunctionModel
 from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.models.wrapper import WrapperModel
 from pydantic_ai.output import OutputSpec
 from pydantic_ai.providers.openai import OpenAIProvider
 from pydantic_ai.settings import ModelSettings
@@ -77,6 +78,24 @@ class Budget:
         )
 
 
+class InTime(WrapperModel):
+    """Looks at the clock before every request, because one question can need two."""
+
+    def __init__(self, model: Model, budget: Budget) -> None:
+        super().__init__(model)
+        self.budget = budget
+
+    async def request(
+        self,
+        messages: list[ModelMessage],
+        model_settings: ModelSettings | None,
+        model_request_parameters: ModelRequestParameters,
+    ) -> ModelResponse:
+        self.budget.check()
+        settings = ModelSettings(**{**(model_settings or {}), "timeout": max(self.budget.left(), 1)})
+        return await super().request(messages, settings, model_request_parameters)
+
+
 @dataclass
 class Brain:
     """Asks a model for a typed answer."""
@@ -105,7 +124,7 @@ class Brain:
         little of it, and less thinking helps when a later attempt thought without an end.
         """
         self.budget.check()
-        model = self.model_for(role)
+        model = InTime(self.model_for(role), self.budget)
         agent: Agent[None, T] = Agent(
             model,
             output_type=self._shape(answer),
@@ -115,7 +134,6 @@ class Brain:
         settings = ModelSettings(
             temperature=0.2 + 0.3 * (attempt - 1 + again),
             max_tokens=self.max_answer_tokens,
-            timeout=max(self.budget.left(), 1),
         )
         if (attempt > 1) != again:
             settings["max_tokens"] = self.max_harder_tokens
@@ -124,6 +142,9 @@ class Brain:
         started, usage = time.monotonic(), RunUsage()
         try:
             result = agent.run_sync(question, model_settings=settings, usage=usage, usage_limits=limits)
+        except Stopped:
+            self.budget.add(usage)
+            raise
         except AgentRunError as error:
             self.budget.add(usage)
             self.budget.check()

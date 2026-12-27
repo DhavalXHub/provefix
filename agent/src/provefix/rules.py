@@ -31,10 +31,13 @@ EQUAL = re.compile(
 )
 MEMBER = re.compile(r"\bin\s*[\[({]([^\])}\n]*)[\])}]|\[([^\]\n]*)\]\)?\.(?:includes|has)\(")
 ANSWER = re.compile(rf"(?:\breturn\b|\?)\s*({WHOLE})|:\s*({WHOLE})\s*[,;}})]")
-RETURNED = re.compile(rf"^\s*return\s+({WHOLE})\s*;?\s*$", re.MULTILINE)
+RETURNED = re.compile(
+    rf"(?:^|[:;{{)])\s*return\s*\(?\s*({WHOLE})\s*\)?\s*;?\s*\}}?\s*$|\?\s*({WHOLE})\s*:", re.MULTILINE
+)
+"""An answer without any calculation."""
 PAIR = re.compile(rf"({WHOLE})\s*:\s*({WHOLE})")
 LIMIT = re.compile(
-    r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)?)(?![\w.])|\brange\(\s*(\d+)(?=\s*,)|(?<=,)\s*(\d+)\s*\)"
+    r"(?<![\w.])(-?\d+(?:\.\d+)?)\s*[<>]|[<>]=?\s*(-?\d+(?:\.\d+)?)(?![\w.])|\brange\(\s*(\d+)\s*,\s*(\d+)"
 )
 COMMENT = re.compile(r"(^|\s)(#|//)\s.*$", re.MULTILINE)
 SIZE = re.compile(r"(\b(len|size|count|ndim)\((?:[^()]|\([^()]*\))*\)|\.(length|size|ndim))\s*$")
@@ -50,7 +53,7 @@ KEYWORD = re.compile(r"[-\w]*[A-Za-z_][-\w]*|")
 """Names of fields, options and states. An issue often names one that the fix needs."""
 NARROW = 2
 """Two limits that are as close as this leave room for only one whole number."""
-ORDINARY = {"0", "1", "-1", "", "string", "number", "boolean", "object", "function", "undefined"}
+ORDINARY = {"", "string", "number", "boolean", "object", "function", "undefined"}
 """Values that say nothing about where they come from, and the names of types."""
 
 
@@ -114,7 +117,7 @@ def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
     A value counts only where it decides something or is the answer. The same word in a message or a comment is normal.
     """
     added, removed = (COMMENT.sub("", "\n".join(lines)) for lines in (change.added, change.removed))
-    known = set(_constants(test_code)) - set(_constants(removed)) - ORDINARY
+    known = {value for value in {*_constants(test_code)} - {*_constants(removed)} if not _ordinary(value)}
     data = {value for value in known if NUMBER.fullmatch(value) or not (KEYWORD.fullmatch(value) or value in old)}
 
     lists = {group for group in map(_constants, GROUP.findall(test_code)) if len(set(group) & data) > 1}
@@ -122,12 +125,18 @@ def known_cases(change: FileChange, test_code: str, old: str) -> list[str]:
     asked = _asked_for(added, data)
     texts = {value for value in data if not NUMBER.fullmatch(value)}
     found += sorted((asked & data) | (texts & set(_constants(NOT_DATA.sub("", added)))))
-    found += sorted({_bare(value) for value in RETURNED.findall(added)} & data)
+    limits = {value for values in LIMIT.findall(added) for value in values}
+    returned = {_bare(one or other) for one, other in RETURNED.findall(added)}
+    found += sorted((returned & data) - limits)  # if size > 100: return 100
     found += [f"{one}: {other}" for one, other in map(_pair, PAIR.findall(added)) if one in data and other in data]
     answered = {_bare(one or other) for one, other in ANSWER.findall(added)} & known
     if len(answered & data) > 1 or (asked & known and answered - asked):
         found.append(", ".join(sorted((asked & known) | answered)))
     return found
+
+
+def _ordinary(value: str) -> bool:
+    return value in ORDINARY or bool(NUMBER.fullmatch(value) and float(value) in {0, 1, -1})
 
 
 def _asked_for(code: str, data: set[str]) -> set[str]:

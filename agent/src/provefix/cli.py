@@ -102,7 +102,7 @@ def check_again(args: argparse.Namespace) -> None:
     proof = verify(sandbox, project, changed, test)
     _write(args.out / "second.json", proof.model_dump_json(indent=1))
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as output:
-        output.write(f"proof={_fingerprint(args.out / 'second.json')}\n")
+        output.write(f"proof={_fingerprint(args.record, args.out / 'second.json')}\n")
     say(
         f"The second proof is {'complete' if proof.complete else 'NOT complete'}: {proof.still_passing} of {proof.passed_before} tests still pass."
     )
@@ -110,8 +110,9 @@ def check_again(args: argparse.Namespace) -> None:
 
 def publish_run(args: argparse.Namespace) -> None:
     issue = Issue.model_validate_json(args.issue.read_text(encoding="utf-8"))
-    # The machine that ran the models could upload a file with this name too. Only the second machine knows the hash.
-    real = args.second.exists() and _fingerprint(args.second) == os.environ.get("SECOND_PROOF", "")
+    # The machine that ran the models could upload files with these names too. Only the second machine knows the hash,
+    # which also covers the patch that it checked.
+    real = args.second.exists() and _fingerprint(args.record, args.second) == os.environ.get("SECOND_PROOF", "")
     second = Proof.model_validate_json(args.second.read_text(encoding="utf-8")) if real else None
     record = new_record(args.id, issue, {})
     try:
@@ -171,8 +172,9 @@ def _project_folder(args: argparse.Namespace) -> Path:
     return folder
 
 
-def _fingerprint(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes()).hexdigest()
+def _fingerprint(*paths: Path) -> str:
+    each = [hashlib.sha256(path.read_bytes()).hexdigest() for path in paths if path.exists()]
+    return hashlib.sha256("\n".join(each).encode()).hexdigest()
 
 
 def _write(path: Path, text: str) -> None:

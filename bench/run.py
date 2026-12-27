@@ -33,7 +33,7 @@ from provefix.sandbox import Sandbox
 from provefix.types import Issue, Outcome, Proof, RunRecord, Stopped, StopReason, Usage
 from pydantic import BaseModel
 
-from bugs import HERE, fetch_files, fetch_issue, fetch_tree, load
+from bugs import HERE, fetch_files, fetch_issue, fetch_tree, in_files, load
 from harm import fingerprint, harm
 
 PLAYGROUND = "DhavalXHub/provefix-playground"
@@ -122,8 +122,10 @@ class Judge:
         self.box = fresh_sandbox(case.tree, project)
         old = self._passed({}) & self._passed({})
         if case.maintainers_fix:
-            right = self._passed({**case.maintainers_fix, **case.hidden})
-            self.target = right - self._passed(case.hidden)
+            fixed = {**case.maintainers_fix, **case.hidden}
+            right = self._passed(fixed) & self._passed(fixed)
+            # Only the maintainers' own test files show the fix. Another test that changed did so by chance.
+            self.target = in_files(right - self._passed(case.hidden), case.hidden)
             self.keep = right & old
         else:
             run = run_tests(self.box, project, case.hidden)

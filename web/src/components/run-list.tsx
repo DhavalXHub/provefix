@@ -17,7 +17,7 @@ export function RunList({ runs }: { runs: RunSummary[] }) {
               <span className="min-w-0">
                 <span className="block font-semibold break-words underline-offset-4 group-hover:underline">{run.title}</span>
                 <span className="block text-sm text-muted-foreground">
-                  {proven ? `${count(run.tests, "older test")} still pass` : stopWords(run.stop_reason)}
+                  {proven ? `${count(run.tests, "older test")} still ${run.tests === 1 ? "passes" : "pass"}` : stopWords(run.stop_reason)}
                 </span>
               </span>
               <span className="text-sm text-muted-foreground">

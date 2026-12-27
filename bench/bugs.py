@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import tarfile
+from collections.abc import Iterable
 from pathlib import Path
 
 import httpx
@@ -66,6 +67,13 @@ def fetch_files(bug: Bug, paths: list[str]) -> dict[str, str]:
         if answer.status_code != httpx.codes.NOT_FOUND:
             found[path] = answer.raise_for_status().text
     return found
+
+
+def in_files(test_ids: Iterable[str], paths: Iterable[str]) -> set[str]:
+    """Keep the tests that stand in one of the files. A report names a file by its path, or as a Python module."""
+    places = {name for path in paths for name in (path, path.rsplit(".", 1)[0].replace("/", "."))}
+    classes = tuple(f"{place}." for place in places)
+    return {test for test in test_ids if (place := test.partition("::")[0]) in places or place.startswith(classes)}
 
 
 def fetch_issue(bug: Bug, token: str) -> tuple[str, str]:

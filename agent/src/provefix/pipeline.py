@@ -18,6 +18,7 @@ from provefix.models import Brain, ModelFailed
 from provefix.project import Project, detect
 from provefix.prove import (
     REPEATS,
+    WHOLE_RUN,
     Baseline,
     baseline,
     failures,
@@ -350,7 +351,9 @@ class Run:
         found = self.brain.ask(
             "look for mistakes", "checker", questions.find_concerns(self.issue, patch_text, code), questions.Concerns
         )
-        path = test.path.replace("issue", f"extra{len(self.confirmed) or ''}", 1)
+        name = Path(test.path).name.replace("issue", f"extra{len(self.confirmed) or ''}", 1)
+        path = Path(test.path).with_name(name).as_posix()
+        reported = {case.error_type for case in failures(test.runs)}
         passed = rejected = 0
         for concern in found.concerns[:2]:
             question = questions.test_concern(self.issue, case.project.language, code, case.example, concern, path)
@@ -363,8 +366,10 @@ class Run:
             endless = extra.command.stopped_by == "time"
             if len(extra.ids(Outcome.PASSED)) + len(failed) < max(len(extra.cases), 1) and not endless:
                 continue
-            if any(mistake_in_test(case, answer.code) for case in failed):
+            if any(mistake_in_test(case, answer.code, reported) for case in failed):
                 continue
+            if endless and run_tests(self.runner, case.project, {path: answer.code}, path).command.stopped_by == "time":
+                continue  # it is slow by itself
             if not failed and not endless:
                 passed += 1
             elif not self._is_right(answer.code):
@@ -461,6 +466,8 @@ def _quoted(sentence: str, code: str) -> bool:
 
 
 def _why_refused(proof: Proof) -> str:
+    if proof.broken == [WHOLE_RUN]:
+        return f"No test failed, but the whole test run ended with an error: {proof.broken_output}"
     if proof.broken:
         return f"{BROKE}: {proof.broken_output or ', '.join(proof.broken[:3])}"
     failed = failures(proof.after)

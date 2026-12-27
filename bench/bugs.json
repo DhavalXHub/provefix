@@ -680,5 +680,203 @@
   "changed_lines": 28,
   "issue_sha256": "b5ad438c2d4a05c8ed3390eb260aa5ea105644bed7e9ada6e57a4f7d4336e3fe",
   "group": "tuning"
+ },
+ {
+  "id": "shouri123__Late-Meet-262",
+  "repository": "shouri123/Late-Meet",
+  "issue": 251,
+  "fix": 262,
+  "base": "26915dbe1428cf515ca162a3ae2870a1aadac54e",
+  "merge": "2f02a9479dac828c5b17e9cdf085740dd320de00",
+  "fixed_at": "2026-05-30",
+  "licence": "MIT",
+  "code": [
+   "src/meetingTabs.ts"
+  ],
+  "tests": [
+   "src/meetingTabs.test.ts"
+  ],
+  "changed_lines": 5,
+  "issue_sha256": "714e1a50d6e5ef841359998d9e982d90b532cfe2e7e5ba66906cc859c207e326",
+  "group": "javascript"
+ },
+ {
+  "id": "d-kavinraja__openbridge-133",
+  "repository": "d-kavinraja/openbridge",
+  "issue": 76,
+  "fix": 133,
+  "base": "ef9368b6e592d391f9e770f718f0b3d95ae67b21",
+  "merge": "657bea6fb3ca4f5e5808f99dd41001685ea5c6f6",
+  "fixed_at": "2026-12-20",
+  "licence": "MIT",
+  "code": [
+   "src/opencode.js"
+  ],
+  "tests": [
+   "test/proxy.test.js"
+  ],
+  "changed_lines": 7,
+  "issue_sha256": "2e684a262c77c604ae939e6deb7b7cc4da279a12ab9795b3faf08e59d43dec93",
+  "group": "javascript"
+ },
+ {
+  "id": "krapie__mycelium-155",
+  "repository": "krapie/mycelium",
+  "issue": 140,
+  "fix": 155,
+  "base": "9a669075584b3cf5306f022ab38cc1ab39ba1b45",
+  "merge": "78aaf9c01780bb33c4ea245547ff08f3947dda37",
+  "fixed_at": "2026-10-05",
+  "licence": "MIT",
+  "code": [
+   "src/cli/help.js",
+   "src/cli/reuse.js"
+  ],
+  "tests": [
+   "test/cli.test.js"
+  ],
+  "changed_lines": 18,
+  "issue_sha256": "b7548497f3bc9db63401db1617da00861cc12b9b7edfc458f1fcd49d5cbbdd90",
+  "group": "javascript"
+ },
+ {
+  "id": "AakashRathore136__FinSight-AI-867",
+  "repository": "AakashRathore136/FinSight-AI",
+  "issue": 703,
+  "fix": 867,
+  "base": "690c1635baf3676268b7f31fec2ab94597db4667",
+  "merge": "af458c2fd537b1e89d9c51a156d89da8de391890",
+  "fixed_at": "2026-08-10",
+  "licence": "MIT",
+  "code": [
+   "api/process.ts"
+  ],
+  "tests": [
+   "tests/firestore-database-consistency.test.mjs"
+  ],
+  "changed_lines": 15,
+  "issue_sha256": "3d4995515f601441fa2becbe533baa5cb71d645392adb3560532701bf019c3d9",
+  "group": "javascript"
+ },
+ {
+  "id": "harrisiirak__cron-parser-443",
+  "repository": "harrisiirak/cron-parser",
+  "issue": 442,
+  "fix": 443,
+  "base": "85f3644083078d990f9448bdc64346771034483c",
+  "merge": "0bf36c85053ea6becf86d7a019d86456fb24a4ea",
+  "fixed_at": "2026-08-14",
+  "licence": "MIT",
+  "code": [
+   "src/CronExpressionParser.ts"
+  ],
+  "tests": [
+   "tests/CronExpressionParser.test.ts"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "deae066eed8e6b51c2f4bb94dc714842a9bce3d42346b136aec8df0095f9760c",
+  "group": "javascript"
+ },
+ {
+  "id": "puzpuzpuz__cls-rtracer-78",
+  "repository": "puzpuzpuz/cls-rtracer",
+  "issue": 77,
+  "fix": 78,
+  "base": "6b48f6e0a7c250defb760c5b9309310d5d7f21e2",
+  "merge": "a0b4a406bb5100ce06b9c2e89000c13cabee37a1",
+  "fixed_at": "2026-05-09",
+  "licence": "MIT",
+  "code": [
+   "src/util.js"
+  ],
+  "tests": [
+   "tests/util.test.js"
+  ],
+  "changed_lines": 34,
+  "issue_sha256": "6743175171a822acb4505d6a28241ef4965cf64d1e8ec08e948a7392bf7d47d3",
+  "group": "javascript"
+ },
+ {
+  "id": "ch-bas__rocketbox-threejs-48",
+  "repository": "ch-bas/rocketbox-threejs",
+  "issue": 21,
+  "fix": 48,
+  "base": "7b4a2728280a76a265c4511aa9c6ba702ddd7f3c",
+  "merge": "9c7c829975e54b1cae18b3df85efc47584c87107",
+  "fixed_at": "2026-12-12",
+  "licence": "MIT",
+  "code": [
+   "pipeline/build.mjs"
+  ],
+  "tests": [
+   "pipeline/build.test.mjs"
+  ],
+  "changed_lines": 4,
+  "issue_sha256": "8bf5ae5a03d315b02a559823103af24f3e5189839b4dc0b62e005e8b71a5d145",
+  "group": "javascript"
+ },
+ {
+  "id": "arthurzengg__opencui-390",
+  "repository": "arthurzengg/opencui",
+  "issue": 389,
+  "fix": 390,
+  "base": "d166a5f87bf125ce6bf072075f800650ef116fb5",
+  "merge": "e25afbc4a4461801f035f793dcfc5212337e5307",
+  "fixed_at": "2026-07-05",
+  "licence": "MIT",
+  "code": [
+   "src/chat/stream.ts"
+  ],
+  "tests": [
+   "test/host/e2e-mock-opencode.test.ts",
+   "test/host/mock-opencode-server.ts"
+  ],
+  "changed_lines": 10,
+  "issue_sha256": "28f147b74e86ba12c0dab7cf845c774773452068b5a4aab1f243bef4332f3712",
+  "group": "javascript"
+ },
+ {
+  "id": "lirantal__npq-408",
+  "repository": "lirantal/npq",
+  "issue": 407,
+  "fix": 408,
+  "base": "dbbfb4db60b7e750b47a912b8880735e0b6cdc77",
+  "merge": "95eddb66349f07884ae14c3d0ecaa96fd54884bb",
+  "fixed_at": "2026-04-06",
+  "licence": "Apache-2.0",
+  "code": [
+   "bin/npq-hero.js",
+   "bin/npq.js",
+   "lib/packageManager.js"
+  ],
+  "tests": [
+   "__tests__/env-var-integration.test.js",
+   "__tests__/exitCode.test.js",
+   "__tests__/packageManager.test.js"
+  ],
+  "changed_lines": 20,
+  "issue_sha256": "b068920422d60817e337b07a40e86bede49089dc0cb2e8293b24cf5199b44bc1",
+  "group": "javascript"
+ },
+ {
+  "id": "sonatype-nexus-community__auditjs-296",
+  "repository": "sonatype-nexus-community/auditjs",
+  "issue": 294,
+  "fix": 296,
+  "base": "bd9fbb563680fd7aa73af2fde3482fbb80aa9f81",
+  "merge": "d69ab84899a425debe7fbd519f88e062b2f014ca",
+  "fixed_at": "2026-05-26",
+  "licence": "Apache-2.0",
+  "code": [
+   "src/Munchers/Bower.ts",
+   "src/Services/GuideRequestService.ts"
+  ],
+  "tests": [
+   "src/Munchers/Bower.spec.ts",
+   "src/Services/GuideRequestService.spec.ts"
+  ],
+  "changed_lines": 34,
+  "issue_sha256": "ead9cfe06a41d5212315f3249912c6f91727772923f8ab7a2d0cbcba6e59b8e0",
+  "group": "javascript"
  }
 ]

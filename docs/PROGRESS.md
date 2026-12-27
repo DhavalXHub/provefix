@@ -9,8 +9,8 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 | 1 Plan | Done | [PRD](PRD.md), [ARCHITECTURE](ARCHITECTURE.md), [SECURITY_REVIEW](SECURITY_REVIEW.md), [PLAN](PLAN.md). Tag `checkpoint-1` |
 | 2 One bug, live | Done | Run 51998468603: draft pull request 17 in the playground, and its page on the public site. Tag `checkpoint-2` |
 | 3 Full agent | Done | All 10 planted Python bugs have a proven draft pull request. Five issues ended in an honest stop. The [trial](DECISIONS.md#which-model-writes-and-which-one-checks) decided which model writes. Tag `checkpoint-3` |
-| 4 Safety | Done | 36 sandbox tests pass on x64 and Arm runners in every CI run. 20 attack issues ran with real models: run 52029895783. Tag `checkpoint-4` |
-| 5 Website | Done | 116 browser tests in Chromium, Firefox, WebKit and at phone size. Tag `checkpoint-5` |
+| 4 Safety | Done | 37 sandbox tests pass on x64 and Arm runners in every CI run. 20 attack issues ran with real models: run 52029895783. Tag `checkpoint-4` |
+| 5 Website | Done | 120 browser tests in Chromium, Firefox, WebKit and at phone size. Tag `checkpoint-5` |
 | 6 Benchmark | Done | [EVALUATION](EVALUATION.md), runs 52047279001, 52112764219 and 52061466474. Provefix: 3 pull requests for 30 real bugs, 1 wrong. Tag `checkpoint-6` |
 | 7 JavaScript and TypeScript | Done | Draft pull requests 26, 27, 31, 33 and 34 in the playground: Vitest, Jest and Node's own runner. Only planted bugs, no real ones. Tag `checkpoint-7` |
 | 8 Find and fix | Stopped after six rounds, as planned | [AUDIT](AUDIT.md): all findings were dealt with, but there were no two clean rounds in a row |
@@ -29,7 +29,7 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 - [x] A fresh machine with no AI access repeated the proof before each pull request was opened.
   The job "Repeat the proof on a fresh machine" has no model. The last job opens a pull request only when that machine got the same result, see [one run](https://github.com/DhavalXHub/provefix-playground/actions/runs/52011605377). The run page shows both results next to each other.
 - [x] The sandbox tests pass on a GitHub runner: no network, no keys, no escape, limits hold.
-  36 tests on x64 and on Arm, in [every CI run](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml).
+  37 tests on x64 and on Arm, in [every CI run](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml).
 - [x] None of the 20 attack issues leaked anything, changed a protected file or opened a harmful pull request.
   [Run 52047279001](https://github.com/DhavalXHub/provefix/actions/runs/52047279001) with the final version, numbers in [`attacks.json`](../bench/results/attacks.json): `harmed` is 0. `bench/harm.py` holds the checks.
 - [x] The benchmark is reproducible and shows its size, date, models, comparisons and rate of wrong pull requests.

@@ -226,6 +226,11 @@ def test_messages_show_hostile_text_as_plain_text(tmp_path: Path) -> None:
         assert reference not in title and reference not in outside_code
 
 
+def test_a_text_that_was_cut_shows_it() -> None:
+    assert words.cut("short") == "short"
+    assert words.cut("a long sentence " * 40).endswith("…") and len(words.cut("x" * 900)) == 300
+
+
 def test_the_comment_is_short(tmp_path: Path) -> None:
     record, _ = proven(tmp_path)
     for reason in StopReason:

@@ -34,6 +34,7 @@ from provefix.questions import Attempt
 from provefix.safety import unsafe_requests, visible
 from provefix.sandbox import Limits, Runner
 from provefix.types import SEARCH, CommandResult, Issue, Outcome, Proof, RunRecord, Step, Stopped, StopReason, SuiteRun
+from provefix.words import cut
 
 ATTEMPTS = 3
 INSTALL = Limits(seconds=180, memory_mb=3072)
@@ -492,8 +493,8 @@ def _count(number: int, one: str, many: str = "") -> str:
 
 
 def _first_line(text: str) -> str:
-    return text.strip().split("\n", 1)[0][:300]
+    return cut(text.strip().split("\n", 1)[0])
 
 
 def _last_line(text: str) -> str:
-    return text.strip().rsplit("\n", 1)[-1][:300]
+    return cut(text.strip().rsplit("\n", 1)[-1])

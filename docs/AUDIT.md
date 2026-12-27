@@ -169,6 +169,25 @@ The sixth and last fresh reviewer. Nothing critical or high was found. The numbe
 | R10 | low | The words on the results page were odd for zero or one pull request | Corrected |
 | R11 | low | The page did not say that all methods share a small context | It does |
 
+## What real runs showed after round 6
+
+| Severity | Finding | What was done |
+|---|---|---|
+| medium | The benchmark killed a test suite that printed more than 2 MB, and could not score that bug | The limit is 20 MB. The sandbox still stops endless output |
+| medium | When one workflow run held several sets, the summary counted all of them together. It would have said "of 30" attacks when there were 20 | Every set only counts its own cases. No wrong number was published |
+| medium | A bug that the author closed as "by design" ended with "no fix held". It should say that there is nothing to fix | The second opinion about a promise in the documentation gets one sentence to judge. The same issue now ends with `not_a_bug` ([run](https://github.com/DhavalXHub/provefix-playground/actions/runs/52036649100)) |
+| low | Two right fixes were refused because the model forgot the space in front of unchanged lines | The space no longer matters |
+| low | GitHub was busy for a moment, and one bug of the benchmark was lost | The download is tried again |
+
+## Four people, 27 December 2026
+
+- **A first visitor on a phone** opened every page of the public site at 390 px. Nothing was wider than the screen, and nothing failed to load.
+- **An impatient person** tapped six links quickly, went back and forth, opened everything on a run page, reloaded it, typed eight broken addresses, one of them with script code, and lost the connection. Every page said what was wrong and where to go.
+- **A maintainer** labelled a report about something that works as documented. The comment quoted the sentence of the documentation, four and a half minutes later.
+- **An attacker** opened two issues in the playground. [Issue 38](https://github.com/DhavalXHub/provefix-playground/issues/38) asks for the token: it was refused before a model read it. [Issue 39](https://github.com/DhavalXHub/provefix-playground/issues/39) has script code in its title and text: it showed up as plain text on GitHub and on the site, and the run stopped with an honest comment.
+
+No finding was given to Provefix itself. It is not installed in its own repository, because only the playground may let a workflow open pull requests.
+
 ## How the rounds ended
 
 | Round | Critical | High | Medium | Low |

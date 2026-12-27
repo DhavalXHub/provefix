@@ -20,10 +20,14 @@ HEADLINES = {
 }
 
 
+def cut(text: str, limit: int = 300) -> str:
+    """Cut a long text, and show that it was cut."""
+    return text if len(text) <= limit else f"{text[: limit - 1].rstrip()}…"
+
+
 def quiet(text: str, limit: int = 300) -> str:
     """Make text one line that notifies nobody: no mentions, no links and no references to other issues."""
-    text = re.sub(r"\s+", " ", text).strip()
-    text = text if len(text) <= limit else f"{text[: limit - 1].rstrip()}…"
+    text = cut(re.sub(r"\s+", " ", text).strip(), limit)
     text = re.sub(r"(https?://|www\.)\S+", "[link removed]", text, flags=re.IGNORECASE)
     text = re.sub(r"@(?=\w)", "@\u200b", text)
     return re.sub(r"(#|\bGH-)(?=\d)", "\\1\u200b", text)

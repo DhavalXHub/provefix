@@ -41,6 +41,18 @@ def test_nothing_stays_for_the_next_run(box: Sandbox) -> None:
     assert run(box, "ls /work/left /tmp/left").exit_code != 0
 
 
+def test_a_test_can_talk_to_its_own_server_on_localhost(box: Sandbox) -> None:
+    script = """python3 -c "
+import socket
+server = socket.create_server(('localhost', 0))
+client = socket.create_connection(('localhost', server.getsockname()[1]), 3)
+client.sendall(b'hello')
+print(server.accept()[0].recv(5).decode())
+\""""
+    result = run(box, script)
+    assert (result.exit_code, result.output.strip()) == (0, "hello")
+
+
 @pytest.mark.parametrize(
     "command",
     [

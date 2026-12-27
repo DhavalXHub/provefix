@@ -47,6 +47,11 @@ def test_r2_only_the_maintainers_test_files_show_the_fix() -> None:
     assert in_files(found, ["tests/test_a.py", "test/b.test.ts"]) == {found[0], found[1], found[4]}
 
 
+def test_the_report_of_node_names_no_file_so_its_tests_are_kept() -> None:
+    assert in_files(["test::adds", "src/a.test.ts::x"], ["test/sum.test.mjs"]) == {"test::adds"}
+    assert in_files(["test::adds"], ["tests/test_a.py"]) == set()
+
+
 @pytest.mark.parametrize(
     "line",
     [

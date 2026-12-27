@@ -17,6 +17,8 @@ fi
 rm -rf --one-file-system "$ROOT/env" "$ROOT/base" "$ROOT/runs"
 install -d -m 700 -o pfsandbox -g pfsandbox "$ROOT/env" "$ROOT/base" "$ROOT/runs"
 chmod 755 "$ROOT"
+# Many tests start a small server on "localhost". Without this file, the sandbox does not know that name.
+echo "127.0.0.1 localhost" >"$ROOT/hosts"
 
 # This user reaches one local port, where Provefix's proxy lets package registries through. Nothing else.
 for tool in iptables ip6tables; do

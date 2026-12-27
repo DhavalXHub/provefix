@@ -179,6 +179,8 @@ The sixth and last fresh reviewer. Nothing critical or high was found. The numbe
 | low | Two right fixes were refused because the model forgot the space in front of unchanged lines | The space no longer matters |
 | medium | The model server can need more than 30 seconds to stop when it still works on an answer. Then the whole run crashed | It is ended the hard way after that time |
 | low | GitHub was busy for a moment, and one bug of the benchmark was lost | The download is tried again, for up to eight minutes |
+| medium | The sandbox did not know the name `localhost`. A project whose tests start a small server there could not be tested | It knows this one name now. There is still no network. A test talks to its own server |
+| medium | The benchmark could not use a bug whose tests run with Node's own runner, because that report names no files | All tests of such a report count. This was found before any JavaScript bug was scored |
 
 ## Four people, 27 December 2026
 

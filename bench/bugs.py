@@ -17,6 +17,7 @@ from pydantic import BaseModel
 HERE = Path(__file__).parent
 CLIENT = httpx.Client(timeout=60, follow_redirects=True, headers={"User-Agent": "provefix-benchmark"})
 PAUSES = (10, 30, 60, 120, 240)
+SCRIPTS = (".js", ".mjs", ".cjs", ".ts", ".mts", ".cts")
 
 
 class Bug(BaseModel):
@@ -85,9 +86,14 @@ def fetch_files(bug: Bug, paths: list[str]) -> dict[str, str]:
 
 
 def in_files(test_ids: Iterable[str], paths: Iterable[str]) -> set[str]:
-    """Keep the tests that stand in one of the files. A report names a file by its path, or as a Python module."""
+    """Keep the tests that stand in one of the files. A report names a file by its path, or as a Python module.
+
+    Node's own runner names no file at all. Its tests are kept, because nobody can tell where they stand.
+    """
     places = {name for path in paths for name in (path, path.rsplit(".", 1)[0].replace("/", "."))}
     classes = tuple(f"{place}." for place in places)
+    if any(path.endswith(SCRIPTS) for path in places):
+        places.add("test")
     return {test for test in test_ids if (place := test.partition("::")[0]) in places or place.startswith(classes)}
 
 

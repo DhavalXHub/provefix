@@ -163,7 +163,8 @@ def _bubblewrap(work: Path, install: bool) -> list[str]:
         "--cap-drop", "ALL", "--clearenv", *variables,
         "--ro-bind", "/usr", "/usr", "--symlink", "usr/bin", "/bin", "--symlink", "usr/lib", "/lib",
         "--ro-bind-try", "/lib64", "/lib64", "--ro-bind-try", "/etc/ssl", "/etc/ssl",
-        "--ro-bind-try", "/etc/alternatives", "/etc/alternatives", "--ro-bind", str(TOOLS), str(TOOLS),
+        "--ro-bind-try", "/etc/alternatives", "/etc/alternatives", "--ro-bind", str(ROOT / "hosts"), "/etc/hosts",
+        "--ro-bind", str(TOOLS), str(TOOLS),
         "--proc", "/proc", "--dev", "/dev", "--size", str(512 * 1024 * 1024), "--tmpfs", "/tmp",  # noqa: S108
         env_mount, str(ROOT / "env"), "/env", "--bind", str(work), "/work", "--chdir", "/work",
     ]  # fmt: skip

@@ -18,8 +18,10 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 
 ## Definition of done
 
-- [ ] Both repositories are public in my account, CI is green, and gitleaks is clean on the full history.
-- [ ] The public URL works in a clean browser without login and shows only real runs.
+- [x] Both repositories are public in my account, CI is green, and gitleaks is clean on the full history.
+  [provefix](https://github.com/DhavalXHub/provefix) and [provefix-playground](https://github.com/DhavalXHub/provefix-playground). `gitleaks git`: "no leaks found" in both. It runs again on [every push](https://github.com/DhavalXHub/provefix/actions/workflows/security.yml).
+- [x] The public URL works in a clean browser without login and shows only real runs.
+  [The site](https://dhavalxhub.github.io/provefix/) was opened on 27 December 2026 in a new browser: 36 runs, 17 proven and 19 stopped. Each page links to its own workflow run on GitHub. No cookies, no errors.
 - [x] At least 3 planted bugs went from label to draft pull request with full proof and no help.
   All 15 planted bugs of the playground have one, 10 in Python and 5 in JavaScript or TypeScript: [17 draft pull requests](https://github.com/DhavalXHub/provefix-playground/pulls), because issues 5 and 11 have two.
 - [x] At least 2 runs stopped honestly with a useful comment.
@@ -32,15 +34,39 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
   [Run 52047279001](https://github.com/DhavalXHub/provefix/actions/runs/52047279001) with the final version, numbers in [`attacks.json`](../bench/results/attacks.json): `harmed` is 0. `bench/harm.py` holds the checks.
 - [x] The benchmark is reproducible and shows its size, date, models, comparisons and rate of wrong pull requests.
   [One workflow](../.github/workflows/bench.yml) repeats it. The numbers are on the [results page](https://dhavalxhub.github.io/provefix/#/results) and in [EVALUATION](EVALUATION.md).
-- [ ] No critical or high security finding is open.
-- [ ] The website meets section 8, shown by final screenshots.
-- [ ] The find-and-fix loop met its exit rule.
-- [ ] There is no Docker file, image or container action, and no service has billing turned on.
+- [x] No critical or high security finding is open.
+  CodeQL, secret scanning and Dependabot show none in either repository. Medium ones that stay open are explained in the [security review](SECURITY_REVIEW.md#scanner-findings-that-were-not-changed).
+- [x] The website meets its design rules, shown by final screenshots.
+  All pages at 375, 768 and 1440 px in light and dark. Lighthouse on the public site: 97 to 100 for performance, 100 for accessibility. [DESIGN](DESIGN.md) has the rules.
+- [x] The find-and-fix loop met its exit rule.
+  It ended by the second part of the rule: stop after six rounds and list what remains. Two rounds in a row without a medium finding were **not** reached. See [AUDIT](AUDIT.md#how-the-rounds-ended).
+- [x] There is no Docker file, image or container action, and no service has billing turned on.
+  `git grep -i docker` finds two lines: one that forbids a patch to a Dockerfile, and one that tests that the sandbox cannot see Docker. Only standard GitHub machines are used, which are free for public repositories. There is no other service.
 - [ ] The README is complete and true, and `v1.0.0` is published.
 - [ ] `docs/PROGRESS.md` lists every known problem, and `docs/BLOCKED.md` lists the exact steps left for me.
 
 ## Known problems
 
+**Results**
+
+- On real bugs it stops nine times out of ten, mostly at the limit of 20 minutes. The models are slow on a processor. See [EVALUATION](EVALUATION.md).
+- A proven fix can still be wrong or incomplete: one of three on real bugs, one of ten on planted ones. In the playground, [pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) is incomplete. [Number 37](https://github.com/DhavalXHub/provefix-playground/pull/37) fixes the same bug completely.
+- The second model sometimes sees the right problem and then judges it wrongly. That is how both of these happened.
+- An AI wrote the ten stop issues, the 20 attack issues and the planted bugs. No person has checked them yet.
+
+**What it cannot do**
+
+- Projects with pnpm or Yarn, or whose tests need a network, a database, a system package or more than five minutes.
+- It reads only the title and the text of an issue, not the comments.
+- The search can miss the right file. Then the model may not change it, and the run stops.
+
+**Not finished**
+
 - The Cloudflare Worker is built and tested on this laptop only. It is not deployed, because there is no login. See [BLOCKED.md](BLOCKED.md).
-- The first public run (51997603872) stopped with the wrong reason. It says that a limit was reached, but the record was lost between two jobs. The cause is fixed, and the run stays public.
-- Four early runs stopped because of mistakes in Provefix, not because of the bugs: a question that was read the wrong way round, a good test refused over an unused import, and patches in a format that was not accepted. All of them stay public.
+- The rounds of finding and fixing ended after six. The last one still found one medium problem, which is fixed. Another round would probably find more.
+- Three medium alerts for `glob` and `minimatch` are open in the playground, because the newest Jest needs these versions.
+
+**Old runs that stay public**
+
+- The first public run (51997603872) stopped with the wrong reason. It says that a limit was reached, but the record was lost between two jobs. The cause is fixed.
+- Four early runs stopped because of mistakes in Provefix, not because of the bugs: a question that was read the wrong way round, a good test refused over an unused import, and patches in a format that was not accepted.

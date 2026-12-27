@@ -67,8 +67,8 @@ def _replace(lines: list[str], hunk: Hunk) -> list[str]:
 
     Models often write one empty line where the file has two.
     """
-    old = [text for sign, text in hunk if sign != "+"]
-    if not any(text.strip() for text in old):
+    old = [(sign, text) for sign, text in hunk if sign != "+"]
+    if not any(text.strip() for _, text in old):
         new = [text for sign, text in hunk if sign == "+" and text.strip()]
         if new and all(IMPORT.match(line) for line in new):
             at = _first_import(lines)
@@ -78,9 +78,9 @@ def _replace(lines: list[str], hunk: Hunk) -> list[str]:
         )
     every = range(len(lines))
     filled = [number for number in every if lines[number].strip()]
-    places = _places(lines, every, old) or _places(lines, filled, [text for text in old if text.strip()])
+    places = _places(lines, every, old) or _places(lines, filled, [part for part in old if part[1].strip()])
     if len(places) != 1:
-        shown = "\n".join([text for text in old if text.strip()][:6])
+        shown = "\n".join([text for _, text in old if text.strip()][:6])
         found = (
             "do not appear in the file"
             if not places
@@ -103,24 +103,30 @@ def _replace(lines: list[str], hunk: Hunk) -> list[str]:
     return done + lines[at:]
 
 
-def _places(lines: list[str], numbers: Sequence[int], old: list[str]) -> list[tuple[int, str]]:
+def _places(lines: list[str], numbers: Sequence[int], old: Hunk) -> list[tuple[int, str]]:
     """Return where the old lines stand, and the indentation that they miss there. Only these lines are looked at."""
     spans = (numbers[start : start + len(old)] for start in range(len(numbers) - len(old) + 1))
     found = ((span[0], _shift([lines[number] for number in span], old)) for span in spans)
     return [(start, shift) for start, shift in found if shift is not None]
 
 
-def _shift(lines: list[str], old: list[str]) -> str | None:
-    """Return the indentation that is missing in front of every old line, or None when the lines are different."""
-    missing: set[str] = set()
-    for line, wanted in zip(lines, old, strict=True):
+def _shift(lines: list[str], old: Hunk) -> str | None:
+    """Return the indentation that is missing in front of every line of a patch, or None when the lines are different.
+
+    Unchanged lines come from the file, so with a ``-`` line next to them their own indentation does not matter. Models
+    often forget the space that marks them, and then one space is missing.
+    """
+    missing: dict[str, set[str]] = {"-": set(), " ": set()}
+    for line, (sign, wanted) in zip(lines, old, strict=True):
         if line.strip() != wanted.strip():
             return None
         if line.strip():
-            if not line.rstrip().endswith(wanted.rstrip()):
-                return None
-            missing.add(line.rstrip().removesuffix(wanted.rstrip()))
-    return missing.pop() if len(missing) == 1 else None
+            exact = line.rstrip().endswith(wanted.rstrip())
+            missing[sign].add(line.rstrip().removesuffix(wanted.rstrip()) if exact else "different")
+    known = missing["-"] or missing[" "]
+    if known in ({" "}, {"", " "}) and not missing["-"]:
+        return ""
+    return known.pop() if len(known) == 1 and known != {"different"} else None
 
 
 def _first_import(lines: list[str]) -> int:

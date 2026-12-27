@@ -17,8 +17,8 @@ from provefix.types import CommandResult
 
 ROOT = Path("/srv/provefix")
 TOOLS = Path("/opt/provefix")
-OUTPUT_LIMIT = 2_000_000
-REPORT_LIMIT = 8_000_000
+OUTPUT_LIMIT = 20_000_000
+"""Stops endless output. Large test suites with many failures print several million characters."""
 KEEP_OUTPUT = 12_000
 
 
@@ -98,7 +98,7 @@ class Sandbox:
         """Run a script in the sandbox. Without ``whole``, only the start and the end of long output are kept."""
         argv = [*_with_limits(limits), *_bubblewrap(work, install), "/bin/sh", "-c", script, "sh", *args]
         started = time.monotonic()
-        code, output, stopped_by = _capture(argv, stdin, limits.seconds + 15, REPORT_LIMIT if whole else OUTPUT_LIMIT)
+        code, output, stopped_by = _capture(argv, stdin, limits.seconds + 15, OUTPUT_LIMIT)
         if not stopped_by and code != 0 and time.monotonic() - started >= limits.seconds:
             stopped_by = "time"
         return CommandResult(

@@ -38,8 +38,17 @@ NEW = WEIGHT.replace("    number, unit = text.split()\n", "    number, unit = cu
         "--- a/weight.py\n+++ b/weight.py\n@@ -6,3 +6,3 @@\n-    number, unit = text.split()\n+    number, unit = cut(text)\n",
         "def parse(text):\n-    number, unit = text.split()\n+    number, unit = cut(text)",
         "-number, unit = text.split()\n+number, unit = cut(text)",
+        "-    number, unit = text.split()\n+    number, unit = cut(text)\n    if unit not in GRAMS:\n        raise ValueError(unit)",
     ],
-    ids=["lines only", "with context", "codex style", "git style", "context without a space", "without indentation"],
+    ids=[
+        "lines only",
+        "with context",
+        "codex style",
+        "git style",
+        "context without a space",
+        "without indentation",
+        "unchanged lines without their mark",
+    ],
 )
 def test_one_change_in_every_style_that_models_write(patch: str) -> None:
     assert change(patch) == NEW
@@ -48,6 +57,15 @@ def test_one_change_in_every_style_that_models_write(patch: str) -> None:
 def test_missing_indentation_is_added_to_every_new_line() -> None:
     new = change("-if text:\n-    return text\n+if text:\n+    if text.strip():\n+        return text.strip()")
     assert "    if text:\n        if text.strip():\n            return text.strip()\n    return" in new
+
+
+def test_only_new_lines_between_unchanged_lines_without_their_mark() -> None:
+    new = change(
+        "def parse(text):\n    number, unit = text.split()\n+    unit = unit.lower()\n    if unit not in GRAMS:"
+    )
+    assert "text.split()\n    unit = unit.lower()\n    if unit" in new
+    both = change("    number, unit = text.split()\n+    unit = unit.lower()\n    if unit not in GRAMS:")
+    assert both == new
 
 
 def test_two_places_and_a_new_import() -> None:

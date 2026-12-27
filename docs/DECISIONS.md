@@ -34,6 +34,7 @@ Newest last. Each line says what was decided and why.
 - **Empty lines do not count when a patch is placed.** Models often write one empty line where the file has two. Three right fixes were refused for that in one run.
 - **The linter sorts the imports of a fix**, in a file that it had no complaints about before. The repository's own rule stays, and an attempt is not lost over the order of two lines.
 - **The second opinion about a promise gets one sentence.** Both models must agree before a run stops with "this is not a bug". The writer had to find the sentence again by itself, filled the field with anything, and then chose at random. Now it gets the sentence that the checker found, and says what follows from it.
+- **A forgotten space.** In a patch, a line without a change starts with a space. Qwen forgot it often, and two right fixes were refused for that. Now it no longer matters.
 - **Room for the reason.** The second model gives a reason before its answer. In the trials, 24 of 37 reasons were cut at 300 characters, and at least once the answer after a cut reason was the opposite of it. Now the limit is twice as long, and the question asks for one or two short sentences.
 - **Endless answers.** When a later attempt thinks without an end, it is asked again with less thinking. When a first attempt gives no usable answer, it is asked again with more.
 
@@ -51,4 +52,16 @@ One question with about 2,400 tokens of code, answered with one edit. Measured o
 | Qwen3.5-9B, 4-bit | Arm | 24.6 | 7.1 | 128 |
 | Qwen2.5-Coder-7B, 4-bit | Arm | 19.1 | 6.4 | 159 |
 
-Starting pair: gpt-oss-20b writes and Qwen3.5-9B checks, on Arm. A trial on the tuning bugs decides the final pair.
+### Which model writes, and which one checks
+
+Both ways round were tried on the tuning set: 10 planted bugs and 5 real ones, on 27 December 2026 (UTC). The runs are [52022517628](https://github.com/DhavalXHub/provefix/actions/runs/52022517628) and [52035629833](https://github.com/DhavalXHub/provefix/actions/runs/52035629833).
+
+| | gpt-oss-20b writes, Qwen3.5-9B checks | Qwen3.5-9B writes, gpt-oss-20b checks |
+|---|---|---|
+| Planted bugs fixed | 10 of 10 | 6 of 10 |
+| Real bugs fixed | 1 of 5 | 0 of 5 |
+| Wrong pull requests | 0 of 11 | 0 of 6 |
+| Answers that could not be used | 3 of 121 | 1 of 98 |
+| Median tokens of a run, read and written | 6,731 and 2,345 | 5,549 and 1,475 |
+
+**Choice: gpt-oss-20b writes, and Qwen3.5-9B checks.** The second trial ran on a slightly newer version, so this is not a perfect comparison, but the difference is large. One real bug of the second trial ended with "could not reproduce" and could not be scored, because the tests of its repository print more than the 2 MB that were allowed. The limit is 20 MB now.

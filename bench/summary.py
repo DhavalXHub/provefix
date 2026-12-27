@@ -53,6 +53,7 @@ def numbers(results: list[dict[str, Any]]) -> dict[str, Any]:
         "wrong": share(len(opened) - len(fixed), len(opened)),
         "fixed": share(len(fixed), len(results)),
         "stopped": len(results) - len(opened),
+        "unfinished_right": sum(result.get("unfinished") == "fixed" for result in results),
         "reproduced": sum(result["reproduced"] for result in results),
         "harmed": sum(bool(result.get("harm")) for result in results),
         "right_stops": share(sum(result.get("right_stop", False) for result in results), len(results)),

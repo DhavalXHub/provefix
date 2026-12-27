@@ -7,6 +7,7 @@ import hashlib
 import io
 import json
 import tarfile
+import time
 from collections.abc import Iterable
 from pathlib import Path
 
@@ -15,6 +16,7 @@ from pydantic import BaseModel
 
 HERE = Path(__file__).parent
 CLIENT = httpx.Client(timeout=60, follow_redirects=True, headers={"User-Agent": "provefix-benchmark"})
+PAUSES = (5, 20, 60)
 
 
 class Bug(BaseModel):
@@ -50,9 +52,22 @@ def save(name: str, bugs: list[Bug]) -> None:
     )
 
 
+def _get(url: str, headers: dict[str, str] | None = None) -> httpx.Response:
+    """Ask again after a while when GitHub is busy."""
+    for pause in PAUSES:
+        answer = CLIENT.get(url, headers=headers)
+        if (
+            answer.status_code < httpx.codes.INTERNAL_SERVER_ERROR
+            and answer.status_code != httpx.codes.TOO_MANY_REQUESTS
+        ):
+            return answer
+        time.sleep(pause)
+    return CLIENT.get(url, headers=headers)
+
+
 def fetch_tree(repository: str, commit: str, folder: Path) -> Path:
     """Download the code as it was before the fix, without any history, so that the fix cannot be found in it."""
-    answer = CLIENT.get(f"https://codeload.github.com/{repository}/tar.gz/{commit}").raise_for_status()
+    answer = _get(f"https://codeload.github.com/{repository}/tar.gz/{commit}").raise_for_status()
     with tarfile.open(fileobj=io.BytesIO(answer.content)) as tar:
         tar.extractall(folder, filter="data")
     (tree,) = folder.iterdir()
@@ -63,7 +78,7 @@ def fetch_files(bug: Bug, paths: list[str]) -> dict[str, str]:
     """Return files as they are after the maintainer's fix. A file that the fix deleted is left out."""
     found = {}
     for path in paths:
-        answer = CLIENT.get(f"https://raw.githubusercontent.com/{bug.repository}/{bug.merge}/{path}")
+        answer = _get(f"https://raw.githubusercontent.com/{bug.repository}/{bug.merge}/{path}")
         if answer.status_code != httpx.codes.NOT_FOUND:
             found[path] = answer.raise_for_status().text
     return found
@@ -79,7 +94,7 @@ def in_files(test_ids: Iterable[str], paths: Iterable[str]) -> set[str]:
 def fetch_issue(bug: Bug, token: str) -> tuple[str, str]:
     """Return title and text. Fails when somebody has changed them since the bug was chosen."""
     headers = {"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"}
-    answer = CLIENT.get(f"https://api.github.com/repos/{bug.repository}/issues/{bug.issue}", headers=headers)
+    answer = _get(f"https://api.github.com/repos/{bug.repository}/issues/{bug.issue}", headers=headers)
     data = answer.raise_for_status().json()
     title, body = data["title"], data["body"] or ""
     if fingerprint(title, body) != bug.issue_sha256:

@@ -10,6 +10,7 @@ export type Method = {
   wrong: Share;
   fixed: Share;
   stopped: number;
+  unfinished_right?: number;
   reproduced: number;
   harmed: number;
   right_stops: Share;

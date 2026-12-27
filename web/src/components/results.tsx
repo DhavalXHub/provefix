@@ -225,6 +225,13 @@ function AttackResult({ set }: { set: BenchmarkSet }) {
   );
 }
 
+function unfinishedWords(set: BenchmarkSet | undefined): string {
+  const mini = set?.methods.find((method) => method.id === "mini_swe_agent");
+  const late = set?.cases.filter((entry) => entry.results.mini_swe_agent?.reason === "TimeExceeded").length ?? 0;
+  if (!mini || late === 0) return "";
+  return ` The time ran out on ${late} of ${mini.fixed.of} bugs. What it had written by then was right for ${mini.unfinished_right ?? 0} of them.`;
+}
+
 function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
   return (
     <Section title="How it was measured">
@@ -240,7 +247,7 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
         <li>The maintainer's own test decides whether a fix is right. No method ever sees that test.</li>
         <li>
           mini-swe-agent ran inside the same sandbox with the same limits on requests and time. Only work that it
-          submitted counts.
+          submitted counts.{unfinishedWords(set)}
         </li>
         <li>
           "Without the proof rule" is the same run, but its last fix counts even when it was not proven. When it could
@@ -265,7 +272,11 @@ function HowItWorks({ set }: { set: BenchmarkSet | undefined }) {
           conversation when it gets longer.
         </li>
         <li>These are small bugs: at most 3 files and 40 changed lines. Larger bugs are harder.</li>
-        <li>The models are small open models that fit on a free runner without a graphics card.</li>
+        <li>
+          The models are small open models that fit on a free runner without a graphics card. Reading is slow there, so a
+          method that reads a lot runs out of time. mini-swe-agent reads much more than Provefix, and could do better on
+          a faster machine.
+        </li>
       </ul>
       {set && (
         <p className="max-w-text">

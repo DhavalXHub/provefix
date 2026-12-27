@@ -52,7 +52,7 @@ class SandboxEnvironment(LocalEnvironment):  # type: ignore[misc]
 def solve(
     box: Sandbox, tree: Path, issue: Issue, model: str, trajectory: Path
 ) -> tuple[dict[str, str], dict[str, Any]]:
-    """Return the changed files, and what the run used. Work that the agent never submitted is not a result."""
+    """Return the changed files, also when the agent never submitted them, and what the run used."""
     config = yaml.safe_load(files("minisweagent").joinpath("config/mini.yaml").read_text(encoding="utf-8"))
     limits = Budget()
     environment = SandboxEnvironment(box)
@@ -89,7 +89,7 @@ def solve(
     environment.run(f"{GIT} add -A && {difference} > .git/result.patch")
     patch, _ = environment.run(f"head -c {LARGEST_PATCH} .git/result.patch", whole=True)
     if len(patch.encode()) >= LARGEST_PATCH:
-        problem = "PatchTooLarge"
+        problem, patch = "PatchTooLarge", ""
     extras = [message.get("extra", {}) for message in agent.messages]
     # When a conversation gets too long, one more request shortens it. Its whole message stands in the next one.
     shortened = [(extra.get("compaction") or {}).get("response") or {} for extra in extras]
@@ -101,7 +101,7 @@ def solve(
         output_tokens=sum(item.get("completion_tokens", 0) for item in usage),
     )
     result = {"reason": problem, "usage": used, "seconds": round(time.monotonic() - started, 1)}
-    return changed_files(tree, patch) if problem == "Submitted" else {}, result
+    return changed_files(tree, patch), result
 
 
 def changed_files(tree: Path, patch: str) -> dict[str, str]:

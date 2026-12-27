@@ -3,6 +3,7 @@
 import sys
 from pathlib import Path
 
+import httpx
 import pytest
 from helpers import GOOD_TEST, SHOP, OwnCodeRunner, an_issue
 from test_audit_two import problems_of
@@ -16,6 +17,7 @@ from provefix.rules import known_cases
 from provefix.types import CommandResult, Outcome, TestCase
 
 sys.path.append(str(Path(__file__).parents[2] / "bench"))
+import bugs
 import run as bench
 
 SPLIT = (
@@ -137,3 +139,12 @@ def test_r9_a_crash_still_counts_what_it_used(tmp_path: Path, monkeypatch: pytes
     brain = Brain(lambda _role: None, Budget())  # type: ignore[arg-type, return-value]
     record, second = bench.proven_run(case, detect(tree, source_files(tree)), brain, {})
     assert record.stop_reason == "run_failed" and record.usage.requests == 4 and second is None
+
+
+def test_a_busy_server_is_asked_again(monkeypatch: pytest.MonkeyPatch) -> None:
+    answers = [503, 429, 200]
+    monkeypatch.setattr(bugs, "PAUSES", (0, 0, 0))
+    server = httpx.MockTransport(lambda _request: httpx.Response(answers.pop(0), text="def test(): ..."))
+    monkeypatch.setattr(bugs, "CLIENT", httpx.Client(transport=server))
+    bug = bugs.load("bugs.json")[0]
+    assert bugs.fetch_files(bug, ["tests/a.py"]) == {"tests/a.py": "def test(): ..."} and not answers

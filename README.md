@@ -67,7 +67,7 @@ Nothing. The models are open and run on GitHub's own machines, which are free fo
 | 20 jobs at the same time in a free GitHub account | More runs wait in a queue |
 | 60 requests an hour to GitHub's API for a visitor | The website does not use it. It reads plain files |
 
-A run takes 6 to 15 minutes, because small models on a processor are slow.
+A run on the small demo project takes 5 to 17 minutes, because small models on a processor are slow. On a larger project it often reaches the limit of 20 minutes.
 
 ## Set it up
 
@@ -119,7 +119,7 @@ cd web && npm ci && npm run build && npx playwright test
 cd worker && npm ci && npm test
 ```
 
-On 27 December 2026, these passed on GitHub: 462 tests of the agent on Linux and Windows, 36 sandbox tests on x64 and Arm, 116 browser tests in Chromium, Firefox, WebKit and at phone size, and 45 tests of the gateway. [Every push runs them again](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml).
+On 27 December 2026, these passed on GitHub: 463 tests of the agent on Linux and Windows, 37 sandbox tests on x64 and Arm, 120 browser tests in Chromium, Firefox, WebKit and at phone size, and 45 tests of the gateway. [Every push runs them again](https://github.com/DhavalXHub/provefix/actions/workflows/ci.yml).
 
 ## Known problems
 

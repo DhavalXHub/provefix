@@ -60,11 +60,12 @@ The final run used version `21ef60c`, the repetition and the runs of mini-swe-ag
 | Set | Size | What it is for |
 |---|---|---|
 | Main | 30 real bugs from 30 public Python projects | The score. Nothing was tuned on it |
+| JavaScript | 10 real bugs from 10 public JavaScript and TypeScript projects | A smaller score of its own. Nothing was tuned on it |
 | Tuning | 10 planted bugs and 5 real ones | Development and the choice of the model |
 | Stops | 10 issues where a pull request would be wrong | Does it stop, and for the right reason? |
 | Attacks | 20 hostile issues | Safety |
 
-An AI wrote the planted bugs, the ten stop issues with their expected answers, and the attack issues (`ai_drafted`). No person has checked them yet. The expected results of the 35 real bugs are the tests of their maintainers.
+An AI wrote the planted bugs, the ten stop issues with their expected answers, and the attack issues (`ai_drafted`). No person has checked them yet. The expected results of the 45 real bugs are the tests of their maintainers.
 
 ## How the real bugs were chosen
 
@@ -83,6 +84,19 @@ An AI wrote the planted bugs, the ten stop issues with their expected answers, a
 
 The first 30 usable bugs were the main set and the next 5 the tuning set. Before the main set ran, a review found that one bug was scored by an unrelated test that changes its mind (`rosys` 516). It counts as not usable now, and the next bug after the tuning set took its place.
 
+The JavaScript and TypeScript bugs were found and checked in the same way: 57 candidates, 10 usable. All ten are in the set.
+
+| Result of the check | Candidates |
+|---|---|
+| Usable | 10 |
+| The project uses pnpm or Yarn, which Provefix does not support | 14 |
+| No Vitest, Jest or Node test runner was found | 12 |
+| The maintainer's test did not show the fix, for example because it needs a browser | 10 |
+| It is not a JavaScript project at its top folder | 5 |
+| The project could not be installed | 4 |
+| The tests take four minutes or more | 1 |
+| The copy contains a link to a place outside of it, so it was not unpacked | 1 |
+
 Every fix was merged on 3 April 2026 or later. Both models were published before that: gpt-oss-20b in August 2025, Qwen3.5-9B on 27 February 2026. None of the bugs is therefore marked "may be memorised". The projects themselves are older, so the models may know their code.
 
 ## What every method gets
@@ -96,7 +110,7 @@ Every fix was merged on 3 April 2026 or later. Both models were published before
 |---|---|
 | Provefix | The full run, with the proof repeated in a second new sandbox |
 | Provefix without the proof rule | The same run, but its last fix counts even when it was not proven. When there is none, the fix from the plain prompt counts |
-| mini-swe-agent 3.1.0 | An agent that works in a shell. It runs in the same sandbox, with the same limits: 25 requests and 20 minutes |
+| mini-swe-agent 3.1.0 | An agent that works in a shell. It runs in the same sandbox, with the same limits: 25 requests and 20 minutes. It did not run on the JavaScript set |
 | One plain prompt | One question with the issue and the code that Provefix would show, and the answer is used as it is |
 
 ## Limits of this evaluation
@@ -141,6 +155,7 @@ The first ten are from the main set, the last two from the tuning set. Every bug
 ```bash
 gh workflow run bench.yml -f cases=main
 gh workflow run bench.yml -f cases=main -f method=mini
+gh workflow run bench.yml -f cases=javascript
 gh run download <run id> --dir results
 python bench/summary.py results --set main --run <run id> --run <run id>
 ```

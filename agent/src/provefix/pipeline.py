@@ -11,7 +11,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from provefix import patch, questions, rules
-from provefix.code import parses, source_files
+from provefix.code import documentation, parses, source_files
 from provefix.edits import BadEdit, apply, diff
 from provefix.locate import changed_code, context, rank
 from provefix.models import Brain, ModelFailed
@@ -238,7 +238,7 @@ class Run:
                     questions.Judgement,
                 )
                 if judged.agrees:
-                    self._stop_if_documented(case.code)
+                    self._stop_if_documented(case)
                     return Reproduction(path, test, runs)
                 problem = f"a second model says that it does not check what the issue describes: {judged.reason}"
             refused.append(Attempt(test, problem))
@@ -263,17 +263,18 @@ class Run:
     def _issue_text(self) -> str:
         return visible(f"{self.issue.title}\n{self.issue.body}")
 
-    def _stop_if_documented(self, code: str) -> None:
+    def _stop_if_documented(self, case: Case) -> None:
         """Stop when both models say that the reported result is right, and the first one can point to the sentence."""
         purpose, question = (
             "compare with the documentation",
-            questions.compare_with_documentation(self.issue, code, *self.results),
+            questions.compare_with_documentation(self.issue, case.code, *self.results),
         )
+        promises = "\n".join(documentation(path, case.files[path]) for path in case.paths)
         found = self.brain.ask(purpose, "checker", question, questions.Documentation)
-        if found.describes == "reported_result" and not _quoted(found.sentence, code):
-            again = f"{question}\n\n{questions.not_in_the_code(found.sentence)}"
+        if found.describes == "reported_result" and not _quoted(found.sentence, promises):
+            again = f"{question}\n\n{questions.not_a_promise(found.sentence)}"
             found = self.brain.ask(purpose, "checker", again, questions.Documentation, 2)
-        if found.describes != "reported_result" or not _quoted(found.sentence, code):
+        if found.describes != "reported_result" or not _quoted(found.sentence, promises):
             return
         if self.brain.ask(purpose, "writer", question, questions.Documentation).describes != "reported_result":
             return
@@ -456,13 +457,13 @@ def _example(files: Mapping[str, str], paths: list[str]) -> str:
     return tests[chosen][:2500] if chosen else "(there are no tests yet)"
 
 
-def _quoted(sentence: str, code: str) -> bool:
-    """Return whether the sentence stands in the code, whatever the line breaks and comment signs."""
+def _quoted(sentence: str, promises: str) -> bool:
+    """Return whether the sentence stands in the documentation, whatever the line breaks and comment signs."""
 
     def words(text: str) -> str:
         return " ".join(re.findall(r"\w+", text.lower()))
 
-    return len(words(sentence).split()) >= 4 and words(sentence) in words(code)
+    return len(words(sentence).split()) >= 4 and words(sentence) in words(promises)
 
 
 def _why_refused(proof: Proof) -> str:

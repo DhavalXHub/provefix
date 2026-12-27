@@ -204,9 +204,9 @@ def compare_with_documentation(issue: Issue, code: str, expected: str, reported:
     )
 
 
-def not_in_the_code(sentence: str) -> str:
+def not_a_promise(sentence: str) -> str:
     return (
-        f'You answered with the sentence "{sentence}". It is not in the code. '
+        f'You answered with the sentence "{sentence}". No docstring and no comment says that. '
         "Copy one whole sentence from a docstring or a comment, word for word. If there is none, answer neither."
     )
 

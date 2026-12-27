@@ -94,6 +94,21 @@ def symbols(path: str, text: str) -> list[Symbol]:
     return [_symbol(path, source, node) for node in _walk(parser.parse(source).root_node) if _is_symbol(node)]
 
 
+def documentation(path: str, text: str) -> str:
+    """Return only the comments and docstrings of a file. A line of code does not say what the code should do."""
+    parser = _parser(Path(path).suffix)
+    if parser is None:
+        return ""
+    source = text.encode()
+    said = [
+        source[node.start_byte : node.end_byte].decode("utf-8", "replace")
+        for node in _walk(parser.parse(source).root_node)
+        if node.type == "comment"
+        or (node.type == "string" and node.parent is not None and node.parent.type == "expression_statement")
+    ]
+    return "\n".join(said)
+
+
 def parses(path: str, text: str) -> bool:
     """Return whether a file has no syntax error."""
     parser = _parser(Path(path).suffix)

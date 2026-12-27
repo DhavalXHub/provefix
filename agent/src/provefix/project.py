@@ -84,7 +84,7 @@ def _python(root: Path, files: dict[str, str]) -> Project:
         *(f"-r '{path}'" for path in requirements),
     ]
     test = (
-        "python -m pytest -q -p no:cacheprovider --continue-on-collection-errors"
+        "python -m pytest -q --color=no -p no:cacheprovider --continue-on-collection-errors"
         f" -o junit_family=xunit1 --junitxml={REPORT}"
     )
     test = f"{test} {{files}}; code=$?; [ $code -ne 4 ] || {{ {test} -o addopts= {{files}}; code=$?; }}; exit $code"

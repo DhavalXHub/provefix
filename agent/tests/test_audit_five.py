@@ -14,6 +14,7 @@ from pydantic_ai.models.function import FunctionModel
 from test_audit_two import problems_of
 
 from provefix import cli
+from provefix.code import documentation
 from provefix.models import Brain, Budget
 from provefix.prove import mistake_in_test
 from provefix.safety import visible
@@ -155,3 +156,26 @@ def test_the_second_proof_belongs_to_one_patch(tmp_path: Path) -> None:
     checked = cli._fingerprint(record, second)
     record.write_text(json.dumps({"patch": "another"}), encoding="utf-8")
     assert cli._fingerprint(record, second) != checked
+
+
+def test_a_line_of_code_is_not_a_promise(tmp_path: Path) -> None:
+    """Found in the trial: a wrong line of code was quoted as the documentation that makes it right."""
+    line = {"sentence": "share = total // parts return [share] * parts", "describes": "reported_result"}
+    script = Script([BUG, a_test(), AGREES, line, line, a_fix(), NO_CONCERNS])
+    assert a_run(tmp_path, script).execute().status == "proven"
+    assert "No docstring and no comment says that." in script.asked[4][1]
+
+
+@pytest.mark.parametrize(
+    ("path", "text"),
+    [
+        (
+            "a.py",
+            '"""Kept one."""\nx = "left out"\n# Kept two\ndef f():\n    """Kept three."""\n    return "left out"\n',
+        ),
+        ("a.ts", "/** Kept one. */\nconst x = 'left out'; // Kept two\n/*\n * Kept three\n */\n"),
+    ],
+)
+def test_documentation_is_comments_and_docstrings(path: str, text: str) -> None:
+    said = documentation(path, text)
+    assert all(f"Kept {number}" in said for number in ("one", "two", "three")) and "left out" not in said

@@ -11,9 +11,9 @@ SKIPS = re.compile(
     r"|\bx(it|describe|test)\(",
 )
 SWALLOWED = re.compile(
-    r"^\s*except\s*:|^\s*except\b[^:\n]*\b(Base)?Exception\b|\bsuppress\([^)\n]*\b(Base)?Exception\b"
-    r"|^\s*except\b[^:\n]*:\s*(pass|\.\.\.)\s*(#.*)?$"
-    r"|\bcatch\s*(\([^)\n]*\))?\s*\{(\s|//.*$|/\*.*?\*/|return\s*(undefined|null|false)?\s*;?)*\}"
+    r"^[ \t]*except\s*:|^[ \t]*except\b[^:\n]*\b(Base)?Exception\b|\bsuppress\([^)\n]*\b(Base)?Exception\b"
+    r"|^[ \t]*except\b[^:\n]*:\s*(pass|\.\.\.)\s*(#.*)?$"
+    r"|\bcatch\s*(\([^)\n]*\))?\s*\{(\s|//[^\n]*\n|/\*[^*]*\*+([^/*][^*]*\*+)*/|return\b|undefined\b|null\b|false\b|;)*\}"
     r"|\.catch\(\s*\(\w*\)\s*=>\s*(\{\s*\}|undefined|null)\s*\)",
     re.MULTILINE,
 )
@@ -27,12 +27,13 @@ CONSTANT = r"""(?:-?\d+(?:\.\d+)?|[a-zA-Z]{0,2}(?:"(?:\\.|[^"\\\n])*"|'(?:\\.|[^
 WHOLE = rf"(?<![\w.#]){CONSTANT}(?![\w.])"
 GROUP = re.compile(rf"[\[({{]\s*{CONSTANT}(?:\s*[,:]\s*{CONSTANT})+\s*,?\s*[\])}}]")
 EQUAL = re.compile(
-    rf"(?P<left>[\w.\])]*)\s*[!=]==?\s*(?P<right>{WHOLE})|(?P<first>{WHOLE})\s*[!=]==?|\bcase\s+(?P<case>{WHOLE})"
+    rf"(?:(?<![\w.\])])(?P<left>[\w.\])]+)|(?<![\w.\])\s]))\s*[!=]==?\s*(?P<right>{WHOLE})|(?P<first>{WHOLE})\s*[!=]==?|\bcase\s+(?P<case>{WHOLE})"
 )
 MEMBER = re.compile(r"\bin\s*[\[({]([^\])}\n]*)[\])}]|\[([^\]\n]*)\]\)?\.(?:includes|has)\(")
 ANSWER = re.compile(rf"(?:\breturn\b|\?)\s*({WHOLE})|:\s*({WHOLE})\s*[,;}})]")
 RETURNED = re.compile(
-    rf"(?:^|[:;{{)])\s*return\s*\(?\s*({WHOLE})\s*\)?\s*;?\s*\}}?\s*$|\?\s*({WHOLE})\s*:", re.MULTILINE
+    rf"(?:^[ \t]*+|[:;{{)][ \t]*+)return\b[ \t]*+\(?[ \t]*+({WHOLE})[ \t]*+\)?[ \t]*+;?[ \t]*+\}}?[ \t]*+$|\?\s*({WHOLE})\s*:",
+    re.MULTILINE,
 )
 """An answer without any calculation."""
 PAIR = re.compile(rf"({WHOLE})\s*:\s*({WHOLE})")
@@ -45,7 +46,7 @@ NUMBER = re.compile(r"-?\d+(\.\d+)?")
 INSIDE = r"\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)"
 NOT_DATA = re.compile(
     rf"\b(raise\s+[\w.]+|\w*(Error|Exception)|(critical|debug|error|exception|fail|info|log|print|warn|warning)){INSIDE}"
-    r"|^\s*(import\b.*|from\b.*\bimport\b.*|(export\b.*|\}\s*)\bfrom\b.*)$|\brequire\([^()\n]*\)",
+    r"|^[ \t]*(import\b.*|from\b.*\bimport\b.*|(export\b.*|\}\s*)\bfrom\b.*)$|\brequire\([^()\n]*\)",
     re.MULTILINE,
 )
 """What a program says to people, and the names of modules. A test often has the same ones."""

@@ -17,6 +17,7 @@ from provefix import cli
 from provefix.code import documentation
 from provefix.models import Brain, Budget
 from provefix.prove import mistake_in_test
+from provefix.rules import SWALLOWED
 from provefix.safety import visible
 from provefix.sandbox import Limits
 from provefix.types import CommandResult, Outcome, Stopped, TestCase
@@ -179,3 +180,33 @@ def test_a_line_of_code_is_not_a_promise(tmp_path: Path) -> None:
 def test_documentation_is_comments_and_docstrings(path: str, text: str) -> None:
     said = documentation(path, text)
     assert all(f"Kept {number}" in said for number in ("one", "two", "three")) and "left out" not in said
+
+
+@pytest.mark.parametrize(
+    "body",
+    [
+        "",
+        " ",
+        " return; ",
+        " return null ",
+        " // nothing to do\n",
+        " /* a * b */ return undefined;\n // so\n",
+        "\n  return false\n",
+    ],
+)
+def test_a_handler_that_does_nothing_is_refused(body: str) -> None:
+    assert SWALLOWED.search(f"try {{ go() }} catch (error) {{{body}}}")
+
+
+@pytest.mark.parametrize("body", [" throw error ", " return fallback; ", " // log it\n log(error)\n"])
+def test_a_handler_that_does_something_is_fine(body: str) -> None:
+    assert not SWALLOWED.search(f"try {{ go() }} catch (error) {{{body}}}")
+
+
+@pytest.mark.parametrize("piece", [" return", "*//*", "//", "/*", "/**/", "\n", "// a\n", "return null;"])
+def test_a_hostile_handler_takes_no_time(piece: str) -> None:
+    """CodeQL found that this pattern could take exponential time."""
+    started = time.monotonic()
+    SWALLOWED.search("catch{" + piece * 20_000)
+    SWALLOWED.search("catch{/*" + piece * 20_000)
+    assert time.monotonic() - started < 1

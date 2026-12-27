@@ -146,3 +146,5 @@ One idea of the reviewer without a proof was used too: the hash that the second 
 The rules were measured again on the 125 real fixes: 7 are refused, the same number as before.
 
 The trial on the tuning bugs showed one more mistake (medium), which no reviewer had seen. A run stopped with "The code does what its documentation says" and quoted a line of code, the wrong one. Now only a comment or a docstring counts as documentation.
+
+CodeQL found another one (high): a pattern in `rules.py` that looks for handlers that do nothing could take exponential time. It was rewritten, and so were two others that were slow. A test feeds it 20,000 hostile pieces. The model writes the text that goes in there, so somebody would have had to make the model write it.

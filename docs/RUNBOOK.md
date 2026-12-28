@@ -103,7 +103,9 @@ gh secret set MODEL_API_KEY -R <owner>/<repository>
 
 The gateway has never been deployed, because no Cloudflare account is connected. What stands in the way is in [BLOCKED.md](BLOCKED.md). It must stay on the free Workers plan. All commands run in `worker/`.
 
-**Deploy.** Sign in, create the database, put the printed id into `wrangler.jsonc`, then deploy:
+A deploy puts the gateway and a second copy of the website online. It does not change how Provefix runs, because `fix.yml` does not call the gateway yet.
+
+**Deploy.** Sign in, create the database, put the printed id into `wrangler.jsonc` in place of the zeros, then deploy. If the second command offers to change `wrangler.jsonc` itself, answer no, because the entry is already there. The last command builds the website, creates the tables and uploads everything:
 
 ```powershell
 npx wrangler login
@@ -116,6 +118,8 @@ npx wrangler d1 create provefix
 ```powershell
 npm run deploy
 ```
+
+Then open `/health` at the printed address. It must answer `{"ok":true,"ai":true}`. On 28 December 2026 all of this was rehearsed without an account: the tables were created in a local database, every address answered as it should, and `wrangler deploy --dry-run` passed.
 
 **Roll back.** `npx wrangler rollback` puts the version before back. Not tried yet.
 

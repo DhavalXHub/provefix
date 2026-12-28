@@ -55,7 +55,7 @@ It is a static page that reads the run records from GitHub. It has no server and
 
 ## The gateway
 
-A small Cloudflare Worker that lets a run use a hosted model without a stored key: GitHub signs a note that says "this is that workflow", and the gateway checks the signature and hands out a token for one run. It is built and tested, but not deployed. Open `worker/src/index.ts` and `worker/src/identity.ts`.
+A small Cloudflare Worker that is meant to let a run use a hosted model without a stored key: GitHub signs a note that says "this is that workflow", and the gateway checks the signature and hands out a token for one run. It is built and tested, but not deployed, and the workflow does not call it yet. Open `worker/src/index.ts` and `worker/src/identity.ts`.
 
 ## The benchmark
 

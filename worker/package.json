@@ -7,7 +7,7 @@
     "check": "wrangler types --include-runtime && tsc --noEmit",
     "test": "vitest run",
     "dev": "wrangler dev",
-    "deploy": "wrangler d1 migrations apply provefix --remote && wrangler deploy"
+    "deploy": "npm --prefix ../web run build && wrangler d1 migrations apply provefix --remote && wrangler deploy"
   },
   "dependencies": {
     "hono": "^5.0.6"

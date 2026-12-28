@@ -64,7 +64,7 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 
 **Not finished**
 
-- The Cloudflare Worker is built and tested on this laptop only. It is not deployed, because there is no login. See [BLOCKED.md](BLOCKED.md).
+- The Cloudflare Worker is built and tested on this laptop only. It is not deployed, because there is no login. See [BLOCKED.md](BLOCKED.md). The workflow does not call it yet, so a deploy alone does not change how Provefix runs.
 - The rounds of finding and fixing ended after six. The last one still found one medium problem, which is fixed. Another round would probably find more.
 - Three medium alerts for `glob` and `minimatch` are open in the playground, because the newest Jest needs these versions.
 

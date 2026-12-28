@@ -23,7 +23,7 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 - [x] The public URL works in a clean browser without login and shows only real runs.
   [The site](https://dhavalxhub.github.io/provefix/) was opened on 27 December 2026 in a new browser: 38 runs, 19 proven and 19 stopped. Each page links to its own workflow run on GitHub. No cookies, no errors.
 - [x] At least 3 planted bugs went from label to draft pull request with full proof and no help.
-  All 15 planted bugs of the playground have one, 10 in Python and 5 in JavaScript or TypeScript: [19 draft pull requests](https://github.com/DhavalXHub/provefix-playground/pulls), because issues 5, 10, 11 and 23 have two.
+  All 15 planted bugs of the playground have one, 10 in Python and 5 in JavaScript or TypeScript: [19 draft pull requests](https://github.com/DhavalXHub/provefix-playground/pulls), because issues 5, 10, 11 and 23 had two. [Number 32](https://github.com/DhavalXHub/provefix-playground/pull/32) was closed on 28 December 2026, because number 37 replaces it, so 18 are open.
 - [x] At least 2 runs stopped honestly with a useful comment.
   Five issues, for example [12, not enough information](https://github.com/DhavalXHub/provefix-playground/issues/12), [13, works as documented](https://github.com/DhavalXHub/provefix-playground/issues/13), [14, a wish](https://github.com/DhavalXHub/provefix-playground/issues/14) and [38, asks for a key](https://github.com/DhavalXHub/provefix-playground/issues/38).
 - [x] A fresh machine with no AI access repeated the proof before each pull request was opened.
@@ -52,7 +52,7 @@ Last update: 27 December 2026. Read this file first after a restart, then `git l
 **Results**
 
 - On real bugs it stops nine times out of ten, mostly at the limit of 20 minutes. The models are slow on a processor. For ten real JavaScript and TypeScript bugs it opened no pull request at all. See [EVALUATION](EVALUATION.md).
-- A proven fix can still be wrong or incomplete: one of three on real bugs, one of ten on planted ones. In the playground, [pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) is incomplete. [Number 37](https://github.com/DhavalXHub/provefix-playground/pull/37) fixes the same bug completely.
+- A proven fix can still be wrong or incomplete: one of three on real bugs, one of ten on planted ones. In the playground, [pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) was incomplete and is closed. [Number 37](https://github.com/DhavalXHub/provefix-playground/pull/37) fixes the same bug completely.
 - The second model sometimes sees the right problem and then judges it wrongly. That is how both of these happened.
 - An AI wrote the ten stop issues, the 20 attack issues and the planted bugs. No person has checked them yet.
 

@@ -125,7 +125,7 @@ On 27 December 2026, these passed on GitHub: 466 tests of the agent on Linux and
 ## Known problems
 
 - **It stops often on real bugs.** The models are small, and 20 minutes on a processor is little time. See the benchmark.
-- **A proven fix can still be incomplete.** The proof covers what the tests check. In [pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) of the playground, the later waits are fixed, but the first one can still be longer than the maximum. [Pull request 37](https://github.com/DhavalXHub/provefix-playground/pull/37), from a later run, fixes it completely. A person has to read every pull request.
+- **A proven fix can still be incomplete.** The proof covers what the tests check. In [pull request 32](https://github.com/DhavalXHub/provefix-playground/pull/32) of the playground, the later waits are fixed, but the first one can still be longer than the maximum. [Pull request 37](https://github.com/DhavalXHub/provefix-playground/pull/37), from a later run, fixes it completely, so number 32 is closed. A person has to read every pull request.
 - **Some projects cannot be tested here**: when their tests need a network, a database, a system package or more than five minutes.
 - **It reads the title and the text of an issue, not the comments** below it.
 - pnpm and Yarn are not supported.
